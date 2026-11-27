@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Suresh Iyer",
+    "confidence": 0.99,
+    "snippet": "Name Suresh Iyer"
+   },
+   "patient_dob": {
+    "value": "1959-02-09",
+    "confidence": 0.99,
+    "snippet": "Date of birth 1959-02-09"
+   },
+   "id_number": {
+    "value": "SYN-2500-2390",
+    "confidence": 0.99,
+    "snippet": "ID No SYN-2500-2390"
+   }
+  }
+ }
+}

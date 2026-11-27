@@ -1,0 +1,55 @@
+{
+ "model_requested": "qwen/qwen3.8-27b",
+ "model_used": "qwen/qwen3.8-27b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Rahul Verma",
+    "confidence": 1.0,
+    "snippet": "Name: Rahul Verma"
+   },
+   "doctor_name": {
+    "value": "Dr. A. Kapoor",
+    "confidence": 1.0,
+    "snippet": "- Dr. A. Kapoor"
+   },
+   "date": {
+    "value": "2026-11-08",
+    "confidence": 1.0,
+    "snippet": "Date: 2026-11-08"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis - right iliac fossa pain with fe",
+    "confidence": 1.0,
+    "snippet": "Dx: Acute appendicitis - right iliac fossa pain with fe"
+   }
+  },
+  "medications": [
+   {
+    "name": "Inj. Ceftriaxone",
+    "dose": "1 g IV",
+    "frequency": "twice daily"
+   },
+   {
+    "name": "Inj. Pantoprazole",
+    "dose": "40 mg IV",
+    "frequency": "once daily"
+   },
+   {
+    "name": "Inj. Ondansetron",
+    "dose": "4 mg IV",
+    "frequency": "as needed"
+   },
+   {
+    "name": "Inj. Tramadol",
+    "dose": "50 mg IV",
+    "frequency": "as needed"
+   },
+   {
+    "name": "IV Normal Saline",
+    "dose": "500 ml",
+    "frequency": "continuous"
+   }
+  ]
+ }
+}

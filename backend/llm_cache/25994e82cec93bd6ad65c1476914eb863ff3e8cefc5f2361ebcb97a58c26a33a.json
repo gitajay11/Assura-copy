@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Divya Menon",
+    "confidence": 1,
+    "snippet": "Name Divya Menon"
+   },
+   "patient_dob": {
+    "value": "1994-02-18",
+    "confidence": 1,
+    "snippet": "Date of birth 1994-02-18"
+   },
+   "id_number": {
+    "value": "SYN-2033-5179",
+    "confidence": 1,
+    "snippet": "ID No SYN-2033-5179"
+   }
+  }
+ }
+}

@@ -1,0 +1,148 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Kavita Joshi",
+    "confidence": 1,
+    "snippet": "Patient Kavita Joshi Age / Sex"
+   },
+   "patient_age": {
+    "value": 52,
+    "confidence": 1,
+    "snippet": "Age / Sex 52 / F"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-25-0105",
+    "confidence": 1,
+    "snippet": "Policy No ASR-HLT-25-0105"
+   },
+   "hospital": {
+    "value": "Sunrise Multispeciality Hospital, Pune",
+    "confidence": 1,
+    "snippet": "Sunrise Multispeciality Hospital, Pune"
+   },
+   "bill_no": {
+    "value": "BL/2026/91644",
+    "confidence": 1,
+    "snippet": "Bill No BL/2026/91644"
+   },
+   "admission_date": {
+    "value": "2026-10-14",
+    "confidence": 1,
+    "snippet": "Admission 2026-10-14"
+   },
+   "discharge_date": {
+    "value": "2026-10-15",
+    "confidence": 1,
+    "snippet": "Discharge 2026-10-15"
+   },
+   "room_type": {
+    "value": "semi-private",
+    "confidence": 1,
+    "snippet": "Room type semi-private"
+   },
+   "room_rent_per_day": {
+    "value": 3000,
+    "confidence": 1,
+    "snippet": "Room rent - semi-private 1 3,000 3,000"
+   },
+   "bill_total": {
+    "value": 32110,
+    "confidence": 1,
+    "snippet": "Total Bill Amount 32,110"
+   }
+  },
+  "bill_lines": [
+   {
+    "description": "Room rent - semi-private",
+    "category": "room",
+    "date": "2026-10-14",
+    "qty": 1,
+    "unit_price": 3000,
+    "amount": 3000
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "date": "2026-10-14",
+    "qty": 1,
+    "unit_price": 400,
+    "amount": 400
+   },
+   {
+    "description": "Surgeon fee - Phacoemulsification with foldable IOL implantation",
+    "category": "doctor_fee",
+    "date": "2026-10-14",
+    "qty": 1,
+    "unit_price": 9000,
+    "amount": 9000
+   },
+   {
+    "description": "Anaesthesia charges",
+    "category": "doctor_fee",
+    "date": "2026-10-14",
+    "qty": 1,
+    "unit_price": 2000,
+    "amount": 2000
+   },
+   {
+    "description": "Operation theatre charges",
+    "category": "procedure",
+    "date": "2026-10-14",
+    "qty": 1,
+    "unit_price": 4500,
+    "amount": 4500
+   },
+   {
+    "description": "Intraocular lens (foldable)",
+    "category": "implant",
+    "date": "2026-10-14",
+    "qty": 1,
+    "unit_price": 12000,
+    "amount": 12000
+   },
+   {
+    "description": "Eye drops - Moxifloxacin 0.5%",
+    "category": "pharmacy",
+    "date": "2026-10-14",
+    "qty": 2,
+    "unit_price": 180,
+    "amount": 360
+   },
+   {
+    "description": "Eye drops - Prednisolone 1%",
+    "category": "pharmacy",
+    "date": "2026-10-14",
+    "qty": 1,
+    "unit_price": 140,
+    "amount": 140
+   },
+   {
+    "description": "Pre-op ECG",
+    "category": "lab",
+    "date": "2026-10-14",
+    "qty": 1,
+    "unit_price": 350,
+    "amount": 350
+   },
+   {
+    "description": "Blood glucose (RBS)",
+    "category": "lab",
+    "date": "2026-10-14",
+    "qty": 1,
+    "unit_price": 60,
+    "amount": 60
+   },
+   {
+    "description": "Registration & admission charges",
+    "category": "admin",
+    "date": "2026-10-14",
+    "qty": 1,
+    "unit_price": 300,
+    "amount": 300
+   }
+  ]
+ }
+}

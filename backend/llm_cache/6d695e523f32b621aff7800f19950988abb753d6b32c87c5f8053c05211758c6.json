@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Neha Kapoor",
+    "confidence": 1,
+    "snippet": "Name Neha Kapoor"
+   },
+   "patient_dob": {
+    "value": "1993-05-10",
+    "confidence": 1,
+    "snippet": "Date of birth 1993-05-10"
+   },
+   "id_number": {
+    "value": "SYN-7785-5971",
+    "confidence": 1,
+    "snippet": "ID No SYN-7785-5971"
+   }
+  }
+ }
+}

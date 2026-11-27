@@ -1,0 +1,175 @@
+[
+  {
+    "packet_id": "p01",
+    "folder": "p01_clean_appendectomy",
+    "scenario": "Clean laparoscopic appendectomy, in-network, all docs",
+    "recommendation": "APPROVE"
+  },
+  {
+    "packet_id": "p02",
+    "folder": "p02_clean_cataract",
+    "scenario": "Clean cataract within sub-limit; age 67 so 10% co-pay applies",
+    "recommendation": "APPROVE"
+  },
+  {
+    "packet_id": "p03",
+    "folder": "p03_missing_discharge_summary",
+    "scenario": "Missing discharge summary -> query hospital",
+    "recommendation": "QUERY"
+  },
+  {
+    "packet_id": "p04",
+    "folder": "p04_missing_preauth_and_id",
+    "scenario": "Missing pre-auth form and ID proof -> incomplete",
+    "recommendation": "QUERY"
+  },
+  {
+    "packet_id": "p05",
+    "folder": "p05_cataract_waiting_period",
+    "scenario": "Cataract within 24-month specific waiting period -> reject (3.3)",
+    "recommendation": "REJECT"
+  },
+  {
+    "packet_id": "p06",
+    "folder": "p06_ped_diabetes_complication",
+    "scenario": "Diabetic ketoacidosis inside 36-month PED window -> review, likely reject",
+    "recommendation": "REJECT"
+  },
+  {
+    "packet_id": "p07",
+    "folder": "p07_room_rent_over_cap",
+    "scenario": "Private room Rs.8000/day vs cap Rs.5000/day -> proportionate deduction",
+    "recommendation": "PARTIAL"
+  },
+  {
+    "packet_id": "p08",
+    "folder": "p08_cosmetic_exclusion",
+    "scenario": "Cosmetic rhinoplasty -> excluded (4.1)",
+    "recommendation": "REJECT"
+  },
+  {
+    "packet_id": "p09",
+    "folder": "p09_out_of_network",
+    "scenario": "Out-of-network hospital -> route to reimbursement (6.1)",
+    "recommendation": "REIMBURSEMENT"
+  },
+  {
+    "packet_id": "p10",
+    "folder": "p10_duplicate_line_items",
+    "scenario": "Duplicate CBC and Pantoprazole lines on the bill",
+    "recommendation": "PARTIAL"
+  },
+  {
+    "packet_id": "p11",
+    "folder": "p11_inflated_pharmacy",
+    "scenario": "Pharmacy items billed far above benchmark",
+    "recommendation": "APPROVE"
+  },
+  {
+    "packet_id": "p12",
+    "folder": "p12_name_age_mismatch",
+    "scenario": "Patient name and age differ between bill and discharge summary",
+    "recommendation": "QUERY"
+  },
+  {
+    "packet_id": "p13",
+    "folder": "p13_los_extended_no_justification",
+    "scenario": "7-night stay for laparoscopic cholecystectomy (max 3), no justification",
+    "recommendation": "QUERY"
+  },
+  {
+    "packet_id": "p14",
+    "folder": "p14_duplicate_claim",
+    "scenario": "Second submission for the same admission as p01",
+    "recommendation": "REJECT"
+  },
+  {
+    "packet_id": "p15",
+    "folder": "p15_scanned_low_quality_bill",
+    "scenario": "Scanned, rotated, noisy bill image -> low confidence -> reviewer",
+    "recommendation": "APPROVE"
+  },
+  {
+    "packet_id": "p16",
+    "folder": "p16_los_ambiguous_justification",
+    "scenario": "5-night appendectomy (max 4) with vague partial justification",
+    "recommendation": "APPROVE"
+  },
+  {
+    "packet_id": "p18",
+    "folder": "p18_multi_format_complete",
+    "scenario": "Complete packet: handwritten prescription, lab report, policy schedule",
+    "recommendation": "APPROVE",
+    "claim_type": "discharge"
+  },
+  {
+    "packet_id": "p19",
+    "folder": "p19_drug_not_prescribed",
+    "scenario": "Bill contains a drug that is not on the prescription",
+    "recommendation": "APPROVE",
+    "claim_type": "discharge"
+  },
+  {
+    "packet_id": "p20",
+    "folder": "p20_policy_doc_mismatch",
+    "scenario": "Policy schedule shows a different sum insured than the insurer's record",
+    "recommendation": "QUERY",
+    "claim_type": "discharge"
+  },
+  {
+    "packet_id": "q01",
+    "folder": "q01_preauth_clean",
+    "scenario": "Pre-authorization, clean appendectomy, in network",
+    "recommendation": "APPROVE",
+    "claim_type": "preauth"
+  },
+  {
+    "packet_id": "q02",
+    "folder": "q02_preauth_missing_id",
+    "scenario": "Pre-authorization without the patient ID -> incomplete",
+    "recommendation": "QUERY",
+    "claim_type": "preauth"
+  },
+  {
+    "packet_id": "q03",
+    "folder": "q03_preauth_waiting_period",
+    "scenario": "Pre-authorization for cataract inside the 24-month waiting period",
+    "recommendation": "REJECT",
+    "claim_type": "preauth"
+  },
+  {
+    "packet_id": "q04",
+    "folder": "q04_preauth_out_of_network",
+    "scenario": "Pre-authorization at a non-network hospital -> reimbursement",
+    "recommendation": "REIMBURSEMENT",
+    "claim_type": "preauth"
+  },
+  {
+    "packet_id": "q05",
+    "folder": "q05_preauth_senior_copay",
+    "scenario": "Pre-authorization for a 66-year-old: 10% co-pay reduces the cashless limit",
+    "recommendation": "APPROVE",
+    "claim_type": "preauth"
+  },
+  {
+    "packet_id": "p17",
+    "folder": "p17_no_clinical_justification",
+    "scenario": "Appendectomy; clinical notes show no symptoms or investigations",
+    "recommendation": "QUERY",
+    "claim_type": "discharge"
+  },
+  {
+    "packet_id": "p21",
+    "folder": "p21_anita_jeevan_clean",
+    "scenario": "Anita's Jeevan Care policy: clean appendectomy at Sunrise, everything checks out",
+    "recommendation": "APPROVE",
+    "claim_type": "discharge"
+  },
+  {
+    "packet_id": "p22",
+    "folder": "p22_anita_jeevan_red_flags",
+    "scenario": "Anita's Jeevan Care policy: 7-night stay, duplicate and inflated billing at Lotus",
+    "recommendation": "QUERY",
+    "claim_type": "discharge"
+  }
+]

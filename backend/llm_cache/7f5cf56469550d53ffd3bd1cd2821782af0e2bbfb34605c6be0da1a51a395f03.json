@@ -1,0 +1,63 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Sana Qureshi",
+    "confidence": 1,
+    "snippet": "Patient Sana Qureshi"
+   },
+   "patient_dob": {
+    "value": "1991-12-02",
+    "confidence": 1,
+    "snippet": "DOB / Age 1991-12-02"
+   },
+   "patient_age": {
+    "value": 34,
+    "confidence": 1,
+    "snippet": "Age 1991-12-02 / 34"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-22-0119",
+    "confidence": 1,
+    "snippet": "Policy No ASR-HLT-22-0119"
+   },
+   "hospital": {
+    "value": "MedPlus City Hospital, Hyderabad",
+    "confidence": 1,
+    "snippet": "MedPlus City Hospital, Hyderabad"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 1,
+    "snippet": "Diagnosis\nAcute appendicitis"
+   },
+   "procedure": {
+    "value": "Laparoscopic appendectomy",
+    "confidence": 1,
+    "snippet": "Procedure / Treatment\nLaparoscopic appendectomy"
+   },
+   "admission_date": {
+    "value": "2026-11-10",
+    "confidence": 1,
+    "snippet": "Admission 2026-11-10"
+   },
+   "discharge_date": {
+    "value": "2026-11-13",
+    "confidence": 1,
+    "snippet": "Discharge 2026-11-13"
+   },
+   "length_of_stay": {
+    "value": 3,
+    "confidence": 1,
+    "snippet": "Length of stay 3 night(s)"
+   },
+   "los_justification": {
+    "value": null,
+    "confidence": 1,
+    "snippet": ""
+   }
+  }
+ }
+}

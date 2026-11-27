@@ -1,0 +1,48 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Vikram Rao",
+    "confidence": 1,
+    "snippet": "Patient Vikram Rao"
+   },
+   "patient_dob": {
+    "value": "1985-05-21",
+    "confidence": 1,
+    "snippet": "DOB 1985-05-21"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-23-0104",
+    "confidence": 1,
+    "snippet": "Policy No ASR-HLT-23-0104"
+   },
+   "hospital": {
+    "value": "Sunrise Multispeciality Hospital, Pune",
+    "confidence": 1,
+    "snippet": "Sunrise Multispeciality Hospital, Pune"
+   },
+   "diagnosis": {
+    "value": "Symptomatic cholelithiasis (gallstones)",
+    "confidence": 1,
+    "snippet": "Diagnosis Symptomatic cholelithiasis (gallstones)"
+   },
+   "procedure": {
+    "value": "Laparoscopic cholecystectomy",
+    "confidence": 1,
+    "snippet": "Planned procedureLaparoscopic cholecystectomy"
+   },
+   "admission_date": {
+    "value": "2026-11-25",
+    "confidence": 1,
+    "snippet": "Planned admission2026-11-25"
+   },
+   "estimated_cost": {
+    "value": 88000,
+    "confidence": 1,
+    "snippet": "Estimated cost Rs. 88,000"
+   }
+  }
+ }
+}

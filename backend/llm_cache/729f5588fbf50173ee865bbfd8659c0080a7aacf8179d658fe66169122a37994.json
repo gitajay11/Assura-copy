@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Rohan Mehta",
+    "confidence": 1,
+    "snippet": "Name Rohan Mehta"
+   },
+   "patient_dob": {
+    "value": "1990-03-08",
+    "confidence": 1,
+    "snippet": "Date of birth 1990-03-08"
+   },
+   "id_number": {
+    "value": "SYN-3471-7468",
+    "confidence": 1,
+    "snippet": "ID No SYN-3471-7468"
+   }
+  }
+ }
+}

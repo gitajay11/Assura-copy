@@ -1,0 +1,24 @@
+{
+  "hospitals": [
+    {
+      "name": "Sunrise Multispeciality Hospital, Pune",
+      "address": "12 MG Road, Pune 411001",
+      "network": true
+    },
+    {
+      "name": "Lotus Care Hospital, Bengaluru",
+      "address": "45 Residency Road, Bengaluru 560025",
+      "network": true
+    },
+    {
+      "name": "MedPlus City Hospital, Hyderabad",
+      "address": "8 Banjara Hills, Hyderabad 500034",
+      "network": true
+    },
+    {
+      "name": "Green Valley Nursing Home, Nashik",
+      "address": "3 College Road, Nashik 422005",
+      "network": false
+    }
+  ]
+}

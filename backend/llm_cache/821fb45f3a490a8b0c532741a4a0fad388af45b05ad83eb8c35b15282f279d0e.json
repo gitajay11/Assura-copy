@@ -1,0 +1,63 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Arjun Reddy",
+    "confidence": 1,
+    "snippet": "Patient Arjun Reddy"
+   },
+   "patient_dob": {
+    "value": "1983-12-04",
+    "confidence": 1,
+    "snippet": "DOB / Age 1983-12-04"
+   },
+   "patient_age": {
+    "value": 42,
+    "confidence": 1,
+    "snippet": "Age 1983-12-04 / 42"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-23-0109",
+    "confidence": 1,
+    "snippet": "Policy No ASR-HLT-23-0109"
+   },
+   "hospital": {
+    "value": "Green Valley Nursing Home, Nashik",
+    "confidence": 1,
+    "snippet": "Green Valley Nursing Home, Nashik"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 1,
+    "snippet": "Diagnosis\nAcute appendicitis"
+   },
+   "procedure": {
+    "value": "Laparoscopic appendectomy",
+    "confidence": 1,
+    "snippet": "Procedure / Treatment\nLaparoscopic appendectomy"
+   },
+   "admission_date": {
+    "value": "2026-10-27",
+    "confidence": 1,
+    "snippet": "Admission 2026-10-27"
+   },
+   "discharge_date": {
+    "value": "2026-10-30",
+    "confidence": 1,
+    "snippet": "Discharge 2026-10-30"
+   },
+   "length_of_stay": {
+    "value": 3,
+    "confidence": 1,
+    "snippet": "Length of stay 3 night(s)"
+   },
+   "los_justification": {
+    "value": null,
+    "confidence": 1,
+    "snippet": ""
+   }
+  }
+ }
+}

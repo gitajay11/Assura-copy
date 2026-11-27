@@ -1,0 +1,43 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "policy_no": {
+    "value": "ASR-HLT-23-0120",
+    "confidence": 1.0,
+    "snippet": "Policy No ASR-HLT-23-0120"
+   },
+   "holder_name": {
+    "value": "Imran Ali",
+    "confidence": 1.0,
+    "snippet": "Insured Imran Ali"
+   },
+   "plan": {
+    "value": "Assura Shield Gold",
+    "confidence": 1.0,
+    "snippet": "Plan Assura Shield Gold"
+   },
+   "insurer": {
+    "value": "Arogya Shield Health Insurance",
+    "confidence": 1.0,
+    "snippet": "Insurer Arogya Shield Health Insurance"
+   },
+   "period_start": {
+    "value": "2026-04-01",
+    "confidence": 1.0,
+    "snippet": "Period from 2026-04-01"
+   },
+   "period_end": {
+    "value": "2027-03-31",
+    "confidence": 1.0,
+    "snippet": "Period to 2027-03-31"
+   },
+   "sum_insured": {
+    "value": 300000,
+    "confidence": 1.0,
+    "snippet": "Sum insured Rs. 300,000"
+   }
+  }
+ }
+}

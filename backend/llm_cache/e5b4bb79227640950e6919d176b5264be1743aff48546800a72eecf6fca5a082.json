@@ -1,0 +1,8 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "doc_type": "other",
+  "confidence": 0.99
+ }
+}

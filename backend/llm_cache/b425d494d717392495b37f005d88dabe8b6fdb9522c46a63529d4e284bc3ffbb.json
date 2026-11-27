@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Vikram Rao",
+    "confidence": 1,
+    "snippet": "Name Vikram Rao"
+   },
+   "patient_dob": {
+    "value": "1985-05-21",
+    "confidence": 1,
+    "snippet": "Date of birth 1985-05-21"
+   },
+   "id_number": {
+    "value": "SYN-7848-7849",
+    "confidence": 1,
+    "snippet": "ID No SYN-7848-7849"
+   }
+  }
+ }
+}

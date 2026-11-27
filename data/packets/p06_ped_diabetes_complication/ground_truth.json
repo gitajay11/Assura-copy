@@ -1,0 +1,192 @@
+{
+  "packet_id": "p06",
+  "folder": "p06_ped_diabetes_complication",
+  "scenario": "Diabetic ketoacidosis inside 36-month PED window -> review, likely reject",
+  "claim_type": "discharge",
+  "submitted_on": "2026-09-08",
+  "files": {
+    "bill": "bill.pdf",
+    "discharge_summary": "discharge_summary.pdf",
+    "preauth_form": "preauth_form.pdf",
+    "id_proof": "id_proof.pdf"
+  },
+  "claim": {
+    "policy_no": "ASR-HLT-25-0106",
+    "hospital": "MedPlus City Hospital, Hyderabad",
+    "admission_date": "2026-09-02",
+    "discharge_date": "2026-09-07",
+    "patient_name": "Imran Sheikh",
+    "patient_dob": "1979-01-17",
+    "patient_age": 47,
+    "diagnosis": "Diabetic ketoacidosis in Type 2 diabetes mellitus",
+    "procedure": "Medical management (IV fluids, insulin infusion)",
+    "room_type": "semi-private",
+    "room_rent_per_day": 4000,
+    "bill_total": 41960,
+    "los_justification": null
+  },
+  "documents": {
+    "bill": {
+      "policy_no": "ASR-HLT-25-0106",
+      "hospital": "MedPlus City Hospital, Hyderabad",
+      "admission_date": "2026-09-02",
+      "discharge_date": "2026-09-07",
+      "bill_no": "BL/2026/85211",
+      "patient_name": "Imran Sheikh",
+      "patient_age": 47,
+      "room_type": "semi-private",
+      "room_rent_per_day": 4000,
+      "bill_lines": [
+        {
+          "description": "Room rent - semi-private",
+          "category": "room",
+          "date": "2026-09-02",
+          "qty": 5,
+          "unit_price": 4000,
+          "amount": 20000
+        },
+        {
+          "description": "Nursing charges",
+          "category": "nursing",
+          "date": "2026-09-02",
+          "qty": 5,
+          "unit_price": 700,
+          "amount": 3500
+        },
+        {
+          "description": "Consultant physician visit charges",
+          "category": "doctor_fee",
+          "date": "2026-09-02",
+          "qty": 5,
+          "unit_price": 1500,
+          "amount": 7500
+        },
+        {
+          "description": "Inj. Insulin Regular",
+          "category": "pharmacy",
+          "date": "2026-09-02",
+          "qty": 10,
+          "unit_price": 250,
+          "amount": 2500
+        },
+        {
+          "description": "IV Normal Saline 500ml",
+          "category": "pharmacy",
+          "date": "2026-09-02",
+          "qty": 20,
+          "unit_price": 90,
+          "amount": 1800
+        },
+        {
+          "description": "Inj. Pantoprazole 40mg",
+          "category": "pharmacy",
+          "date": "2026-09-03",
+          "qty": 5,
+          "unit_price": 110,
+          "amount": 550
+        },
+        {
+          "description": "Inj. Ceftriaxone 1g",
+          "category": "pharmacy",
+          "date": "2026-09-03",
+          "qty": 6,
+          "unit_price": 110,
+          "amount": 660
+        },
+        {
+          "description": "ABG (Arterial Blood Gas) x3",
+          "category": "lab",
+          "date": "2026-09-02",
+          "qty": 1,
+          "unit_price": 2700,
+          "amount": 2700
+        },
+        {
+          "description": "HbA1c",
+          "category": "lab",
+          "date": "2026-09-02",
+          "qty": 1,
+          "unit_price": 550,
+          "amount": 550
+        },
+        {
+          "description": "Blood glucose monitoring (RBS) x12",
+          "category": "lab",
+          "date": "2026-09-02",
+          "qty": 1,
+          "unit_price": 600,
+          "amount": 600
+        },
+        {
+          "description": "CBC (Complete Blood Count)",
+          "category": "lab",
+          "date": "2026-09-02",
+          "qty": 1,
+          "unit_price": 450,
+          "amount": 450
+        },
+        {
+          "description": "Registration & admission charges",
+          "category": "admin",
+          "date": "2026-09-02",
+          "qty": 1,
+          "unit_price": 500,
+          "amount": 500
+        },
+        {
+          "description": "Surgical gloves & face masks",
+          "category": "consumable",
+          "date": "2026-09-02",
+          "qty": 1,
+          "unit_price": 650,
+          "amount": 650
+        }
+      ],
+      "bill_total": 41960
+    },
+    "discharge_summary": {
+      "policy_no": "ASR-HLT-25-0106",
+      "hospital": "MedPlus City Hospital, Hyderabad",
+      "admission_date": "2026-09-02",
+      "discharge_date": "2026-09-07",
+      "patient_name": "Imran Sheikh",
+      "patient_dob": "1979-01-17",
+      "patient_age": 47,
+      "diagnosis": "Diabetic ketoacidosis in Type 2 diabetes mellitus",
+      "procedure": "Medical management (IV fluids, insulin infusion)",
+      "length_of_stay": 5,
+      "los_justification": null
+    },
+    "preauth_form": {
+      "policy_no": "ASR-HLT-25-0106",
+      "hospital": "MedPlus City Hospital, Hyderabad",
+      "patient_name": "Imran Sheikh",
+      "patient_dob": "1979-01-17",
+      "diagnosis": "Diabetic ketoacidosis in Type 2 diabetes mellitus",
+      "procedure": "Medical management (IV fluids, insulin infusion)",
+      "admission_date": "2026-09-02",
+      "estimated_cost": 40000
+    },
+    "id_proof": {
+      "patient_name": "Imran Sheikh",
+      "patient_dob": "1979-01-17",
+      "id_number": "SYN-2320-8946"
+    }
+  },
+  "expected": {
+    "recommendation": "REJECT",
+    "ambiguous": false,
+    "needs_reviewer": true,
+    "expected_state": "REVIEWER_QUEUE",
+    "rules_failed": [],
+    "rules_review": [
+      "R03_PED_WAIT"
+    ],
+    "flag_kinds": [],
+    "missing_docs": [],
+    "expect_low_confidence": false,
+    "duplicate_of": null,
+    "duplicate_lines": [],
+    "money": null
+  }
+}

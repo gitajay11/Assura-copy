@@ -1,0 +1,95 @@
+{
+  "packet_id": "q03",
+  "folder": "q03_preauth_waiting_period",
+  "scenario": "Pre-authorization for cataract inside the 24-month waiting period",
+  "claim_type": "preauth",
+  "submitted_on": "2026-12-06",
+  "files": {
+    "preauth_form": "preauth_form.pdf",
+    "id_proof": "id_proof.pdf",
+    "prescription": "prescription.pdf",
+    "lab_report": "lab_report.pdf"
+  },
+  "claim": {
+    "policy_no": "ASR-HLT-25-0123",
+    "hospital": "MedPlus City Hospital, Hyderabad",
+    "admission_date": "2026-12-04",
+    "patient_name": "Pallavi Rao",
+    "patient_dob": "1972-08-21",
+    "patient_age": 54,
+    "diagnosis": "Senile cataract, right eye",
+    "procedure": "Phacoemulsification with foldable IOL implantation",
+    "estimated_cost": 31000
+  },
+  "documents": {
+    "preauth_form": {
+      "policy_no": "ASR-HLT-25-0123",
+      "hospital": "MedPlus City Hospital, Hyderabad",
+      "patient_name": "Pallavi Rao",
+      "patient_dob": "1972-08-21",
+      "diagnosis": "Senile cataract, right eye",
+      "procedure": "Phacoemulsification with foldable IOL implantation",
+      "admission_date": "2026-12-04",
+      "estimated_cost": 31000
+    },
+    "id_proof": {
+      "patient_name": "Pallavi Rao",
+      "patient_dob": "1972-08-21",
+      "id_number": "SYN-9916-3136"
+    },
+    "prescription": {
+      "patient_name": "Pallavi Rao",
+      "doctor_name": "Dr. A. Kapoor",
+      "date": "2026-12-04",
+      "diagnosis": "Senile cataract right eye - gradual diminution of vision",
+      "medications": [
+        {
+          "name": "Eye drops Moxifloxacin 0.5%",
+          "dose": "1 drop",
+          "frequency": "four times daily"
+        },
+        {
+          "name": "Eye drops Prednisolone 1%",
+          "dose": "1 drop",
+          "frequency": "three times daily"
+        }
+      ]
+    },
+    "lab_report": {
+      "patient_name": "Pallavi Rao",
+      "report_date": "2026-12-04",
+      "lab_name": "MedPlus City Hospital, Hyderabad - Diagnostics",
+      "impression": "Visually significant cataract, right eye.",
+      "tests": [
+        {
+          "name": "Visual acuity right eye",
+          "value": "6/60",
+          "unit": "",
+          "flag": "Low"
+        },
+        {
+          "name": "Blood glucose (RBS)",
+          "value": "98",
+          "unit": "mg/dL",
+          "flag": "Normal"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "recommendation": "REJECT",
+    "ambiguous": false,
+    "needs_reviewer": true,
+    "expected_state": "REVIEWER_QUEUE",
+    "rules_failed": [
+      "R04_SPECIFIC_WAIT"
+    ],
+    "rules_review": [],
+    "flag_kinds": [],
+    "missing_docs": [],
+    "expect_low_confidence": false,
+    "duplicate_of": null,
+    "duplicate_lines": [],
+    "money": null
+  }
+}

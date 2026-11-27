@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Kavita Joshi",
+    "confidence": 1,
+    "snippet": "Name Kavita Joshi"
+   },
+   "patient_dob": {
+    "value": "1974-09-30",
+    "confidence": 1,
+    "snippet": "Date of birth 1974-09-30"
+   },
+   "id_number": {
+    "value": "SYN-5185-6874",
+    "confidence": 1,
+    "snippet": "ID No SYN-5185-6874"
+   }
+  }
+ }
+}

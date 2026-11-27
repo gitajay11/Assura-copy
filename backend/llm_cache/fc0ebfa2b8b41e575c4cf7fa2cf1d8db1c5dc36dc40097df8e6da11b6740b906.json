@@ -1,0 +1,51 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Divya Menon",
+    "confidence": 1,
+    "snippet": "Patient Divya Menon"
+   },
+   "report_date": {
+    "value": "2026-12-02",
+    "confidence": 1,
+    "snippet": "Report date 2026-12-02"
+   },
+   "lab_name": {
+    "value": "Sunrise Multispeciality Hospital, Pune - Diagnostics",
+    "confidence": 1,
+    "snippet": "Sunrise Multispeciality Hospital, Pune - Diagnostics"
+   },
+   "impression": {
+    "value": "Findings consistent with acute appendicitis.",
+    "confidence": 1,
+    "snippet": "Findings consistent with acute appendicitis."
+   }
+  },
+  "tests": [
+   {
+    "name": "WBC count",
+    "value": "15.2",
+    "unit": "x10^3/uL",
+    "flag": "High",
+    "snippet": "WBC count 15.2 x10^3/uL 4.0 - 11.0 High"
+   },
+   {
+    "name": "CRP",
+    "value": "62",
+    "unit": "mg/L",
+    "flag": "High",
+    "snippet": "CRP 62 mg/L < 5 High"
+   },
+   {
+    "name": "USG Abdomen",
+    "value": "Inflamed non-compressible appendix 9 mm",
+    "unit": "",
+    "flag": "Abnormal",
+    "snippet": "USG Abdomen Inflamed non-compressible appendix 9 mm Abnormal"
+   }
+  ]
+ }
+}

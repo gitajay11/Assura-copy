@@ -1,0 +1,192 @@
+{
+  "packet_id": "p02",
+  "folder": "p02_clean_cataract",
+  "scenario": "Clean cataract within sub-limit; age 67 so 10% co-pay applies",
+  "claim_type": "discharge",
+  "submitted_on": "2026-10-22",
+  "files": {
+    "bill": "bill.pdf",
+    "discharge_summary": "discharge_summary.pdf",
+    "preauth_form": "preauth_form.pdf",
+    "id_proof": "id_proof.pdf"
+  },
+  "claim": {
+    "policy_no": "ASR-HLT-21-0102",
+    "hospital": "Lotus Care Hospital, Bengaluru",
+    "admission_date": "2026-10-20",
+    "discharge_date": "2026-10-21",
+    "patient_name": "Suresh Iyer",
+    "patient_dob": "1959-02-09",
+    "patient_age": 67,
+    "diagnosis": "Senile cataract, right eye",
+    "procedure": "Phacoemulsification with foldable IOL implantation",
+    "room_type": "semi-private",
+    "room_rent_per_day": 3000,
+    "bill_total": 32110,
+    "los_justification": null
+  },
+  "documents": {
+    "bill": {
+      "policy_no": "ASR-HLT-21-0102",
+      "hospital": "Lotus Care Hospital, Bengaluru",
+      "admission_date": "2026-10-20",
+      "discharge_date": "2026-10-21",
+      "bill_no": "BL/2026/17412",
+      "patient_name": "Suresh Iyer",
+      "patient_age": 67,
+      "room_type": "semi-private",
+      "room_rent_per_day": 3000,
+      "bill_lines": [
+        {
+          "description": "Room rent - semi-private",
+          "category": "room",
+          "date": "2026-10-20",
+          "qty": 1,
+          "unit_price": 3000,
+          "amount": 3000
+        },
+        {
+          "description": "Nursing charges",
+          "category": "nursing",
+          "date": "2026-10-20",
+          "qty": 1,
+          "unit_price": 400,
+          "amount": 400
+        },
+        {
+          "description": "Surgeon fee - Phacoemulsification with foldable IOL implantation",
+          "category": "doctor_fee",
+          "date": "2026-10-20",
+          "qty": 1,
+          "unit_price": 9000,
+          "amount": 9000
+        },
+        {
+          "description": "Anaesthesia charges",
+          "category": "doctor_fee",
+          "date": "2026-10-20",
+          "qty": 1,
+          "unit_price": 2000,
+          "amount": 2000
+        },
+        {
+          "description": "Operation theatre charges",
+          "category": "procedure",
+          "date": "2026-10-20",
+          "qty": 1,
+          "unit_price": 4500,
+          "amount": 4500
+        },
+        {
+          "description": "Intraocular lens (foldable)",
+          "category": "implant",
+          "date": "2026-10-20",
+          "qty": 1,
+          "unit_price": 12000,
+          "amount": 12000
+        },
+        {
+          "description": "Eye drops - Moxifloxacin 0.5%",
+          "category": "pharmacy",
+          "date": "2026-10-20",
+          "qty": 2,
+          "unit_price": 180,
+          "amount": 360
+        },
+        {
+          "description": "Eye drops - Prednisolone 1%",
+          "category": "pharmacy",
+          "date": "2026-10-20",
+          "qty": 1,
+          "unit_price": 140,
+          "amount": 140
+        },
+        {
+          "description": "Pre-op ECG",
+          "category": "lab",
+          "date": "2026-10-20",
+          "qty": 1,
+          "unit_price": 350,
+          "amount": 350
+        },
+        {
+          "description": "Blood glucose (RBS)",
+          "category": "lab",
+          "date": "2026-10-20",
+          "qty": 1,
+          "unit_price": 60,
+          "amount": 60
+        },
+        {
+          "description": "Registration & admission charges",
+          "category": "admin",
+          "date": "2026-10-20",
+          "qty": 1,
+          "unit_price": 300,
+          "amount": 300
+        }
+      ],
+      "bill_total": 32110
+    },
+    "discharge_summary": {
+      "policy_no": "ASR-HLT-21-0102",
+      "hospital": "Lotus Care Hospital, Bengaluru",
+      "admission_date": "2026-10-20",
+      "discharge_date": "2026-10-21",
+      "patient_name": "Suresh Iyer",
+      "patient_dob": "1959-02-09",
+      "patient_age": 67,
+      "diagnosis": "Senile cataract, right eye",
+      "procedure": "Phacoemulsification with foldable IOL implantation",
+      "length_of_stay": 1,
+      "los_justification": null
+    },
+    "preauth_form": {
+      "policy_no": "ASR-HLT-21-0102",
+      "hospital": "Lotus Care Hospital, Bengaluru",
+      "patient_name": "Suresh Iyer",
+      "patient_dob": "1959-02-09",
+      "diagnosis": "Senile cataract, right eye",
+      "procedure": "Phacoemulsification with foldable IOL implantation",
+      "admission_date": "2026-10-20",
+      "estimated_cost": 31000
+    },
+    "id_proof": {
+      "patient_name": "Suresh Iyer",
+      "patient_dob": "1959-02-09",
+      "id_number": "SYN-2500-2390"
+    }
+  },
+  "expected": {
+    "recommendation": "APPROVE",
+    "ambiguous": false,
+    "needs_reviewer": false,
+    "expected_state": "REVIEWER_QUEUE",
+    "rules_failed": [],
+    "rules_review": [],
+    "flag_kinds": [],
+    "missing_docs": [],
+    "expect_low_confidence": false,
+    "duplicate_of": null,
+    "duplicate_lines": [],
+    "money": {
+      "claimed": 32110,
+      "disallowed": [
+        {
+          "item": "Registration & admission charges",
+          "amount": 300,
+          "clause_id": "8.1",
+          "reason": "non-payable"
+        },
+        {
+          "item": "Co-payment",
+          "amount": 3181,
+          "clause_id": "7.1",
+          "reason": "co-pay"
+        }
+      ],
+      "payable": 28629,
+      "patient_owes": 3481
+    }
+  }
+}

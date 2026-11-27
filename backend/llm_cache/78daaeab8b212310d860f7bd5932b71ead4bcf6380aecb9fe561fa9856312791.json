@@ -1,0 +1,63 @@
+{
+ "model_requested": "qwen/qwen3.8-27b",
+ "model_used": "qwen/qwen3.8-27b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Rohan Mehta",
+    "confidence": 1.0,
+    "snippet": "Patient Rohan Mehta"
+   },
+   "patient_dob": {
+    "value": "1990-03-08",
+    "confidence": 1.0,
+    "snippet": "DOB / Age 1990-03-08 / 36"
+   },
+   "patient_age": {
+    "value": 36,
+    "confidence": 1.0,
+    "snippet": "DOB / Age 1990-03-08 / 36"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-22-0107",
+    "confidence": 1.0,
+    "snippet": "Policy No ASR-HLT-22-0107"
+   },
+   "hospital": {
+    "value": "Lotus Care Hospital, Bengaluru",
+    "confidence": 1.0,
+    "snippet": "Lotus Care Hospital, Bengaluru"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 1.0,
+    "snippet": "Diagnosis Acute appendicitis"
+   },
+   "procedure": {
+    "value": "Laparoscopic appendectomy",
+    "confidence": 1.0,
+    "snippet": "Procedure / Treatment Laparoscopic appendectomy"
+   },
+   "admission_date": {
+    "value": "2026-10-12",
+    "confidence": 1.0,
+    "snippet": "Admission 2026-10-12"
+   },
+   "discharge_date": {
+    "value": "2026-10-15",
+    "confidence": 1.0,
+    "snippet": "Discharge 2026-10-15"
+   },
+   "length_of_stay": {
+    "value": 3,
+    "confidence": 1.0,
+    "snippet": "Length of stay 3 night(s)"
+   },
+   "los_justification": {
+    "value": null,
+    "confidence": 1.0,
+    "snippet": ""
+   }
+  }
+ }
+}

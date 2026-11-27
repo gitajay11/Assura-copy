@@ -1,0 +1,140 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Sneha Kulkarni",
+    "confidence": 1,
+    "snippet": "Patient Sneha Kulkarni Age / Sex"
+   },
+   "patient_age": {
+    "value": 30,
+    "confidence": 1,
+    "snippet": "Age / Sex 30 / F"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-24-0108",
+    "confidence": 1,
+    "snippet": "Policy No ASR-HLT-24-0108"
+   },
+   "hospital": {
+    "value": "Sunrise Multispeciality Hospital, Pune",
+    "confidence": 1,
+    "snippet": "Sunrise Multispeciality Hospital, Pune"
+   },
+   "bill_no": {
+    "value": "BL/2026/39714",
+    "confidence": 1,
+    "snippet": "Bill No BL/2026/39714"
+   },
+   "admission_date": {
+    "value": "2026-09-18",
+    "confidence": 1,
+    "snippet": "Admission 2026-09-18"
+   },
+   "discharge_date": {
+    "value": "2026-09-19",
+    "confidence": 1,
+    "snippet": "Discharge 2026-09-19"
+   },
+   "room_type": {
+    "value": "semi-private",
+    "confidence": 1,
+    "snippet": "Room type semi-private"
+   },
+   "room_rent_per_day": {
+    "value": 4000,
+    "confidence": 1,
+    "snippet": "Room rent - semi-private 1 4,000 4,000"
+   },
+   "bill_total": {
+    "value": 91710,
+    "confidence": 1,
+    "snippet": "Total Bill Amount 91,710"
+   }
+  },
+  "bill_lines": [
+   {
+    "description": "Room rent - semi-private",
+    "category": "room",
+    "date": "2026-09-18",
+    "qty": 1,
+    "unit_price": 4000,
+    "amount": 4000
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "date": "2026-09-18",
+    "qty": 1,
+    "unit_price": 700,
+    "amount": 700
+   },
+   {
+    "description": "Surgeon fee - Rhinoplasty (cosmetic)",
+    "category": "doctor_fee",
+    "date": "2026-09-18",
+    "qty": 1,
+    "unit_price": 60000,
+    "amount": 60000
+   },
+   {
+    "description": "Anaesthesia charges",
+    "category": "doctor_fee",
+    "date": "2026-09-18",
+    "qty": 1,
+    "unit_price": 10000,
+    "amount": 10000
+   },
+   {
+    "description": "Operation theatre charges",
+    "category": "procedure",
+    "date": "2026-09-18",
+    "qty": 1,
+    "unit_price": 15000,
+    "amount": 15000
+   },
+   {
+    "description": "Inj. Ceftriaxone 1g",
+    "category": "pharmacy",
+    "date": "2026-09-18",
+    "qty": 3,
+    "unit_price": 110,
+    "amount": 330
+   },
+   {
+    "description": "Inj. Ondansetron 4mg",
+    "category": "pharmacy",
+    "date": "2026-09-18",
+    "qty": 2,
+    "unit_price": 40,
+    "amount": 80
+   },
+   {
+    "description": "CBC (Complete Blood Count)",
+    "category": "lab",
+    "date": "2026-09-18",
+    "qty": 1,
+    "unit_price": 450,
+    "amount": 450
+   },
+   {
+    "description": "Registration & admission charges",
+    "category": "admin",
+    "date": "2026-09-18",
+    "qty": 1,
+    "unit_price": 500,
+    "amount": 500
+   },
+   {
+    "description": "Surgical gloves & face masks",
+    "category": "consumable",
+    "date": "2026-09-18",
+    "qty": 1,
+    "unit_price": 650,
+    "amount": 650
+   }
+  ]
+ }
+}

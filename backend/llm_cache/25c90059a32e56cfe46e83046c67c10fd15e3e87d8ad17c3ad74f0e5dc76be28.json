@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Manoj Gupta",
+    "confidence": 1,
+    "snippet": "Name Manoj Gupta"
+   },
+   "patient_dob": {
+    "value": "1981-04-02",
+    "confidence": 1,
+    "snippet": "Date of birth 1981-04-02"
+   },
+   "id_number": {
+    "value": "SYN-8629-8402",
+    "confidence": 1,
+    "snippet": "ID No SYN-8629-8402"
+   }
+  }
+ }
+}

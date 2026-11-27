@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Pooja Singh",
+    "confidence": 1,
+    "snippet": "Name Pooja Singh"
+   },
+   "patient_dob": {
+    "value": "1987-08-19",
+    "confidence": 1,
+    "snippet": "Date of birth 1987-08-19"
+   },
+   "id_number": {
+    "value": "SYN-1533-8026",
+    "confidence": 1,
+    "snippet": "ID No SYN-1533-8026"
+   }
+  }
+ }
+}

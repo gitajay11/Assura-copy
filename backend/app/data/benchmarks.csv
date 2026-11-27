@@ -1,0 +1,25 @@
+item_key,keywords,category,unit,typical_min,typical_max
+cbc,cbc;complete blood count,lab,per test,250,500
+crp,crp;c-reactive,lab,per test,400,800
+usg_abdomen,usg abdomen;ultrasound abdomen,lab,per test,800,1500
+ecg,ecg,lab,per test,200,500
+hba1c,hba1c,lab,per test,400,700
+abg,abg;arterial blood gas,lab,per test,600,1200
+blood_glucose,blood glucose;rbs,lab,per test,30,80
+ceftriaxone,ceftriaxone,pharmacy,per vial,60,150
+pantoprazole,pantoprazole,pharmacy,per vial,60,150
+normal_saline,normal saline;saline,pharmacy,per 500ml bag,50,120
+ondansetron,ondansetron,pharmacy,per ampoule,20,60
+tramadol,tramadol,pharmacy,per ampoule,25,70
+insulin_regular,insulin,pharmacy,per vial,150,400
+moxifloxacin_drops,moxifloxacin,pharmacy,per bottle,80,250
+room_general,room rent - general,room,per day,1500,3000
+room_semi_private,room rent - semi-private,room,per day,3000,5500
+room_private,room rent - private,room,per day,5500,9500
+nursing,nursing charges,nursing,per day,400,1000
+ot_charges,operation theatre,procedure,per surgery,8000,18000
+anaesthesia,anaesthesia,doctor_fee,per surgery,5000,12000
+surgeon_appendectomy,surgeon fee - laparoscopic appendectomy,doctor_fee,per surgery,20000,40000
+surgeon_cholecystectomy,surgeon fee - laparoscopic cholecystectomy,doctor_fee,per surgery,22000,45000
+surgeon_cataract,surgeon fee - phacoemulsification,doctor_fee,per eye,6000,15000
+iol,intraocular lens,implant,per lens,8000,18000

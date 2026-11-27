@@ -1,0 +1,100 @@
+// Two independent sign-ins: hospital portal and insurer console. Each keeps its own token.
+const makeAuth = (key) => ({
+  get() {
+    try {
+      return JSON.parse(localStorage.getItem(key)) || null;
+    } catch {
+      return null;
+    }
+  },
+  set: (v) => localStorage.setItem(key, JSON.stringify(v)),
+  clear: () => localStorage.removeItem(key),
+});
+export const auth = makeAuth("assura_hospital_auth");           // hospital portal
+export const insurerAuth = makeAuth("assura_insurer_auth");     // insurer console
+export const patientAuth = makeAuth("assura_patient_auth");     // patient portal
+const STORES = { hospital: auth, insurer: insurerAuth, patient: patientAuth };
+
+async function req(path, opts = {}, { authed = "" } = {}) {
+  const headers = { ...(opts.headers || {}) };
+  if (authed) {
+    const a = STORES[authed].get();
+    if (a?.token) headers.Authorization = `Bearer ${a.token}`;
+  }
+  const r = await fetch("/api" + path, { ...opts, headers });
+  if (!r.ok) {
+    let msg = r.statusText;
+    try {
+      msg = (await r.json()).detail || msg;
+    } catch {}
+    if (authed && r.status === 401) {
+      STORES[authed].clear();   // token expired or invalid: send the user back to that portal's sign-in page
+      window.dispatchEvent(new CustomEvent("assura-auth-lost", { detail: { role: authed } }));
+    }
+    const err = new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+    err.status = r.status;
+    throw err;
+  }
+  return r.json();
+}
+
+const form = (files, extra = {}) => {
+  const fd = new FormData();
+  [...files].forEach((f) => fd.append("files", f));
+  Object.entries(extra).forEach(([k, v]) => fd.append(k, v));
+  return { method: "POST", body: fd };
+};
+const json = (body) => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+// protected documents can't be opened with a plain link (no token), so fetch them as a blob and open that
+async function openDocument(role, url) {
+  const a = STORES[role].get();
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${a?.token}` } });
+  if (!r.ok) throw new Error("Could not open the document");
+  window.open(URL.createObjectURL(await r.blob()), "_blank");
+}
+
+const I = { authed: "insurer" };
+const H = { authed: "hospital" };
+const P = { authed: "patient" };
+
+export const api = {
+  // ---- insurer console (insurer token required; everything is scoped to the signed-in provider)
+  insurerLogin: (login_id, password) => req("/insurer/login", json({ login_id, password })),
+  claims: () => req("/claims", {}, I),
+  claim: (id) => req(`/claims/${id}`, {}, I),
+  demoPackets: () => req("/demo/packets", {}, I),
+  submitDemo: (pid) => req(`/demo/packets/${pid}/submit`, { method: "POST" }, I),
+  addDocs: (id, files) => req(`/claims/${id}/documents`, form(files), I),
+  decide: (id, body) => req(`/claims/${id}/decision`, json(body), I),
+  settle: (id) => req(`/claims/${id}/settle`, { method: "POST" }, I),
+  openInsurerDocument: (cid, did) => openDocument("insurer", `/api/claims/${cid}/documents/${did}/file`),
+
+  // ---- hospital portal (hospital token required)
+  hospitalLogin: (login_id, password) => req("/hospital/login", json({ login_id, password })),
+  providers: () => req("/providers"),
+  policyCheck: (provider, policy_no) => req("/hospital/policy-check", json({ provider, policy_no }), H),
+  hospitalClaims: () => req("/hospital/claims", {}, H),
+  hospitalClaim: (id) => req(`/hospital/claims/${id}`, {}, H),
+  hospitalSubmit: (files, provider, policy_no, claim_type = "discharge") =>
+    req("/hospital/claims", form(files, { provider, policy_no, claim_type }), H),
+  hospitalAddDocs: (id, files) => req(`/hospital/claims/${id}/documents`, form(files), H),
+  hospitalSamples: () => req("/hospital/samples", {}, H),
+  hospitalSubmitSample: (pid) => req(`/hospital/samples/${pid}/submit`, { method: "POST" }, H),
+  openHospitalDocument: (cid, did) => openDocument("hospital", `/api/hospital/documents/${cid}/${did}`),
+
+  // ---- patient portal (email or mobile + password; scoped to the patient's own policies)
+  patientLogin: (identifier, password) => req("/patient/login", json({ identifier, password })),
+  patientMe: () => req("/patient/me", {}, P),
+  patientMyClaims: () => req("/patient/me/claims", {}, P),
+  patientMyClaim: (id) => req(`/patient/me/claims/${id}`, {}, P),
+  openPatientDocument: (cid, name) => openDocument("patient", `/api/patient/me/claims/${cid}/files/${encodeURIComponent(name)}`),
+
+  // ---- claim tracking without signing in (policy number + date of birth)
+  patientLookup: (policy_no, dob) => req("/patient/lookup", json({ policy_no, dob })),
+  patientClaim: (id) => req(`/patient/claims/${id}`),
+};

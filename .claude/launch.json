@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "backend", "runtimeExecutable": "D:\\Assura\\backend\\.venv\\Scripts\\python.exe", "runtimeArgs": ["-m", "uvicorn", "app.main:app", "--app-dir", "D:\\Assura\\backend", "--port", "8000"], "port": 8000 },
+    { "name": "frontend", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "D:\\Assura\\frontend", "run", "dev"], "port": 5173 }
+  ]
+}

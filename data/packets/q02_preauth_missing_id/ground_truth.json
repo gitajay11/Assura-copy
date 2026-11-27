@@ -1,0 +1,112 @@
+{
+  "packet_id": "q02",
+  "folder": "q02_preauth_missing_id",
+  "scenario": "Pre-authorization without the patient ID -> incomplete",
+  "claim_type": "preauth",
+  "submitted_on": "2026-12-07",
+  "files": {
+    "preauth_form": "preauth_form.pdf",
+    "prescription": "prescription.pdf",
+    "lab_report": "lab_report.pdf"
+  },
+  "claim": {
+    "policy_no": "ASR-HLT-22-0122",
+    "hospital": "Lotus Care Hospital, Bengaluru",
+    "admission_date": "2026-12-03",
+    "patient_name": "Karan Malhotra",
+    "patient_dob": "1985-10-12",
+    "patient_age": 41,
+    "diagnosis": "Acute appendicitis",
+    "procedure": "Laparoscopic appendectomy",
+    "estimated_cost": 86000
+  },
+  "documents": {
+    "preauth_form": {
+      "policy_no": "ASR-HLT-22-0122",
+      "hospital": "Lotus Care Hospital, Bengaluru",
+      "patient_name": "Karan Malhotra",
+      "patient_dob": "1985-10-12",
+      "diagnosis": "Acute appendicitis",
+      "procedure": "Laparoscopic appendectomy",
+      "admission_date": "2026-12-03",
+      "estimated_cost": 86000
+    },
+    "prescription": {
+      "patient_name": "Karan Malhotra",
+      "doctor_name": "Dr. A. Kapoor",
+      "date": "2026-12-03",
+      "diagnosis": "Acute appendicitis - right iliac fossa pain with fever",
+      "medications": [
+        {
+          "name": "Inj. Ceftriaxone",
+          "dose": "1 g IV",
+          "frequency": "twice daily"
+        },
+        {
+          "name": "Inj. Pantoprazole",
+          "dose": "40 mg IV",
+          "frequency": "once daily"
+        },
+        {
+          "name": "Inj. Ondansetron",
+          "dose": "4 mg IV",
+          "frequency": "as needed"
+        },
+        {
+          "name": "Inj. Tramadol",
+          "dose": "50 mg IV",
+          "frequency": "as needed"
+        },
+        {
+          "name": "IV Normal Saline",
+          "dose": "500 ml",
+          "frequency": "continuous"
+        }
+      ]
+    },
+    "lab_report": {
+      "patient_name": "Karan Malhotra",
+      "report_date": "2026-12-03",
+      "lab_name": "Lotus Care Hospital, Bengaluru - Diagnostics",
+      "impression": "Findings consistent with acute appendicitis.",
+      "tests": [
+        {
+          "name": "WBC count",
+          "value": "15.2",
+          "unit": "x10^3/uL",
+          "flag": "High"
+        },
+        {
+          "name": "CRP",
+          "value": "62",
+          "unit": "mg/L",
+          "flag": "High"
+        },
+        {
+          "name": "USG Abdomen",
+          "value": "Inflamed non-compressible appendix 9 mm",
+          "unit": "",
+          "flag": "Abnormal"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "recommendation": "QUERY",
+    "ambiguous": false,
+    "needs_reviewer": true,
+    "expected_state": "INCOMPLETE",
+    "rules_failed": [],
+    "rules_review": [],
+    "flag_kinds": [
+      "MISSING_DOC"
+    ],
+    "missing_docs": [
+      "id_proof"
+    ],
+    "expect_low_confidence": false,
+    "duplicate_of": null,
+    "duplicate_lines": [],
+    "money": null
+  }
+}

@@ -1,0 +1,48 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Anita Deshmukh",
+    "confidence": 1,
+    "snippet": "Patient Anita Deshmukh"
+   },
+   "patient_dob": {
+    "value": "1988-07-14",
+    "confidence": 1,
+    "snippet": "DOB 1988-07-14"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-24-0126",
+    "confidence": 1,
+    "snippet": "Policy No ASR-HLT-24-0126"
+   },
+   "hospital": {
+    "value": "Lotus Care Hospital, Bengaluru",
+    "confidence": 1,
+    "snippet": "Lotus Care Hospital, Bengaluru"
+   },
+   "diagnosis": {
+    "value": "Symptomatic cholelithiasis (gallstones)",
+    "confidence": 1,
+    "snippet": "Diagnosis Symptomatic cholelithiasis (gallstones)"
+   },
+   "procedure": {
+    "value": "Laparoscopic cholecystectomy",
+    "confidence": 1,
+    "snippet": "Planned procedureLaparoscopic cholecystectomy"
+   },
+   "admission_date": {
+    "value": "2026-11-16",
+    "confidence": 1,
+    "snippet": "Planned admission2026-11-16"
+   },
+   "estimated_cost": {
+    "value": 118000,
+    "confidence": 1,
+    "snippet": "Estimated cost Rs. 118,000"
+   }
+  }
+ }
+}

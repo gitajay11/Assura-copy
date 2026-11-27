@@ -1,0 +1,188 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Meera Nair",
+    "confidence": 1,
+    "snippet": "Patient Meera Nair Age / Sex"
+   },
+   "patient_age": {
+    "value": 35,
+    "confidence": 1,
+    "snippet": "Age / Sex 35 / F"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-23-0103",
+    "confidence": 1,
+    "snippet": "Policy No ASR-HLT-23-0103"
+   },
+   "hospital": {
+    "value": "MedPlus City Hospital, Hyderabad",
+    "confidence": 1,
+    "snippet": "MedPlus City Hospital, Hyderabad"
+   },
+   "bill_no": {
+    "value": "BL/2026/41190",
+    "confidence": 1,
+    "snippet": "Bill No BL/2026/41190"
+   },
+   "admission_date": {
+    "value": "2026-11-18",
+    "confidence": 1,
+    "snippet": "Admission 2026-11-18"
+   },
+   "discharge_date": {
+    "value": "2026-11-21",
+    "confidence": 1,
+    "snippet": "Discharge 2026-11-21"
+   },
+   "room_type": {
+    "value": "semi-private",
+    "confidence": 1,
+    "snippet": "Room type semi-private"
+   },
+   "room_rent_per_day": {
+    "value": 4000,
+    "confidence": 1,
+    "snippet": "Room rent - semi-private 3 4,000 12,000"
+   },
+   "bill_total": {
+    "value": 90630,
+    "confidence": 1,
+    "snippet": "Total Bill Amount 90,630"
+   }
+  },
+  "bill_lines": [
+   {
+    "description": "Room rent - semi-private",
+    "category": "room",
+    "date": "2026-11-18",
+    "qty": 3,
+    "unit_price": 4000,
+    "amount": 12000
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "date": "2026-11-18",
+    "qty": 3,
+    "unit_price": 700,
+    "amount": 2100
+   },
+   {
+    "description": "Surgeon fee - Laparoscopic appendectomy",
+    "category": "doctor_fee",
+    "date": "2026-11-18",
+    "qty": 1,
+    "unit_price": 28000,
+    "amount": 28000
+   },
+   {
+    "description": "Anaesthesia charges",
+    "category": "doctor_fee",
+    "date": "2026-11-18",
+    "qty": 1,
+    "unit_price": 9000,
+    "amount": 9000
+   },
+   {
+    "description": "Operation theatre charges",
+    "category": "procedure",
+    "date": "2026-11-18",
+    "qty": 1,
+    "unit_price": 14000,
+    "amount": 14000
+   },
+   {
+    "description": "Procedure charges - Laparoscopic appendectomy",
+    "category": "procedure",
+    "date": "2026-11-18",
+    "qty": 1,
+    "unit_price": 20000,
+    "amount": 20000
+   },
+   {
+    "description": "Inj. Ceftriaxone 1g",
+    "category": "pharmacy",
+    "date": "2026-11-19",
+    "qty": 6,
+    "unit_price": 110,
+    "amount": 660
+   },
+   {
+    "description": "Inj. Pantoprazole 40mg",
+    "category": "pharmacy",
+    "date": "2026-11-19",
+    "qty": 4,
+    "unit_price": 110,
+    "amount": 440
+   },
+   {
+    "description": "IV Normal Saline 500ml",
+    "category": "pharmacy",
+    "date": "2026-11-18",
+    "qty": 8,
+    "unit_price": 90,
+    "amount": 720
+   },
+   {
+    "description": "Inj. Ondansetron 4mg",
+    "category": "pharmacy",
+    "date": "2026-11-19",
+    "qty": 4,
+    "unit_price": 40,
+    "amount": 160
+   },
+   {
+    "description": "Inj. Tramadol 50mg",
+    "category": "pharmacy",
+    "date": "2026-11-19",
+    "qty": 3,
+    "unit_price": 50,
+    "amount": 150
+   },
+   {
+    "description": "CBC (Complete Blood Count)",
+    "category": "lab",
+    "date": "2026-11-18",
+    "qty": 1,
+    "unit_price": 450,
+    "amount": 450
+   },
+   {
+    "description": "CRP (C-Reactive Protein)",
+    "category": "lab",
+    "date": "2026-11-18",
+    "qty": 1,
+    "unit_price": 600,
+    "amount": 600
+   },
+   {
+    "description": "USG Abdomen",
+    "category": "lab",
+    "date": "2026-11-18",
+    "qty": 1,
+    "unit_price": 1200,
+    "amount": 1200
+   },
+   {
+    "description": "Registration & admission charges",
+    "category": "admin",
+    "date": "2026-11-18",
+    "qty": 1,
+    "unit_price": 500,
+    "amount": 500
+   },
+   {
+    "description": "Surgical gloves & face masks",
+    "category": "consumable",
+    "date": "2026-11-18",
+    "qty": 1,
+    "unit_price": 650,
+    "amount": 650
+   }
+  ]
+ }
+}

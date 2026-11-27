@@ -1,0 +1,63 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Rajesh Kumar Sharma",
+    "confidence": 1,
+    "snippet": "Patient Rajesh Kumar Sharma"
+   },
+   "patient_dob": {
+    "value": "1984-03-12",
+    "confidence": 1,
+    "snippet": "DOB / Age 1984-03-12"
+   },
+   "patient_age": {
+    "value": 42,
+    "confidence": 1,
+    "snippet": "DOB / Age 1984-03-12 / 42"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-22-0112",
+    "confidence": 1,
+    "snippet": "Policy No ASR-HLT-22-0112"
+   },
+   "hospital": {
+    "value": "Sunrise Multispeciality Hospital, Pune",
+    "confidence": 1,
+    "snippet": "Sunrise Multispeciality Hospital, Pune"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 1,
+    "snippet": "Diagnosis\nAcute appendicitis"
+   },
+   "procedure": {
+    "value": "Laparoscopic appendectomy",
+    "confidence": 1,
+    "snippet": "Procedure / Treatment\nLaparoscopic appendectomy"
+   },
+   "admission_date": {
+    "value": "2026-11-06",
+    "confidence": 1,
+    "snippet": "Admission 2026-11-06"
+   },
+   "discharge_date": {
+    "value": "2026-11-09",
+    "confidence": 1,
+    "snippet": "Discharge 2026-11-09"
+   },
+   "length_of_stay": {
+    "value": 3,
+    "confidence": 1,
+    "snippet": "Length of stay 3 night(s)"
+   },
+   "los_justification": {
+    "value": null,
+    "confidence": 1,
+    "snippet": ""
+   }
+  }
+ }
+}

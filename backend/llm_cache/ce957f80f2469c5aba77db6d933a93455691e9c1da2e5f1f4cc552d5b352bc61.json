@@ -1,0 +1,40 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Meenakshi Iyer",
+    "confidence": 1,
+    "snippet": "Patient Meenakshi Iyer"
+   },
+   "doctor_name": {
+    "value": "Dr. A. Kapoor",
+    "confidence": 1,
+    "snippet": "Doctor Dr. A. Kapoor"
+   },
+   "date": {
+    "value": "2026-12-06",
+    "confidence": 1,
+    "snippet": "Date 2026-12-06"
+   },
+   "diagnosis": {
+    "value": "Senile cataract right eye - gradual diminution of vision",
+    "confidence": 1,
+    "snippet": "Senile cataract right eye - gradual diminution of vision"
+   }
+  },
+  "medications": [
+   {
+    "name": "Moxifloxacin",
+    "dose": "0.5%",
+    "frequency": "1 drop four times daily"
+   },
+   {
+    "name": "Prednisolone",
+    "dose": "1%",
+    "frequency": "1 drop three times daily"
+   }
+  ]
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model_requested": "qwen/qwen3.8-27b",
+ "model_used": "qwen/qwen3.8-27b",
+ "response": {
+  "doc_type": "id_proof",
+  "confidence": 0.98
+ }
+}

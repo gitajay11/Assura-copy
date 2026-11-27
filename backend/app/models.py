@@ -1,0 +1,97 @@
+"""SQLModel tables. JSON blobs kept as text columns for speed."""
+from datetime import datetime, timezone
+from typing import Optional
+
+from sqlmodel import Field, SQLModel, create_engine
+
+from .config import settings
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class ClaimRow(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    patient: str = ""
+    policy_no: str = ""
+    hospital: str = ""
+    claim_type: str = "discharge"
+    submitted_by: str = ""   # hospital that raised the claim (scopes the hospital portal)
+    provider: str = ""       # insurance provider id (arogya | jeevan)
+    declared_policy_no: str = ""   # policy number the hospital typed when raising the claim
+    state: str = "SUBMITTED"
+    owner: str = "TPA-AI"
+    pending_action: str = ""
+    delay_reason: str = ""
+    sla_due_at: Optional[datetime] = None
+    risk_score: float = 0.0
+    confidence: float = 0.0
+    recommendation: str = ""
+    claim_json: str = "{}"
+    decision_json: str = "{}"
+    created_at: datetime = Field(default_factory=_now)
+    updated_at: datetime = Field(default_factory=_now)
+
+
+class Document(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    claim_id: int = Field(index=True)
+    type: str = "other"
+    file_path: str = ""
+    extracted_json: str = "{}"
+
+
+class RuleResultRow(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    claim_id: int = Field(index=True)
+    rule_id: str
+    status: str
+    clause_id: Optional[str] = None
+    clause_text: Optional[str] = None
+    evidence: str = ""
+    amount_impact: float = 0.0
+    confidence: float = 0.95
+
+
+class FlagRow(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    claim_id: int = Field(index=True)
+    kind: str
+    severity: str = "medium"
+    message: str
+    evidence: Optional[str] = None
+
+
+class AuditEvent(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    claim_id: int = Field(index=True)
+    ts: datetime = Field(default_factory=_now)
+    actor: str  # AI | reviewer:<name> | system
+    action: str
+    before: str = ""
+    after: str = ""
+    reason: str = ""
+
+
+class Message(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    claim_id: int = Field(index=True)
+    audience: str  # patient | hospital
+    text: str
+    lang: str = "en"
+    created_at: datetime = Field(default_factory=_now)
+
+
+engine = create_engine(settings.database_url, connect_args={"check_same_thread": False})
+
+
+def init_db() -> None:
+    SQLModel.metadata.create_all(engine)
+
+
+def get_session():
+    """FastAPI dependency. Looks `engine` up at call time so tests can swap the database."""
+    from sqlmodel import Session
+    with Session(engine) as s:
+        yield s

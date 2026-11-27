@@ -1,0 +1,63 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Anita Deshmukh",
+    "confidence": 0.99,
+    "snippet": "Patient Anita Deshmukh"
+   },
+   "patient_dob": {
+    "value": "1988-07-14",
+    "confidence": 0.99,
+    "snippet": "DOB / Age 1988-07-14"
+   },
+   "patient_age": {
+    "value": 38,
+    "confidence": 0.99,
+    "snippet": "Age 38"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-24-0126",
+    "confidence": 0.99,
+    "snippet": "Policy No ASR-HLT-24-0126"
+   },
+   "hospital": {
+    "value": "Sunrise Multispeciality Hospital, Pune",
+    "confidence": 0.99,
+    "snippet": "Sunrise Multispeciality Hospital, Pune"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 0.99,
+    "snippet": "Diagnosis\nAcute appendicitis"
+   },
+   "procedure": {
+    "value": "Laparoscopic appendectomy",
+    "confidence": 0.99,
+    "snippet": "Procedure / Treatment\nLaparoscopic appendectomy"
+   },
+   "admission_date": {
+    "value": "2026-11-13",
+    "confidence": 0.99,
+    "snippet": "Admission 2026-11-13"
+   },
+   "discharge_date": {
+    "value": "2026-11-16",
+    "confidence": 0.99,
+    "snippet": "Discharge 2026-11-16"
+   },
+   "length_of_stay": {
+    "value": 3,
+    "confidence": 0.99,
+    "snippet": "Length of stay 3 night(s)"
+   },
+   "los_justification": {
+    "value": null,
+    "confidence": 1,
+    "snippet": ""
+   }
+  }
+ }
+}

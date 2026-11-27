@@ -1,0 +1,176 @@
+{
+  "packet_id": "p05",
+  "folder": "p05_cataract_waiting_period",
+  "scenario": "Cataract within 24-month specific waiting period -> reject (3.3)",
+  "claim_type": "discharge",
+  "submitted_on": "2026-10-16",
+  "files": {
+    "bill": "bill.pdf",
+    "discharge_summary": "discharge_summary.pdf",
+    "preauth_form": "preauth_form.pdf",
+    "id_proof": "id_proof.pdf"
+  },
+  "claim": {
+    "policy_no": "ASR-HLT-25-0105",
+    "hospital": "Sunrise Multispeciality Hospital, Pune",
+    "admission_date": "2026-10-14",
+    "discharge_date": "2026-10-15",
+    "patient_name": "Kavita Joshi",
+    "patient_dob": "1974-09-30",
+    "patient_age": 52,
+    "diagnosis": "Senile cataract, right eye",
+    "procedure": "Phacoemulsification with foldable IOL implantation",
+    "room_type": "semi-private",
+    "room_rent_per_day": 3000,
+    "bill_total": 32110,
+    "los_justification": null
+  },
+  "documents": {
+    "bill": {
+      "policy_no": "ASR-HLT-25-0105",
+      "hospital": "Sunrise Multispeciality Hospital, Pune",
+      "admission_date": "2026-10-14",
+      "discharge_date": "2026-10-15",
+      "bill_no": "BL/2026/91644",
+      "patient_name": "Kavita Joshi",
+      "patient_age": 52,
+      "room_type": "semi-private",
+      "room_rent_per_day": 3000,
+      "bill_lines": [
+        {
+          "description": "Room rent - semi-private",
+          "category": "room",
+          "date": "2026-10-14",
+          "qty": 1,
+          "unit_price": 3000,
+          "amount": 3000
+        },
+        {
+          "description": "Nursing charges",
+          "category": "nursing",
+          "date": "2026-10-14",
+          "qty": 1,
+          "unit_price": 400,
+          "amount": 400
+        },
+        {
+          "description": "Surgeon fee - Phacoemulsification with foldable IOL implantation",
+          "category": "doctor_fee",
+          "date": "2026-10-14",
+          "qty": 1,
+          "unit_price": 9000,
+          "amount": 9000
+        },
+        {
+          "description": "Anaesthesia charges",
+          "category": "doctor_fee",
+          "date": "2026-10-14",
+          "qty": 1,
+          "unit_price": 2000,
+          "amount": 2000
+        },
+        {
+          "description": "Operation theatre charges",
+          "category": "procedure",
+          "date": "2026-10-14",
+          "qty": 1,
+          "unit_price": 4500,
+          "amount": 4500
+        },
+        {
+          "description": "Intraocular lens (foldable)",
+          "category": "implant",
+          "date": "2026-10-14",
+          "qty": 1,
+          "unit_price": 12000,
+          "amount": 12000
+        },
+        {
+          "description": "Eye drops - Moxifloxacin 0.5%",
+          "category": "pharmacy",
+          "date": "2026-10-14",
+          "qty": 2,
+          "unit_price": 180,
+          "amount": 360
+        },
+        {
+          "description": "Eye drops - Prednisolone 1%",
+          "category": "pharmacy",
+          "date": "2026-10-14",
+          "qty": 1,
+          "unit_price": 140,
+          "amount": 140
+        },
+        {
+          "description": "Pre-op ECG",
+          "category": "lab",
+          "date": "2026-10-14",
+          "qty": 1,
+          "unit_price": 350,
+          "amount": 350
+        },
+        {
+          "description": "Blood glucose (RBS)",
+          "category": "lab",
+          "date": "2026-10-14",
+          "qty": 1,
+          "unit_price": 60,
+          "amount": 60
+        },
+        {
+          "description": "Registration & admission charges",
+          "category": "admin",
+          "date": "2026-10-14",
+          "qty": 1,
+          "unit_price": 300,
+          "amount": 300
+        }
+      ],
+      "bill_total": 32110
+    },
+    "discharge_summary": {
+      "policy_no": "ASR-HLT-25-0105",
+      "hospital": "Sunrise Multispeciality Hospital, Pune",
+      "admission_date": "2026-10-14",
+      "discharge_date": "2026-10-15",
+      "patient_name": "Kavita Joshi",
+      "patient_dob": "1974-09-30",
+      "patient_age": 52,
+      "diagnosis": "Senile cataract, right eye",
+      "procedure": "Phacoemulsification with foldable IOL implantation",
+      "length_of_stay": 1,
+      "los_justification": null
+    },
+    "preauth_form": {
+      "policy_no": "ASR-HLT-25-0105",
+      "hospital": "Sunrise Multispeciality Hospital, Pune",
+      "patient_name": "Kavita Joshi",
+      "patient_dob": "1974-09-30",
+      "diagnosis": "Senile cataract, right eye",
+      "procedure": "Phacoemulsification with foldable IOL implantation",
+      "admission_date": "2026-10-14",
+      "estimated_cost": 31000
+    },
+    "id_proof": {
+      "patient_name": "Kavita Joshi",
+      "patient_dob": "1974-09-30",
+      "id_number": "SYN-5185-6874"
+    }
+  },
+  "expected": {
+    "recommendation": "REJECT",
+    "ambiguous": false,
+    "needs_reviewer": true,
+    "expected_state": "REVIEWER_QUEUE",
+    "rules_failed": [
+      "R04_SPECIFIC_WAIT"
+    ],
+    "rules_review": [],
+    "flag_kinds": [],
+    "missing_docs": [],
+    "expect_low_confidence": false,
+    "duplicate_of": null,
+    "duplicate_lines": [],
+    "money": null
+  }
+}

@@ -1,0 +1,48 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Sneha Kulkarni",
+    "confidence": 1,
+    "snippet": "Patient Sneha Kulkarni"
+   },
+   "patient_dob": {
+    "value": "1996-06-25",
+    "confidence": 1,
+    "snippet": "DOB 1996-06-25"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-24-0108",
+    "confidence": 1,
+    "snippet": "Policy No ASR-HLT-24-0108"
+   },
+   "hospital": {
+    "value": "Sunrise Multispeciality Hospital, Pune",
+    "confidence": 1,
+    "snippet": "Hospital Sunrise Multispeciality Hospital, Pune"
+   },
+   "diagnosis": {
+    "value": "Deviated nasal profile - aesthetic correction",
+    "confidence": 1,
+    "snippet": "Diagnosis Deviated nasal profile - aesthetic correction"
+   },
+   "procedure": {
+    "value": "Rhinoplasty (cosmetic)",
+    "confidence": 1,
+    "snippet": "Planned procedureRhinoplasty (cosmetic)"
+   },
+   "admission_date": {
+    "value": "2026-09-18",
+    "confidence": 1,
+    "snippet": "Planned admission2026-09-18"
+   },
+   "estimated_cost": {
+    "value": 87000,
+    "confidence": 1,
+    "snippet": "Estimated cost Rs. 87,000"
+   }
+  }
+ }
+}

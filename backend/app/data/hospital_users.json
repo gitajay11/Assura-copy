@@ -1,0 +1,24 @@
+{
+  "users": [
+    {
+      "login_id": "assura@sunrise.com",
+      "hospital": "Sunrise Multispeciality Hospital, Pune",
+      "password_hash": "pbkdf2$120000$de8c4d740c8c9d6def884a988a80b47a$65126d72b1396eca59dbb821e8c2b1aabd7f9550c180b1713b9aa41c2236aa7a"
+    },
+    {
+      "login_id": "assura@lotuscare.com",
+      "hospital": "Lotus Care Hospital, Bengaluru",
+      "password_hash": "pbkdf2$120000$46455c2dff15a7622d67e32920210530$783755b362f736106f1f738a97ef31c492bfb237b6f6aba5baca829c76cf9795"
+    },
+    {
+      "login_id": "assura@medplus.com",
+      "hospital": "MedPlus City Hospital, Hyderabad",
+      "password_hash": "pbkdf2$120000$22ef149369198273b97cac56c15ded9e$a109a67f12b06a95fe2d8ff69fc3a801d2d3cbe598247b9e414e4bff3d6b9a71"
+    },
+    {
+      "login_id": "assura@greenvalley.com",
+      "hospital": "Green Valley Nursing Home, Nashik",
+      "password_hash": "pbkdf2$120000$ac53225f505bdbdb8ac90e01cc1a62c3$8496915cab516b149c426a7c26858a2c956fb82ad3921726ac1bb45e474d2d5c"
+    }
+  ]
+}

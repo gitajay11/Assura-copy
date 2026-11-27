@@ -1,0 +1,63 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Pooja Singh",
+    "confidence": 1,
+    "snippet": "Patient Pooja Singh"
+   },
+   "patient_dob": {
+    "value": "1987-08-19",
+    "confidence": 1,
+    "snippet": "DOB / Age 1987-08-19"
+   },
+   "patient_age": {
+    "value": 39,
+    "confidence": 1,
+    "snippet": "Age 1987-08-19 / 39"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-22-0110",
+    "confidence": 1,
+    "snippet": "Policy No ASR-HLT-22-0110"
+   },
+   "hospital": {
+    "value": "Lotus Care Hospital, Bengaluru",
+    "confidence": 1,
+    "snippet": "Lotus Care Hospital, Bengaluru"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 1,
+    "snippet": "Diagnosis\nAcute appendicitis"
+   },
+   "procedure": {
+    "value": "Laparoscopic appendectomy",
+    "confidence": 1,
+    "snippet": "Procedure / Treatment\nLaparoscopic appendectomy"
+   },
+   "admission_date": {
+    "value": "2026-11-03",
+    "confidence": 1,
+    "snippet": "Admission 2026-11-03"
+   },
+   "discharge_date": {
+    "value": "2026-11-06",
+    "confidence": 1,
+    "snippet": "Discharge 2026-11-06"
+   },
+   "length_of_stay": {
+    "value": 3,
+    "confidence": 1,
+    "snippet": "Length of stay 3 night(s)"
+   },
+   "los_justification": {
+    "value": null,
+    "confidence": 1,
+    "snippet": ""
+   }
+  }
+ }
+}

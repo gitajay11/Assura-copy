@@ -1,0 +1,22 @@
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { HeartPulse } from "lucide-react";
+import { api, patientAuth } from "../../lib/api";
+import { validateIdentifier } from "../../lib/validate";
+import LoginCard from "../../components/LoginCard";
+
+
+export default function PatientLogin() {
+  const nav = useNavigate();
+  if (patientAuth.get()?.token) return <Navigate to="/patient" replace />;
+  return (
+    <LoginCard icon={HeartPulse} heading="Assura · Patient portal" subtitle="Sign in with your email address or mobile number."
+      idLabel="Email or mobile number" idType="text" inputMode="email" validateId={validateIdentifier}
+      placeholder="name@example.com or 10-digit mobile"
+      footer={<p className="text-center text-sm text-slate-500">Just want to check a claim? <Link to="/track" className="font-medium text-teal-700 hover:underline">Track it with your policy number</Link></p>}
+      login={async (id, pw) => {
+        const r = await api.patientLogin(id, pw);
+        patientAuth.set({ token: r.token, name: r.name, patient_id: r.patient_id, login_id: r.login_id });
+        nav("/patient", { replace: true });   // straight to the patient's own dashboard
+      }} />
+  );
+}

@@ -1,0 +1,236 @@
+{
+  "packet_id": "p22",
+  "folder": "p22_anita_jeevan_red_flags",
+  "scenario": "Anita's Jeevan Care policy: 7-night stay, duplicate and inflated billing at Lotus",
+  "claim_type": "discharge",
+  "submitted_on": "2026-11-24",
+  "files": {
+    "bill": "bill.pdf",
+    "discharge_summary": "discharge_summary.pdf",
+    "preauth_form": "preauth_form.pdf",
+    "id_proof": "id_proof.pdf"
+  },
+  "claim": {
+    "policy_no": "ASR-HLT-24-0126",
+    "hospital": "Lotus Care Hospital, Bengaluru",
+    "admission_date": "2026-11-16",
+    "discharge_date": "2026-11-23",
+    "patient_name": "Anita Deshmukh",
+    "patient_dob": "1988-07-14",
+    "patient_age": 38,
+    "diagnosis": "Symptomatic cholelithiasis (gallstones)",
+    "procedure": "Laparoscopic cholecystectomy",
+    "room_type": "semi-private",
+    "room_rent_per_day": 4000,
+    "bill_total": 124240,
+    "los_justification": null
+  },
+  "documents": {
+    "bill": {
+      "policy_no": "ASR-HLT-24-0126",
+      "hospital": "Lotus Care Hospital, Bengaluru",
+      "admission_date": "2026-11-16",
+      "discharge_date": "2026-11-23",
+      "bill_no": "BL/2026/28398",
+      "patient_name": "Anita Deshmukh",
+      "patient_age": 38,
+      "room_type": "semi-private",
+      "room_rent_per_day": 4000,
+      "bill_lines": [
+        {
+          "description": "Room rent - semi-private",
+          "category": "room",
+          "date": "2026-11-16",
+          "qty": 7,
+          "unit_price": 4000,
+          "amount": 28000
+        },
+        {
+          "description": "Nursing charges",
+          "category": "nursing",
+          "date": "2026-11-16",
+          "qty": 7,
+          "unit_price": 700,
+          "amount": 4900
+        },
+        {
+          "description": "Surgeon fee - Laparoscopic cholecystectomy",
+          "category": "doctor_fee",
+          "date": "2026-11-16",
+          "qty": 1,
+          "unit_price": 32000,
+          "amount": 32000
+        },
+        {
+          "description": "Anaesthesia charges",
+          "category": "doctor_fee",
+          "date": "2026-11-16",
+          "qty": 1,
+          "unit_price": 9000,
+          "amount": 9000
+        },
+        {
+          "description": "Operation theatre charges",
+          "category": "procedure",
+          "date": "2026-11-16",
+          "qty": 1,
+          "unit_price": 14000,
+          "amount": 14000
+        },
+        {
+          "description": "Procedure charges - Laparoscopic cholecystectomy",
+          "category": "procedure",
+          "date": "2026-11-16",
+          "qty": 1,
+          "unit_price": 18000,
+          "amount": 18000
+        },
+        {
+          "description": "Inj. Ceftriaxone 1g",
+          "category": "pharmacy",
+          "date": "2026-11-17",
+          "qty": 6,
+          "unit_price": 1250,
+          "amount": 7500
+        },
+        {
+          "description": "Inj. Pantoprazole 40mg",
+          "category": "pharmacy",
+          "date": "2026-11-17",
+          "qty": 4,
+          "unit_price": 900,
+          "amount": 3600
+        },
+        {
+          "description": "IV Normal Saline 500ml",
+          "category": "pharmacy",
+          "date": "2026-11-16",
+          "qty": 8,
+          "unit_price": 480,
+          "amount": 3840
+        },
+        {
+          "description": "Inj. Tramadol 50mg",
+          "category": "pharmacy",
+          "date": "2026-11-17",
+          "qty": 3,
+          "unit_price": 50,
+          "amount": 150
+        },
+        {
+          "description": "CBC (Complete Blood Count)",
+          "category": "lab",
+          "date": "2026-11-16",
+          "qty": 1,
+          "unit_price": 450,
+          "amount": 450
+        },
+        {
+          "description": "CBC (Complete Blood Count)",
+          "category": "lab",
+          "date": "2026-11-16",
+          "qty": 1,
+          "unit_price": 450,
+          "amount": 450
+        },
+        {
+          "description": "USG Abdomen",
+          "category": "lab",
+          "date": "2026-11-16",
+          "qty": 1,
+          "unit_price": 1200,
+          "amount": 1200
+        },
+        {
+          "description": "Registration & admission charges",
+          "category": "admin",
+          "date": "2026-11-16",
+          "qty": 1,
+          "unit_price": 500,
+          "amount": 500
+        },
+        {
+          "description": "Surgical gloves & face masks",
+          "category": "consumable",
+          "date": "2026-11-16",
+          "qty": 1,
+          "unit_price": 650,
+          "amount": 650
+        }
+      ],
+      "bill_total": 124240
+    },
+    "discharge_summary": {
+      "policy_no": "ASR-HLT-24-0126",
+      "hospital": "Lotus Care Hospital, Bengaluru",
+      "admission_date": "2026-11-16",
+      "discharge_date": "2026-11-23",
+      "patient_name": "Anita Deshmukh",
+      "patient_dob": "1988-07-14",
+      "patient_age": 38,
+      "diagnosis": "Symptomatic cholelithiasis (gallstones)",
+      "procedure": "Laparoscopic cholecystectomy",
+      "length_of_stay": 7,
+      "los_justification": null
+    },
+    "preauth_form": {
+      "policy_no": "ASR-HLT-24-0126",
+      "hospital": "Lotus Care Hospital, Bengaluru",
+      "patient_name": "Anita Deshmukh",
+      "patient_dob": "1988-07-14",
+      "diagnosis": "Symptomatic cholelithiasis (gallstones)",
+      "procedure": "Laparoscopic cholecystectomy",
+      "admission_date": "2026-11-16",
+      "estimated_cost": 118000
+    },
+    "id_proof": {
+      "patient_name": "Anita Deshmukh",
+      "patient_dob": "1988-07-14",
+      "id_number": "SYN-4975-1386"
+    }
+  },
+  "expected": {
+    "recommendation": "QUERY",
+    "ambiguous": false,
+    "needs_reviewer": true,
+    "expected_state": "REVIEWER_QUEUE",
+    "rules_failed": [],
+    "rules_review": [],
+    "flag_kinds": [
+      "LOS",
+      "DUPLICATE",
+      "BILLING"
+    ],
+    "missing_docs": [],
+    "expect_low_confidence": false,
+    "duplicate_of": null,
+    "duplicate_lines": [
+      "CBC (Complete Blood Count)"
+    ],
+    "money": {
+      "claimed": 124240,
+      "disallowed": [
+        {
+          "item": "CBC (Complete Blood Count)",
+          "amount": 450,
+          "clause_id": "8.2",
+          "reason": "duplicate"
+        },
+        {
+          "item": "Registration & admission charges",
+          "amount": 500,
+          "clause_id": "8.1",
+          "reason": "non-payable"
+        },
+        {
+          "item": "Surgical gloves & face masks",
+          "amount": 650,
+          "clause_id": "8.1",
+          "reason": "non-payable"
+        }
+      ],
+      "payable": 122640,
+      "patient_owes": 1600
+    }
+  }
+}

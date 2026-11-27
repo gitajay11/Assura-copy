@@ -1,0 +1,23 @@
+{
+ "model_requested": "qwen/qwen3.8-27b",
+ "model_used": "qwen/qwen3.8-27b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Rohan Mehta",
+    "confidence": 0.95,
+    "snippet": "Name Rohan Mehta"
+   },
+   "patient_dob": {
+    "value": "1990-03-08",
+    "confidence": 0.95,
+    "snippet": "Date of birth 1990-03-08"
+   },
+   "id_number": {
+    "value": "SYN-3471-7468",
+    "confidence": 0.9,
+    "snippet": "ID No SYN-3471-7468"
+   }
+  }
+ }
+}

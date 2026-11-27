@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Rajesh Kumar Sharma",
+    "confidence": 1,
+    "snippet": "Name Rajesh Kumar Sharma"
+   },
+   "patient_dob": {
+    "value": "1984-03-12",
+    "confidence": 1,
+    "snippet": "Date of birth 1984-03-12"
+   },
+   "id_number": {
+    "value": "SYN-5407-9669",
+    "confidence": 1,
+    "snippet": "ID No SYN-5407-9669"
+   }
+  }
+ }
+}

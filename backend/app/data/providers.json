@@ -1,0 +1,16 @@
+{
+  "providers": [
+    {
+      "id": "arogya",
+      "name": "Arogya Shield Health Insurance",
+      "short": "Arogya Shield",
+      "code": "ASH"
+    },
+    {
+      "id": "jeevan",
+      "name": "Jeevan Care Insurance Co.",
+      "short": "Jeevan Care",
+      "code": "JCI"
+    }
+  ]
+}

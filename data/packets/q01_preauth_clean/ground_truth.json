@@ -1,0 +1,118 @@
+{
+  "packet_id": "q01",
+  "folder": "q01_preauth_clean",
+  "scenario": "Pre-authorization, clean appendectomy, in network",
+  "claim_type": "preauth",
+  "submitted_on": "2026-12-06",
+  "files": {
+    "preauth_form": "preauth_form.pdf",
+    "id_proof": "id_proof.pdf",
+    "prescription": "prescription.pdf",
+    "lab_report": "lab_report.pdf"
+  },
+  "claim": {
+    "policy_no": "ASR-HLT-24-0121",
+    "hospital": "Sunrise Multispeciality Hospital, Pune",
+    "admission_date": "2026-12-02",
+    "patient_name": "Divya Menon",
+    "patient_dob": "1994-02-18",
+    "patient_age": 32,
+    "diagnosis": "Acute appendicitis",
+    "procedure": "Laparoscopic appendectomy",
+    "estimated_cost": 86000
+  },
+  "documents": {
+    "preauth_form": {
+      "policy_no": "ASR-HLT-24-0121",
+      "hospital": "Sunrise Multispeciality Hospital, Pune",
+      "patient_name": "Divya Menon",
+      "patient_dob": "1994-02-18",
+      "diagnosis": "Acute appendicitis",
+      "procedure": "Laparoscopic appendectomy",
+      "admission_date": "2026-12-02",
+      "estimated_cost": 86000
+    },
+    "id_proof": {
+      "patient_name": "Divya Menon",
+      "patient_dob": "1994-02-18",
+      "id_number": "SYN-2033-5179"
+    },
+    "prescription": {
+      "patient_name": "Divya Menon",
+      "doctor_name": "Dr. A. Kapoor",
+      "date": "2026-12-02",
+      "diagnosis": "Acute appendicitis - right iliac fossa pain with fever",
+      "medications": [
+        {
+          "name": "Inj. Ceftriaxone",
+          "dose": "1 g IV",
+          "frequency": "twice daily"
+        },
+        {
+          "name": "Inj. Pantoprazole",
+          "dose": "40 mg IV",
+          "frequency": "once daily"
+        },
+        {
+          "name": "Inj. Ondansetron",
+          "dose": "4 mg IV",
+          "frequency": "as needed"
+        },
+        {
+          "name": "Inj. Tramadol",
+          "dose": "50 mg IV",
+          "frequency": "as needed"
+        },
+        {
+          "name": "IV Normal Saline",
+          "dose": "500 ml",
+          "frequency": "continuous"
+        }
+      ]
+    },
+    "lab_report": {
+      "patient_name": "Divya Menon",
+      "report_date": "2026-12-02",
+      "lab_name": "Sunrise Multispeciality Hospital, Pune - Diagnostics",
+      "impression": "Findings consistent with acute appendicitis.",
+      "tests": [
+        {
+          "name": "WBC count",
+          "value": "15.2",
+          "unit": "x10^3/uL",
+          "flag": "High"
+        },
+        {
+          "name": "CRP",
+          "value": "62",
+          "unit": "mg/L",
+          "flag": "High"
+        },
+        {
+          "name": "USG Abdomen",
+          "value": "Inflamed non-compressible appendix 9 mm",
+          "unit": "",
+          "flag": "Abnormal"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "recommendation": "APPROVE",
+    "ambiguous": false,
+    "needs_reviewer": false,
+    "expected_state": "REVIEWER_QUEUE",
+    "rules_failed": [],
+    "rules_review": [],
+    "flag_kinds": [],
+    "missing_docs": [],
+    "expect_low_confidence": false,
+    "duplicate_of": null,
+    "duplicate_lines": [],
+    "money": {
+      "claimed": 86000,
+      "payable": 86000,
+      "patient_owes": 0
+    }
+  }
+}

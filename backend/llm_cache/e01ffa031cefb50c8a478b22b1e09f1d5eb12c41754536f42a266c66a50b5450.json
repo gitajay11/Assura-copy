@@ -1,0 +1,55 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Anita Deshmukh",
+    "confidence": 1,
+    "snippet": "Patient Anita Deshmukh"
+   },
+   "doctor_name": {
+    "value": "Dr. A. Kapoor",
+    "confidence": 1,
+    "snippet": "Doctor Dr. A. Kapoor"
+   },
+   "date": {
+    "value": "2026-11-13",
+    "confidence": 1,
+    "snippet": "Date 2026-11-13"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis - right iliac fossa pain with fever",
+    "confidence": 1,
+    "snippet": "Acute appendicitis - right iliac fossa pain with fever"
+   }
+  },
+  "medications": [
+   {
+    "name": "Ceftriaxone",
+    "dose": "1 g",
+    "frequency": "IV twice daily"
+   },
+   {
+    "name": "Pantoprazole",
+    "dose": "40 mg",
+    "frequency": "IV once daily"
+   },
+   {
+    "name": "Ondansetron",
+    "dose": "4 mg",
+    "frequency": "IV as needed"
+   },
+   {
+    "name": "Tramadol",
+    "dose": "50 mg",
+    "frequency": "IV as needed"
+   },
+   {
+    "name": "Normal Saline",
+    "dose": "500 ml",
+    "frequency": "IV continuous"
+   }
+  ]
+ }
+}

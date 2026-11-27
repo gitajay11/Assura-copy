@@ -1,0 +1,48 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Arjun Reddy",
+    "confidence": 0.99,
+    "snippet": "Patient Arjun Reddy"
+   },
+   "patient_dob": {
+    "value": "1983-12-04",
+    "confidence": 0.99,
+    "snippet": "DOB 1983-12-04"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-23-0109",
+    "confidence": 0.99,
+    "snippet": "Policy No ASR-HLT-23-0109"
+   },
+   "hospital": {
+    "value": "Green Valley Nursing Home, Nashik",
+    "confidence": 0.99,
+    "snippet": "Hospital Green Valley Nursing Home, Nashik"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 0.99,
+    "snippet": "Diagnosis Acute appendicitis"
+   },
+   "procedure": {
+    "value": "Laparoscopic appendectomy",
+    "confidence": 0.99,
+    "snippet": "Planned procedureLaparoscopic appendectomy"
+   },
+   "admission_date": {
+    "value": "2026-10-27",
+    "confidence": 0.99,
+    "snippet": "Planned admission2026-10-27"
+   },
+   "estimated_cost": {
+    "value": 86000,
+    "confidence": 0.99,
+    "snippet": "Estimated cost Rs. 86,000"
+   }
+  }
+ }
+}

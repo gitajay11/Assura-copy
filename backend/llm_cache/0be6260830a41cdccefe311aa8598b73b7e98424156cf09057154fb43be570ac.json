@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Anita Deshmukh",
+    "confidence": 1,
+    "snippet": "Name Anita Deshmukh"
+   },
+   "patient_dob": {
+    "value": "1988-07-14",
+    "confidence": 1,
+    "snippet": "Date of birth 1988-07-14"
+   },
+   "id_number": {
+    "value": "SYN-2033-5179",
+    "confidence": 1,
+    "snippet": "ID No SYN-2033-5179"
+   }
+  }
+ }
+}

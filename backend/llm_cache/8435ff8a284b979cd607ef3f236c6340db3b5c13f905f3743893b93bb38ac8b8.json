@@ -1,0 +1,48 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Farah Khan",
+    "confidence": 1,
+    "snippet": "Patient Farah Khan"
+   },
+   "patient_dob": {
+    "value": "1986-09-09",
+    "confidence": 1,
+    "snippet": "DOB 1986-09-09"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-22-0116",
+    "confidence": 1,
+    "snippet": "Policy No ASR-HLT-22-0116"
+   },
+   "hospital": {
+    "value": "Sunrise Multispeciality Hospital, Pune",
+    "confidence": 1,
+    "snippet": "Sunrise Multispeciality Hospital, Pune"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 1,
+    "snippet": "Diagnosis Acute appendicitis"
+   },
+   "procedure": {
+    "value": "Laparoscopic appendectomy",
+    "confidence": 1,
+    "snippet": "Planned procedureLaparoscopic appendectomy"
+   },
+   "admission_date": {
+    "value": "2026-11-14",
+    "confidence": 1,
+    "snippet": "Planned admission2026-11-14"
+   },
+   "estimated_cost": {
+    "value": 95000,
+    "confidence": 1,
+    "snippet": "Estimated cost Rs. 95,000"
+   }
+  }
+ }
+}

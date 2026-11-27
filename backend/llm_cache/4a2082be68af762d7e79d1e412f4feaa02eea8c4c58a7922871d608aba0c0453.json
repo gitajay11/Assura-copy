@@ -1,0 +1,63 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Kavita Joshi",
+    "confidence": 1.0,
+    "snippet": "Patient Kavita Joshi"
+   },
+   "patient_dob": {
+    "value": "1974-09-30",
+    "confidence": 1.0,
+    "snippet": "DOB / Age 1974-09-30"
+   },
+   "patient_age": {
+    "value": 52,
+    "confidence": 1.0,
+    "snippet": "DOB / Age 1974-09-30 / 52"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-25-0105",
+    "confidence": 1.0,
+    "snippet": "Policy No ASR-HLT-25-0105"
+   },
+   "hospital": {
+    "value": "Sunrise Multispeciality Hospital, Pune",
+    "confidence": 1.0,
+    "snippet": "Sunrise Multispeciality Hospital, Pune"
+   },
+   "diagnosis": {
+    "value": "Senile cataract, right eye",
+    "confidence": 1.0,
+    "snippet": "Diagnosis\nSenile cataract, right eye"
+   },
+   "procedure": {
+    "value": "Phacoemulsification with foldable IOL implantation",
+    "confidence": 1.0,
+    "snippet": "Procedure / Treatment\nPhacoemulsification with foldable IOL implantation"
+   },
+   "admission_date": {
+    "value": "2026-10-14",
+    "confidence": 1.0,
+    "snippet": "Admission 2026-10-14"
+   },
+   "discharge_date": {
+    "value": "2026-10-15",
+    "confidence": 1.0,
+    "snippet": "Discharge 2026-10-15"
+   },
+   "length_of_stay": {
+    "value": 1,
+    "confidence": 1.0,
+    "snippet": "Length of stay 1 night(s)"
+   },
+   "los_justification": {
+    "value": null,
+    "confidence": 1.0,
+    "snippet": ""
+   }
+  }
+ }
+}

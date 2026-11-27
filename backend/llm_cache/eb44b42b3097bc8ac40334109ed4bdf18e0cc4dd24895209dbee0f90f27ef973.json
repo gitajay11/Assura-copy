@@ -1,0 +1,63 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Suresh Iyer",
+    "confidence": 1.0,
+    "snippet": "Patient Suresh Iyer"
+   },
+   "patient_dob": {
+    "value": "1959-02-09",
+    "confidence": 1.0,
+    "snippet": "DOB / Age 1959-02-09"
+   },
+   "patient_age": {
+    "value": 67,
+    "confidence": 1.0,
+    "snippet": "DOB / Age 1959-02-09 / 67"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-21-0102",
+    "confidence": 1.0,
+    "snippet": "Policy No ASR-HLT-21-0102"
+   },
+   "hospital": {
+    "value": "Lotus Care Hospital, Bengaluru",
+    "confidence": 1.0,
+    "snippet": "Lotus Care Hospital, Bengaluru"
+   },
+   "diagnosis": {
+    "value": "Senile cataract, right eye",
+    "confidence": 1.0,
+    "snippet": "Diagnosis\nSenile cataract, right eye"
+   },
+   "procedure": {
+    "value": "Phacoemulsification with foldable IOL implantation",
+    "confidence": 1.0,
+    "snippet": "Procedure / Treatment\nPhacoemulsification with foldable IOL implantation"
+   },
+   "admission_date": {
+    "value": "2026-10-20",
+    "confidence": 1.0,
+    "snippet": "Admission 2026-10-20"
+   },
+   "discharge_date": {
+    "value": "2026-10-21",
+    "confidence": 1.0,
+    "snippet": "Discharge 2026-10-21"
+   },
+   "length_of_stay": {
+    "value": 1,
+    "confidence": 1.0,
+    "snippet": "Length of stay 1 night(s)"
+   },
+   "los_justification": {
+    "value": null,
+    "confidence": 1.0,
+    "snippet": ""
+   }
+  }
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Manoj Gupta",
+    "confidence": 1,
+    "snippet": "Patient Manoj Gupta"
+   },
+   "patient_dob": {
+    "value": "1981-04-02",
+    "confidence": 1,
+    "snippet": "DOB 1981-04-02"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-23-0111",
+    "confidence": 1,
+    "snippet": "Policy No ASR-HLT-23-0111"
+   },
+   "hospital": {
+    "value": "MedPlus City Hospital, Hyderabad",
+    "confidence": 1,
+    "snippet": "MedPlus City Hospital, Hyderabad"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 1,
+    "snippet": "Diagnosis Acute appendicitis"
+   },
+   "procedure": {
+    "value": "Laparoscopic appendectomy",
+    "confidence": 1,
+    "snippet": "Planned procedureLaparoscopic appendectomy"
+   },
+   "admission_date": {
+    "value": "2026-10-22",
+    "confidence": 1,
+    "snippet": "Planned admission2026-10-22"
+   },
+   "estimated_cost": {
+    "value": 99000,
+    "confidence": 1,
+    "snippet": "Estimated cost Rs. 99,000"
+   }
+  }
+ }
+}

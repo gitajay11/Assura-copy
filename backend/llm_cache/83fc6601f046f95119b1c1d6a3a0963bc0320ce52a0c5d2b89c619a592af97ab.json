@@ -1,0 +1,63 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Manoj Gupta",
+    "confidence": 0.99,
+    "snippet": "Patient Manoj Gupta"
+   },
+   "patient_dob": {
+    "value": "1981-04-02",
+    "confidence": 0.99,
+    "snippet": "DOB / Age 1981-04-02"
+   },
+   "patient_age": {
+    "value": 45,
+    "confidence": 0.99,
+    "snippet": "DOB / Age 1981-04-02 / 45"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-23-0111",
+    "confidence": 0.99,
+    "snippet": "Policy No ASR-HLT-23-0111"
+   },
+   "hospital": {
+    "value": "MedPlus City Hospital, Hyderabad",
+    "confidence": 0.99,
+    "snippet": "MedPlus City Hospital, Hyderabad"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 0.99,
+    "snippet": "Diagnosis\nAcute appendicitis"
+   },
+   "procedure": {
+    "value": "Laparoscopic appendectomy",
+    "confidence": 0.99,
+    "snippet": "Procedure / Treatment\nLaparoscopic appendectomy"
+   },
+   "admission_date": {
+    "value": "2026-10-22",
+    "confidence": 0.99,
+    "snippet": "Admission 2026-10-22"
+   },
+   "discharge_date": {
+    "value": "2026-10-25",
+    "confidence": 0.99,
+    "snippet": "Discharge 2026-10-25"
+   },
+   "length_of_stay": {
+    "value": 3,
+    "confidence": 0.99,
+    "snippet": "Length of stay 3 night(s)"
+   },
+   "los_justification": {
+    "value": null,
+    "confidence": 0.99,
+    "snippet": ""
+   }
+  }
+ }
+}

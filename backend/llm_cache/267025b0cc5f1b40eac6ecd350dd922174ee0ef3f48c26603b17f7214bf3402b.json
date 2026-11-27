@@ -1,0 +1,63 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Meera Nair",
+    "confidence": 1.0,
+    "snippet": "Patient Meera Nair"
+   },
+   "patient_dob": {
+    "value": "1991-11-02",
+    "confidence": 1.0,
+    "snippet": "DOB / Age 1991-11-02"
+   },
+   "patient_age": {
+    "value": 35,
+    "confidence": 1.0,
+    "snippet": "DOB / Age 1991-11-02 / 35"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-23-0103",
+    "confidence": 1.0,
+    "snippet": "Policy No ASR-HLT-23-0103"
+   },
+   "hospital": {
+    "value": "MedPlus City Hospital, Hyderabad",
+    "confidence": 1.0,
+    "snippet": "MedPlus City Hospital, Hyderabad"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 1.0,
+    "snippet": "Diagnosis\nAcute appendicitis"
+   },
+   "procedure": {
+    "value": "Laparoscopic appendectomy",
+    "confidence": 1.0,
+    "snippet": "Procedure / Treatment\nLaparoscopic appendectomy"
+   },
+   "admission_date": {
+    "value": "2026-11-20",
+    "confidence": 1.0,
+    "snippet": "Admission 2026-11-20"
+   },
+   "discharge_date": {
+    "value": "2026-11-23",
+    "confidence": 1.0,
+    "snippet": "Discharge 2026-11-23"
+   },
+   "length_of_stay": {
+    "value": 3,
+    "confidence": 1.0,
+    "snippet": "Length of stay 3 night(s)"
+   },
+   "los_justification": {
+    "value": null,
+    "confidence": 1.0,
+    "snippet": ""
+   }
+  }
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Sneha Kulkarni",
+    "confidence": 1,
+    "snippet": "Name Sneha Kulkarni"
+   },
+   "patient_dob": {
+    "value": "1996-06-25",
+    "confidence": 1,
+    "snippet": "Date of birth 1996-06-25"
+   },
+   "id_number": {
+    "value": "SYN-7068-7150",
+    "confidence": 1,
+    "snippet": "ID No SYN-7068-7150"
+   }
+  }
+ }
+}

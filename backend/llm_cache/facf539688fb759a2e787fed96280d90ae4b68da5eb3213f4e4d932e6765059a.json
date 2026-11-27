@@ -1,0 +1,60 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Sana Qureshi",
+    "confidence": 1,
+    "snippet": "Patient Sana Qureshi"
+   },
+   "doctor_name": {
+    "value": "Dr. A. Kapoor",
+    "confidence": 1,
+    "snippet": "Doctor Dr. A. Kapoor"
+   },
+   "date": {
+    "value": "2026-11-10",
+    "confidence": 1,
+    "snippet": "Date 2026-11-10"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis - right iliac fossa pain with fever",
+    "confidence": 1,
+    "snippet": "Acute appendicitis - right iliac fossa pain with fever"
+   }
+  },
+  "medications": [
+   {
+    "name": "Ceftriaxone",
+    "dose": "1 g",
+    "frequency": "IV twice daily",
+    "snippet": "1. Inj. Ceftriaxone 1 g IV twice daily"
+   },
+   {
+    "name": "Pantoprazole",
+    "dose": "40 mg",
+    "frequency": "IV once daily",
+    "snippet": "2. Inj. Pantoprazole 40 mg IV once daily"
+   },
+   {
+    "name": "Ondansetron",
+    "dose": "4 mg",
+    "frequency": "IV as needed",
+    "snippet": "3. Inj. Ondansetron 4 mg IV as needed"
+   },
+   {
+    "name": "Tramadol",
+    "dose": "50 mg",
+    "frequency": "IV as needed",
+    "snippet": "4. Inj. Tramadol 50 mg IV as needed"
+   },
+   {
+    "name": "Normal Saline",
+    "dose": "500 ml",
+    "frequency": "continuous",
+    "snippet": "5. IV Normal Saline 500 ml continuous"
+   }
+  ]
+ }
+}

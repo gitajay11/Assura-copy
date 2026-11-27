@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Farah Khan",
+    "confidence": 1,
+    "snippet": "Name Farah Khan"
+   },
+   "patient_dob": {
+    "value": "1986-09-09",
+    "confidence": 1,
+    "snippet": "Date of birth 1986-09-09"
+   },
+   "id_number": {
+    "value": "SYN-8687-8872",
+    "confidence": 1,
+    "snippet": "ID No SYN-8687-8872"
+   }
+  }
+ }
+}

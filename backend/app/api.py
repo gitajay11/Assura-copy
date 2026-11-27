@@ -1,0 +1,386 @@
+"""HTTP API. Thin: parsing and error mapping only; logic lives in claims.py / audit.py / engine."""
+import json
+from pathlib import Path
+from typing import Optional
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from sqlmodel import Session, select
+
+from . import audit, auth, claims, explain
+from .config import settings
+from .engine import refdata
+from .llm import LLMUnavailable
+from .models import ClaimRow, Document, get_session
+from .schemas import ClaimType
+from .tracker import IllegalTransition
+
+router = APIRouter()
+PACKETS = Path(__file__).resolve().parents[2] / "data" / "packets"
+
+
+def _get(s: Session, claim_id: int) -> ClaimRow:
+    row = s.get(ClaimRow, claim_id)
+    if not row:
+        raise HTTPException(404, f"Claim {claim_id} not found")
+    return row
+
+
+async def _read(files: list[UploadFile]) -> dict[str, bytes]:
+    return {f.filename or "upload": await f.read() for f in files}
+
+
+def _guard(fn, *a, **k):
+    try:
+        return fn(*a, **k)
+    except claims.BadRequest as e:
+        raise HTTPException(400, str(e))
+    except IllegalTransition as e:
+        raise HTTPException(409, str(e))
+    except LLMUnavailable as e:
+        raise HTTPException(503, f"Extraction unavailable: {e}")
+
+
+class Decision(BaseModel):
+    action: str                       # approve | reject | query
+    reviewer: str = "reviewer"
+    reason: str = ""                  # internal: recorded in the audit trail, never shown to the patient
+    query_text: str = ""
+    patient_note: str = ""            # optional, rejection only: explanation written for the patient's portal
+    confirm_high_risk: bool = False   # must be true to approve a claim whose risk is above the high-risk threshold
+
+
+@router.get("/providers")
+def providers():
+    """The insurance providers a hospital can raise claims against."""
+    return list(refdata.load().providers.values())
+
+
+# ---- insurer console: login id + password -> signed token; every call below is scoped to the token's provider
+class Login(BaseModel):
+    login_id: str
+    password: str
+
+
+@router.post("/insurer/login")
+def insurer_login(body: Login):
+    user = auth.authenticate(body.login_id, body.password, "insurer")
+    if not user:   # same message for unknown id and wrong password
+        raise HTTPException(401, "Invalid login id or password")
+    prov = refdata.load().providers[user["provider"]]
+    return dict(token=auth.make_token(user["provider"], user["login_id"], "insurer"), provider=prov["id"],
+                provider_name=prov["name"], provider_short=prov["short"], login_id=user["login_id"],
+                expires_in=settings.token_ttl_hours * 3600)
+
+
+@router.get("/insurer/me")
+def insurer_me(ins: dict = Depends(auth.current_insurer)):
+    prov = refdata.load().providers[ins["provider"]]
+    return dict(provider=prov["id"], provider_name=prov["name"], provider_short=prov["short"], login_id=ins["login_id"])
+
+
+def _insurer_claim(s: Session, claim_id: int, ins: dict) -> ClaimRow:
+    """A claim, only if it is insured by the signed-in insurer's provider."""
+    row = _get(s, claim_id)
+    if row.provider != ins["provider"]:
+        raise HTTPException(403, "This claim is insured by another provider")
+    return row
+
+
+@router.get("/claims")
+def list_claims(state: Optional[str] = None, ins: dict = Depends(auth.current_insurer),
+                s: Session = Depends(get_session)):
+    q = select(ClaimRow).where(ClaimRow.provider == ins["provider"]).order_by(ClaimRow.updated_at.desc())
+    if state:
+        q = q.where(ClaimRow.state == state)
+    return [claims.summary(r) for r in s.exec(q)]
+
+
+@router.get("/claims/{claim_id}")
+def get_claim(claim_id: int, ins: dict = Depends(auth.current_insurer), s: Session = Depends(get_session)):
+    return claims.detail(s, _insurer_claim(s, claim_id, ins))
+
+
+@router.post("/claims/{claim_id}/process")
+def process_claim(claim_id: int, ins: dict = Depends(auth.current_insurer), s: Session = Depends(get_session)):
+    row = _insurer_claim(s, claim_id, ins)
+    _guard(claims.process, s, row)
+    s.refresh(row)
+    return claims.detail(s, row)
+
+
+@router.post("/claims/{claim_id}/documents")
+async def add_documents(claim_id: int, files: list[UploadFile] = File(...), ins: dict = Depends(auth.current_insurer),
+                        s: Session = Depends(get_session)):
+    row = _insurer_claim(s, claim_id, ins)
+    _guard(claims.add_documents, s, row, await _read(files), f"insurer:{ins['login_id']}")
+    _guard(claims.process, s, row)
+    s.refresh(row)
+    return claims.detail(s, row)
+
+
+@router.post("/claims/{claim_id}/decision")
+def decide(claim_id: int, body: Decision, ins: dict = Depends(auth.current_insurer),
+           s: Session = Depends(get_session)):
+    row = _insurer_claim(s, claim_id, ins)
+    reviewer = f"{body.reviewer.strip() or 'reviewer'} ({ins['login_id']})"   # name typed + the account that acted
+    _guard(claims.decide, s, row, body.action, reviewer, body.reason, body.query_text, body.patient_note, body.confirm_high_risk)
+    s.refresh(row)
+    return claims.detail(s, row)
+
+
+@router.post("/claims/{claim_id}/settle")
+def settle(claim_id: int, ins: dict = Depends(auth.current_insurer), s: Session = Depends(get_session)):
+    row = _insurer_claim(s, claim_id, ins)
+    _guard(claims.settle, s, row, f"insurer:{ins['login_id']}")
+    s.refresh(row)
+    return claims.detail(s, row)
+
+
+@router.get("/claims/{claim_id}/tracker")
+def get_tracker(claim_id: int, ins: dict = Depends(auth.current_insurer), s: Session = Depends(get_session)):
+    return claims.track(_insurer_claim(s, claim_id, ins))
+
+
+# ---- hospital portal: login id + password -> signed token; every call below is scoped to the token's hospital
+@router.post("/hospital/login")
+def hospital_login(body: Login):
+    user = auth.authenticate(body.login_id, body.password, "hospital")
+    if not user:   # same message for unknown id and wrong password
+        raise HTTPException(401, "Invalid login id or password")
+    return dict(token=auth.make_token(user["hospital"], user["login_id"], "hospital"), hospital=user["hospital"],
+                login_id=user["login_id"], expires_in=settings.token_ttl_hours * 3600)
+
+
+def _own(s: Session, claim_id: int, hospital: str) -> ClaimRow:
+    row = _get(s, claim_id)
+    if row.submitted_by != hospital:
+        raise HTTPException(403, "This claim belongs to another hospital")
+    return row
+
+
+@router.get("/hospital/me")
+def hospital_me(hospital: str = Depends(auth.current_hospital)):
+    h = refdata.load().hospitals.get(hospital.lower(), {})
+    return dict(hospital=hospital, address=h.get("address", ""), network=h.get("network"))
+
+
+@router.get("/hospital/claims")
+def hospital_claims(hospital: str = Depends(auth.current_hospital), s: Session = Depends(get_session)):
+    rows = s.exec(select(ClaimRow).where(ClaimRow.submitted_by == hospital).order_by(ClaimRow.updated_at.desc()))
+    return [claims.hospital_view(s, r) for r in rows]
+
+
+@router.get("/hospital/claims/{claim_id}")
+def hospital_claim(claim_id: int, hospital: str = Depends(auth.current_hospital), s: Session = Depends(get_session)):
+    return claims.hospital_view(s, _own(s, claim_id, hospital))
+
+
+class PolicyCheck(BaseModel):
+    provider: str
+    policy_no: str
+
+
+@router.post("/hospital/policy-check")
+def hospital_policy_check(body: PolicyCheck, hospital: str = Depends(auth.current_hospital)):
+    """Live validation for the new-claim form. Reveals only what a cashless desk needs: holder name and validity."""
+    pol = _guard(claims.verify_policy, body.provider, body.policy_no)
+    return dict(valid=True, policy_no=pol["policy_no"], holder_name=pol["holder_name"], plan=pol["plan"],
+                valid_until=pol["period_end"], provider=pol["provider"])
+
+
+@router.post("/hospital/claims", status_code=201)
+async def hospital_submit(provider: str = Form(...), policy_no: str = Form(...), files: list[UploadFile] = File(...),
+                          claim_type: ClaimType = Form(ClaimType.DISCHARGE),
+                          hospital: str = Depends(auth.current_hospital), s: Session = Depends(get_session)):
+    pol = _guard(claims.verify_policy, provider, policy_no)   # re-checked here: never trust the form's live check
+    row = _guard(claims.create_claim, s, await _read(files), claim_type, "hospital", hospital,
+                 provider, pol["policy_no"])
+    _guard(claims.process, s, row)
+    s.refresh(row)
+    return claims.hospital_view(s, row)
+
+
+@router.post("/hospital/claims/{claim_id}/documents")
+async def hospital_add_documents(claim_id: int, files: list[UploadFile] = File(...),
+                                 hospital: str = Depends(auth.current_hospital), s: Session = Depends(get_session)):
+    row = _own(s, claim_id, hospital)
+    _guard(claims.add_documents, s, row, await _read(files), f"hospital:{hospital}")
+    _guard(claims.process, s, row)
+    s.refresh(row)
+    return claims.hospital_view(s, row)
+
+
+@router.get("/hospital/documents/{claim_id}/{doc_id}")
+def hospital_document(claim_id: int, doc_id: int, hospital: str = Depends(auth.current_hospital),
+                      s: Session = Depends(get_session)):
+    _own(s, claim_id, hospital)
+    return _send_document(s, claim_id, doc_id)
+
+
+def _send_document(s: Session, claim_id: int, doc_id: int) -> FileResponse:
+    d = s.get(Document, doc_id)
+    if not d or d.claim_id != claim_id:
+        raise HTTPException(404, "Document not found")
+    p = claims.claim_dir(claim_id) / d.file_path
+    if not p.exists():
+        raise HTTPException(404, "File missing on disk")
+    return FileResponse(p)
+
+
+def _samples() -> list[dict]:
+    out = json.loads((PACKETS / "manifest.json").read_text(encoding="utf-8"))
+    pols = refdata.load().policies
+    for m in out:
+        gt = json.loads((PACKETS / m["folder"] / "ground_truth.json").read_text(encoding="utf-8"))
+        m["hospital"] = gt["claim"]["hospital"]
+        m["policy_no"] = gt["claim"]["policy_no"]
+        m["provider"] = pols[m["policy_no"]]["provider"]
+        m.setdefault("claim_type", "discharge")
+    return out
+
+
+@router.get("/hospital/samples")
+def hospital_samples(hospital: str = Depends(auth.current_hospital)):
+    return [m for m in _samples() if m["hospital"] == hospital]
+
+
+@router.post("/hospital/samples/{packet_id}/submit", status_code=201)
+def hospital_submit_sample(packet_id: str, hospital: str = Depends(auth.current_hospital),
+                           s: Session = Depends(get_session)):
+    """Demo helper: raise a generated sample claim, only for packets that belong to the signed-in hospital."""
+    if packet_id not in {m["packet_id"] for m in _samples() if m["hospital"] == hospital}:
+        raise HTTPException(403, "That sample belongs to another hospital")
+    folder = next(PACKETS.glob(f"{packet_id}_*"))
+    files = {p.name: p.read_bytes() for p in folder.iterdir() if p.suffix.lower() in claims.ALLOWED_EXT}
+    sample = next(m for m in _samples() if m["packet_id"] == packet_id)
+    row = _guard(claims.create_claim, s, files, ClaimType(sample["claim_type"]), "hospital", hospital,
+                 sample["provider"], sample["policy_no"])
+    _guard(claims.process, s, row)
+    s.refresh(row)
+    return claims.hospital_view(s, row)
+
+
+# ---- patient portal: email or mobile number + password -> signed token; scoped to the patient's own policies
+class PatientLogin(BaseModel):
+    identifier: str      # email address or 10-digit mobile number
+    password: str
+
+
+def _mask_mobile(m: str) -> str:
+    return f"{m[:2]}******{m[-2:]}"
+
+
+@router.post("/patient/login")
+def patient_login(body: PatientLogin):
+    if not body.password:
+        raise HTTPException(400, "Enter your password")
+    if len(body.password) > 128:
+        raise HTTPException(400, "Password is too long")
+    try:
+        user = auth.authenticate(body.identifier, body.password, "patient")
+    except auth.IdentifierError as e:          # malformed id: say what is wrong
+        raise HTTPException(400, str(e))
+    if not user:                               # well-formed but wrong: one message, no hint which part
+        raise HTTPException(401, "Incorrect email / mobile number or password")
+    return dict(token=auth.make_token(user["patient_id"], user["login_id"], "patient"), name=user["name"],
+                patient_id=user["patient_id"], login_id=user["login_id"], expires_in=settings.token_ttl_hours * 3600)
+
+
+@router.get("/patient/me")
+def patient_me(user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
+    return dict(name=user["name"], email=user["login_id"], mobile=_mask_mobile(user["mobile"]),
+                policies=claims.patient_policies(s, user["policies"]))
+
+
+@router.get("/patient/me/claims")
+def patient_my_claims(user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
+    return claims.patient_claims(s, user["policies"])
+
+
+@router.get("/patient/me/claims/{claim_id}")
+def patient_my_claim(claim_id: int, user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
+    return claims.patient_portal_view(s, _patient_claim(s, claim_id, user))
+
+
+def _patient_claim(s: Session, claim_id: int, user: dict) -> ClaimRow:
+    row = _get(s, claim_id)
+    if row.policy_no not in user["policies"]:
+        raise HTTPException(403, "This claim is not on one of your policies")
+    return row
+
+
+@router.get("/patient/me/claims/{claim_id}/files/{filename}")
+def patient_claim_file(claim_id: int, filename: str, user: dict = Depends(auth.current_patient),
+                       s: Session = Depends(get_session)):
+    """Open one of the documents the hospital submitted for the patient's own claim."""
+    row = _patient_claim(s, claim_id, user)
+    if filename not in {f["name"] for f in claims.claim_files(s, row)}:      # only files that really belong to the claim
+        raise HTTPException(404, "Document not found")
+    return FileResponse(claims.claim_dir(claim_id) / filename)
+
+
+# ---- patient tracking without signing in (demo-grade: policy number + date of birth, minimal view)
+class PatientLookup(BaseModel):
+    policy_no: str
+    dob: str          # YYYY-MM-DD
+
+
+@router.post("/patient/lookup")
+def patient_lookup(body: PatientLookup, s: Session = Depends(get_session)):
+    try:
+        return claims.patient_lookup(s, body.policy_no, body.dob)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+
+
+@router.get("/patient/claims/{claim_id}")
+def patient_claim(claim_id: int, s: Session = Depends(get_session)):
+    return claims.patient_view(_get(s, claim_id))
+
+
+@router.get("/claims/{claim_id}/patient-message")
+def patient_message(claim_id: int, lang: str = "en", s: Session = Depends(get_session)):
+    """Plain-language status for the patient. Hindi is phrased by the LLM from rule-engine facts, with guards."""
+    row = _get(s, claim_id)
+    facts = explain.patient_facts(row, claims._load(row))
+    facts["delay_reason"] = claims.track(row)["delay_reason"]
+    return explain.patient_message(facts, lang)
+
+
+@router.get("/claims/{claim_id}/audit")
+def get_audit(claim_id: int, ins: dict = Depends(auth.current_insurer), s: Session = Depends(get_session)):
+    _insurer_claim(s, claim_id, ins)
+    return [dict(ts=a.ts.isoformat(), actor=a.actor, action=a.action, before=a.before, after=a.after,
+                 reason=a.reason) for a in audit.trail(s, claim_id)]
+
+
+@router.get("/claims/{claim_id}/documents/{doc_id}/file")
+def document_file(claim_id: int, doc_id: int, ins: dict = Depends(auth.current_insurer),
+                  s: Session = Depends(get_session)):
+    _insurer_claim(s, claim_id, ins)
+    return _send_document(s, claim_id, doc_id)
+
+
+# ---- insurer-console demo helpers: raise the synthetic packets that belong to the signed-in provider
+@router.get("/demo/packets")
+def demo_packets(ins: dict = Depends(auth.current_insurer)):
+    return [m for m in _samples() if m["provider"] == ins["provider"]]
+
+
+@router.post("/demo/packets/{packet_id}/submit", status_code=201)
+def submit_demo_packet(packet_id: str, ins: dict = Depends(auth.current_insurer), s: Session = Depends(get_session)):
+    """Raise a generated sample as if its hospital had submitted it (it then also shows in that hospital's portal)."""
+    sample = next((m for m in _samples() if m["packet_id"] == packet_id), None)
+    if not sample:
+        raise HTTPException(404, f"Packet {packet_id} not found")
+    if sample["provider"] != ins["provider"]:
+        raise HTTPException(403, "That sample belongs to another provider")
+    folder = next(PACKETS.glob(f"{packet_id}_*"))
+    files = {p.name: p.read_bytes() for p in folder.iterdir() if p.suffix.lower() in claims.ALLOWED_EXT}
+    row = _guard(claims.create_claim, s, files, ClaimType(sample["claim_type"]), "hospital", sample["hospital"],
+                 sample["provider"], sample["policy_no"])
+    _guard(claims.process, s, row)
+    s.refresh(row)
+    return claims.detail(s, row)

@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Pallavi Rao",
+    "confidence": 0.99,
+    "snippet": "Name Pallavi Rao"
+   },
+   "patient_dob": {
+    "value": "1972-08-21",
+    "confidence": 0.99,
+    "snippet": "Date of birth 1972-08-21"
+   },
+   "id_number": {
+    "value": "SYN-9916-3136",
+    "confidence": 0.99,
+    "snippet": "ID No SYN-9916-3136"
+   }
+  }
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Kavita Joshi",
+    "confidence": 1,
+    "snippet": "Patient Kavita Joshi"
+   },
+   "patient_dob": {
+    "value": "1974-09-30",
+    "confidence": 1,
+    "snippet": "DOB 1974-09-30"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-25-0105",
+    "confidence": 1,
+    "snippet": "Policy No ASR-HLT-25-0105"
+   },
+   "hospital": {
+    "value": "Sunrise Multispeciality Hospital, Pune",
+    "confidence": 1,
+    "snippet": "Hospital Sunrise Multispeciality Hospital, Pune"
+   },
+   "diagnosis": {
+    "value": "Senile cataract, right eye",
+    "confidence": 1,
+    "snippet": "Diagnosis Senile cataract, right eye"
+   },
+   "procedure": {
+    "value": "Phacoemulsification with foldable IOL implantation",
+    "confidence": 1,
+    "snippet": "Planned procedurePhacoemulsification with foldable IOL implantation"
+   },
+   "admission_date": {
+    "value": "2026-10-14",
+    "confidence": 1,
+    "snippet": "Planned admission2026-10-14"
+   },
+   "estimated_cost": {
+    "value": 31000,
+    "confidence": 1,
+    "snippet": "Estimated cost Rs. 31,000"
+   }
+  }
+ }
+}

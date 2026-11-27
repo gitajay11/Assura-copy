@@ -1,0 +1,14 @@
+{
+  "users": [
+    {
+      "login_id": "assura@arogyashield.com",
+      "provider": "arogya",
+      "password_hash": "pbkdf2$120000$d01feff4a71c5594a38d5a552ffa34aa$53cfc3c5710dfabbb7cd363238d262b2f4ba828fa386c77db5e1015332c92984"
+    },
+    {
+      "login_id": "assura@jeevancare.com",
+      "provider": "jeevan",
+      "password_hash": "pbkdf2$120000$0c553bc9f529db9350811fa7c18314d2$d3890ebd0d179a38bb61119cdc6d64352b61a2c041029aaa173a504afbc7b12b"
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+# Rule pack for the coverage engine. Fix rules here, not in prompts.
+# Every rule cites a clause_id that must exist in clauses.json (enforced by tests).
+policy:
+  name: Assura Shield Health Policy (Synthetic)
+  version: "1.0"
+  rounding: half_up   # round each deduction to whole rupees, .5 rounds up
+
+completeness:
+  clause_id: "9.1"
+  required_docs:
+    discharge: [bill, discharge_summary, preauth_form, id_proof]
+    preauth: [preauth_form, id_proof]
+
+# Order in which amounts are applied (engine must follow this order)
+amount_order:
+  - duplicates          # clause 8.2
+  - non_payables        # clause 8.1
+  - room_proportionate  # clauses 5.1, 5.2
+  - sublimit            # clause 5.3
+  - copay               # clause 7.1
+  - si_balance          # clause 7.2
+
+# Status semantics: FAIL / REVIEW route to the reviewer; PASS with amount_impact is informational.
+rules:
+  - id: R01_POLICY_ACTIVE
+    type: policy_active
+    clause_id: "2.1"
+    note: admission_date must fall within period_start..period_end of the policy record
+
+  - id: R02_INITIAL_WAIT
+    type: initial_waiting
+    clause_id: "3.1"
+    days: 30
+    exempt_keywords: [accident, trauma, road traffic, fracture due to fall]
+
+  - id: R03_PED_WAIT
+    type: ped_waiting
+    clause_id: "3.2"
+    months: 36
+    # Diagnosis matched against the policy record's declared_ped list. A keyword match
+    # inside the waiting window is a REVIEW (fuzzy link between diagnosis and PED).
+    ped_keywords:
+      diabetes: [diabet, dka, ketoacidosis, hyperglyc]
+      hypertension: [hypertens, hypertensive]
+      asthma: [asthma, copd]
+
+  - id: R04_SPECIFIC_WAIT
+    type: specific_waiting
+    clause_id: "3.3"
+    months: 24
+    procedures:
+      cataract: [cataract, phaco, intraocular lens, iol]
+      hernia: [hernia, hernioplasty]
+      hysterectomy: [hysterectomy]
+      joint_replacement: [knee replacement, hip replacement, arthroplasty, joint replacement]
+
+  - id: R05_EXCLUSION
+    type: exclusion
+    clause_id: "4.1"
+    categories:
+      cosmetic: [rhinoplasty, cosmetic, aesthetic, liposuction, botox, hair transplant, blepharoplasty]
+      dental: [dental, tooth, root canal, orthodontic]
+      infertility: [infertility, ivf, icsi, assisted reproduction]
+
+  - id: R06_ROOM_RENT
+    type: room_rent_cap
+    clause_id: "5.1"
+    room_pct_of_si: 1.0     # per day
+    icu_pct_of_si: 2.0      # per day
+
+  - id: R07_PROPORTIONATE
+    type: proportionate_deduction
+    clause_id: "5.2"
+    applies_to_categories: [procedure, doctor_fee, nursing]
+    not_applied_to: [pharmacy, lab, implant, consumable, admin]
+
+  - id: R08_SUBLIMIT
+    type: procedure_sublimit
+    clause_id: "5.3"
+    limits:
+      cataract: 40000
+
+  - id: R09_NETWORK
+    type: network
+    clause_id: "6.1"
+    on_fail: REIMBURSEMENT   # not rejected: routed to reimbursement
+
+  - id: R10_COPAY
+    type: copay
+    clause_id: "7.1"
+    age_at_least: 60
+    percent: 10
+
+  - id: R11_SI_BALANCE
+    type: si_balance
+    clause_id: "7.2"
+
+  - id: R12_NON_PAYABLE
+    type: non_payable
+    clause_id: "8.1"
+
+# Annexure I (case-insensitive substring match on bill line description)
+non_payables:
+  - registration
+  - admission charges
+  - gloves
+  - face mask
+  - hospital service charge
+  - attendant
+  - toiletries
+  - telephone
+
+billing:
+  duplicate_clause_id: "8.2"
+  unrelated_clause_id: "8.3"
+  inflation_threshold_pct: 50     # flag when unit price > typical_max * (1 + pct/100)
+  amount_tolerance: 1             # bill_total vs sum-of-lines tolerance (rupees)
+  preauth_overrun_pct: 25         # flag when the final bill exceeds the pre-authorisation estimate by more than this
+  non_drug_pharmacy_terms: [saline, dextrose, ringer, fluid, water for injection]   # IV fluids etc. need not be prescribed by name
+
+los:
+  clause_id: "5.4"
+  # EXTENDED beyond max_los without documented justification -> LOS flag, REVIEW
+
+routing:
+  confidence_threshold: 0.80
+  risk_threshold: 0.60
+  high_risk_confirm: 0.40       # approving a claim whose risk score is above this needs an explicit second confirmation
+  ai_never_finalizes_rejection: true

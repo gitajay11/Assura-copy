@@ -1,0 +1,216 @@
+{
+  "packet_id": "p09",
+  "folder": "p09_out_of_network",
+  "scenario": "Out-of-network hospital -> route to reimbursement (6.1)",
+  "claim_type": "discharge",
+  "submitted_on": "2026-10-31",
+  "files": {
+    "bill": "bill.pdf",
+    "discharge_summary": "discharge_summary.pdf",
+    "preauth_form": "preauth_form.pdf",
+    "id_proof": "id_proof.pdf"
+  },
+  "claim": {
+    "policy_no": "ASR-HLT-23-0109",
+    "hospital": "Green Valley Nursing Home, Nashik",
+    "admission_date": "2026-10-27",
+    "discharge_date": "2026-10-30",
+    "patient_name": "Arjun Reddy",
+    "patient_dob": "1983-12-04",
+    "patient_age": 42,
+    "diagnosis": "Acute appendicitis",
+    "procedure": "Laparoscopic appendectomy",
+    "room_type": "semi-private",
+    "room_rent_per_day": 4000,
+    "bill_total": 90630,
+    "los_justification": null
+  },
+  "documents": {
+    "bill": {
+      "policy_no": "ASR-HLT-23-0109",
+      "hospital": "Green Valley Nursing Home, Nashik",
+      "admission_date": "2026-10-27",
+      "discharge_date": "2026-10-30",
+      "bill_no": "BL/2026/70687",
+      "patient_name": "Arjun Reddy",
+      "patient_age": 42,
+      "room_type": "semi-private",
+      "room_rent_per_day": 4000,
+      "bill_lines": [
+        {
+          "description": "Room rent - semi-private",
+          "category": "room",
+          "date": "2026-10-27",
+          "qty": 3,
+          "unit_price": 4000,
+          "amount": 12000
+        },
+        {
+          "description": "Nursing charges",
+          "category": "nursing",
+          "date": "2026-10-27",
+          "qty": 3,
+          "unit_price": 700,
+          "amount": 2100
+        },
+        {
+          "description": "Surgeon fee - Laparoscopic appendectomy",
+          "category": "doctor_fee",
+          "date": "2026-10-27",
+          "qty": 1,
+          "unit_price": 28000,
+          "amount": 28000
+        },
+        {
+          "description": "Anaesthesia charges",
+          "category": "doctor_fee",
+          "date": "2026-10-27",
+          "qty": 1,
+          "unit_price": 9000,
+          "amount": 9000
+        },
+        {
+          "description": "Operation theatre charges",
+          "category": "procedure",
+          "date": "2026-10-27",
+          "qty": 1,
+          "unit_price": 14000,
+          "amount": 14000
+        },
+        {
+          "description": "Procedure charges - Laparoscopic appendectomy",
+          "category": "procedure",
+          "date": "2026-10-27",
+          "qty": 1,
+          "unit_price": 20000,
+          "amount": 20000
+        },
+        {
+          "description": "Inj. Ceftriaxone 1g",
+          "category": "pharmacy",
+          "date": "2026-10-28",
+          "qty": 6,
+          "unit_price": 110,
+          "amount": 660
+        },
+        {
+          "description": "Inj. Pantoprazole 40mg",
+          "category": "pharmacy",
+          "date": "2026-10-28",
+          "qty": 4,
+          "unit_price": 110,
+          "amount": 440
+        },
+        {
+          "description": "IV Normal Saline 500ml",
+          "category": "pharmacy",
+          "date": "2026-10-27",
+          "qty": 8,
+          "unit_price": 90,
+          "amount": 720
+        },
+        {
+          "description": "Inj. Ondansetron 4mg",
+          "category": "pharmacy",
+          "date": "2026-10-28",
+          "qty": 4,
+          "unit_price": 40,
+          "amount": 160
+        },
+        {
+          "description": "Inj. Tramadol 50mg",
+          "category": "pharmacy",
+          "date": "2026-10-28",
+          "qty": 3,
+          "unit_price": 50,
+          "amount": 150
+        },
+        {
+          "description": "CBC (Complete Blood Count)",
+          "category": "lab",
+          "date": "2026-10-27",
+          "qty": 1,
+          "unit_price": 450,
+          "amount": 450
+        },
+        {
+          "description": "CRP (C-Reactive Protein)",
+          "category": "lab",
+          "date": "2026-10-27",
+          "qty": 1,
+          "unit_price": 600,
+          "amount": 600
+        },
+        {
+          "description": "USG Abdomen",
+          "category": "lab",
+          "date": "2026-10-27",
+          "qty": 1,
+          "unit_price": 1200,
+          "amount": 1200
+        },
+        {
+          "description": "Registration & admission charges",
+          "category": "admin",
+          "date": "2026-10-27",
+          "qty": 1,
+          "unit_price": 500,
+          "amount": 500
+        },
+        {
+          "description": "Surgical gloves & face masks",
+          "category": "consumable",
+          "date": "2026-10-27",
+          "qty": 1,
+          "unit_price": 650,
+          "amount": 650
+        }
+      ],
+      "bill_total": 90630
+    },
+    "discharge_summary": {
+      "policy_no": "ASR-HLT-23-0109",
+      "hospital": "Green Valley Nursing Home, Nashik",
+      "admission_date": "2026-10-27",
+      "discharge_date": "2026-10-30",
+      "patient_name": "Arjun Reddy",
+      "patient_dob": "1983-12-04",
+      "patient_age": 42,
+      "diagnosis": "Acute appendicitis",
+      "procedure": "Laparoscopic appendectomy",
+      "length_of_stay": 3,
+      "los_justification": null
+    },
+    "preauth_form": {
+      "policy_no": "ASR-HLT-23-0109",
+      "hospital": "Green Valley Nursing Home, Nashik",
+      "patient_name": "Arjun Reddy",
+      "patient_dob": "1983-12-04",
+      "diagnosis": "Acute appendicitis",
+      "procedure": "Laparoscopic appendectomy",
+      "admission_date": "2026-10-27",
+      "estimated_cost": 86000
+    },
+    "id_proof": {
+      "patient_name": "Arjun Reddy",
+      "patient_dob": "1983-12-04",
+      "id_number": "SYN-7116-5376"
+    }
+  },
+  "expected": {
+    "recommendation": "REIMBURSEMENT",
+    "ambiguous": false,
+    "needs_reviewer": true,
+    "expected_state": "REVIEWER_QUEUE",
+    "rules_failed": [
+      "R09_NETWORK"
+    ],
+    "rules_review": [],
+    "flag_kinds": [],
+    "missing_docs": [],
+    "expect_low_confidence": false,
+    "duplicate_of": null,
+    "duplicate_lines": [],
+    "money": null
+  }
+}

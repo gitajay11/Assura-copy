@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Rahul Verma",
+    "confidence": 1,
+    "snippet": "Name Rahul Verma"
+   },
+   "patient_dob": {
+    "value": "1989-09-23",
+    "confidence": 1,
+    "snippet": "Date of birth 1989-09-23"
+   },
+   "id_number": {
+    "value": "SYN-3012-8353",
+    "confidence": 1,
+    "snippet": "ID No SYN-3012-8353"
+   }
+  }
+ }
+}

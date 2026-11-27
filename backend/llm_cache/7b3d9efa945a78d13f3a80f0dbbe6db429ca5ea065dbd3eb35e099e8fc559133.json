@@ -1,0 +1,48 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Meenakshi Iyer",
+    "confidence": 1,
+    "snippet": "Patient Meenakshi Iyer"
+   },
+   "patient_dob": {
+    "value": "1960-04-04",
+    "confidence": 1,
+    "snippet": "DOB 1960-04-04"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-21-0125",
+    "confidence": 1,
+    "snippet": "Policy No ASR-HLT-21-0125"
+   },
+   "hospital": {
+    "value": "Lotus Care Hospital, Bengaluru",
+    "confidence": 1,
+    "snippet": "Lotus Care Hospital, Bengaluru"
+   },
+   "diagnosis": {
+    "value": "Senile cataract, right eye",
+    "confidence": 1,
+    "snippet": "Diagnosis Senile cataract, right eye"
+   },
+   "procedure": {
+    "value": "Phacoemulsification with foldable IOL implantation",
+    "confidence": 1,
+    "snippet": "Planned procedurePhacoemulsification with foldable IOL implantation"
+   },
+   "admission_date": {
+    "value": "2026-12-06",
+    "confidence": 1,
+    "snippet": "Planned admission2026-12-06"
+   },
+   "estimated_cost": {
+    "value": 31000,
+    "confidence": 1,
+    "snippet": "Estimated cost Rs. 31,000"
+   }
+  }
+ }
+}

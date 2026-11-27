@@ -1,0 +1,303 @@
+{
+  "packet_id": "p18",
+  "folder": "p18_multi_format_complete",
+  "scenario": "Complete packet: handwritten prescription, lab report, policy schedule",
+  "claim_type": "discharge",
+  "submitted_on": "2026-11-12",
+  "files": {
+    "bill": "bill.pdf",
+    "discharge_summary": "discharge_summary.pdf",
+    "preauth_form": "preauth_form.pdf",
+    "id_proof": "id_proof.pdf",
+    "prescription": "prescription.jpg",
+    "lab_report": "lab_report.pdf",
+    "policy": "policy_schedule.pdf"
+  },
+  "claim": {
+    "policy_no": "ASR-HLT-23-0118",
+    "hospital": "Sunrise Multispeciality Hospital, Pune",
+    "admission_date": "2026-11-08",
+    "discharge_date": "2026-11-11",
+    "patient_name": "Rahul Verma",
+    "patient_dob": "1989-09-23",
+    "patient_age": 37,
+    "diagnosis": "Acute appendicitis",
+    "procedure": "Laparoscopic appendectomy",
+    "room_type": "semi-private",
+    "room_rent_per_day": 4000,
+    "bill_total": 90630,
+    "los_justification": null
+  },
+  "documents": {
+    "bill": {
+      "policy_no": "ASR-HLT-23-0118",
+      "hospital": "Sunrise Multispeciality Hospital, Pune",
+      "admission_date": "2026-11-08",
+      "discharge_date": "2026-11-11",
+      "bill_no": "BL/2026/33758",
+      "patient_name": "Rahul Verma",
+      "patient_age": 37,
+      "room_type": "semi-private",
+      "room_rent_per_day": 4000,
+      "bill_lines": [
+        {
+          "description": "Room rent - semi-private",
+          "category": "room",
+          "date": "2026-11-08",
+          "qty": 3,
+          "unit_price": 4000,
+          "amount": 12000
+        },
+        {
+          "description": "Nursing charges",
+          "category": "nursing",
+          "date": "2026-11-08",
+          "qty": 3,
+          "unit_price": 700,
+          "amount": 2100
+        },
+        {
+          "description": "Surgeon fee - Laparoscopic appendectomy",
+          "category": "doctor_fee",
+          "date": "2026-11-08",
+          "qty": 1,
+          "unit_price": 28000,
+          "amount": 28000
+        },
+        {
+          "description": "Anaesthesia charges",
+          "category": "doctor_fee",
+          "date": "2026-11-08",
+          "qty": 1,
+          "unit_price": 9000,
+          "amount": 9000
+        },
+        {
+          "description": "Operation theatre charges",
+          "category": "procedure",
+          "date": "2026-11-08",
+          "qty": 1,
+          "unit_price": 14000,
+          "amount": 14000
+        },
+        {
+          "description": "Procedure charges - Laparoscopic appendectomy",
+          "category": "procedure",
+          "date": "2026-11-08",
+          "qty": 1,
+          "unit_price": 20000,
+          "amount": 20000
+        },
+        {
+          "description": "Inj. Ceftriaxone 1g",
+          "category": "pharmacy",
+          "date": "2026-11-09",
+          "qty": 6,
+          "unit_price": 110,
+          "amount": 660
+        },
+        {
+          "description": "Inj. Pantoprazole 40mg",
+          "category": "pharmacy",
+          "date": "2026-11-09",
+          "qty": 4,
+          "unit_price": 110,
+          "amount": 440
+        },
+        {
+          "description": "IV Normal Saline 500ml",
+          "category": "pharmacy",
+          "date": "2026-11-08",
+          "qty": 8,
+          "unit_price": 90,
+          "amount": 720
+        },
+        {
+          "description": "Inj. Ondansetron 4mg",
+          "category": "pharmacy",
+          "date": "2026-11-09",
+          "qty": 4,
+          "unit_price": 40,
+          "amount": 160
+        },
+        {
+          "description": "Inj. Tramadol 50mg",
+          "category": "pharmacy",
+          "date": "2026-11-09",
+          "qty": 3,
+          "unit_price": 50,
+          "amount": 150
+        },
+        {
+          "description": "CBC (Complete Blood Count)",
+          "category": "lab",
+          "date": "2026-11-08",
+          "qty": 1,
+          "unit_price": 450,
+          "amount": 450
+        },
+        {
+          "description": "CRP (C-Reactive Protein)",
+          "category": "lab",
+          "date": "2026-11-08",
+          "qty": 1,
+          "unit_price": 600,
+          "amount": 600
+        },
+        {
+          "description": "USG Abdomen",
+          "category": "lab",
+          "date": "2026-11-08",
+          "qty": 1,
+          "unit_price": 1200,
+          "amount": 1200
+        },
+        {
+          "description": "Registration & admission charges",
+          "category": "admin",
+          "date": "2026-11-08",
+          "qty": 1,
+          "unit_price": 500,
+          "amount": 500
+        },
+        {
+          "description": "Surgical gloves & face masks",
+          "category": "consumable",
+          "date": "2026-11-08",
+          "qty": 1,
+          "unit_price": 650,
+          "amount": 650
+        }
+      ],
+      "bill_total": 90630
+    },
+    "discharge_summary": {
+      "policy_no": "ASR-HLT-23-0118",
+      "hospital": "Sunrise Multispeciality Hospital, Pune",
+      "admission_date": "2026-11-08",
+      "discharge_date": "2026-11-11",
+      "patient_name": "Rahul Verma",
+      "patient_dob": "1989-09-23",
+      "patient_age": 37,
+      "diagnosis": "Acute appendicitis",
+      "procedure": "Laparoscopic appendectomy",
+      "length_of_stay": 3,
+      "los_justification": null
+    },
+    "preauth_form": {
+      "policy_no": "ASR-HLT-23-0118",
+      "hospital": "Sunrise Multispeciality Hospital, Pune",
+      "patient_name": "Rahul Verma",
+      "patient_dob": "1989-09-23",
+      "diagnosis": "Acute appendicitis",
+      "procedure": "Laparoscopic appendectomy",
+      "admission_date": "2026-11-08",
+      "estimated_cost": 86000
+    },
+    "id_proof": {
+      "patient_name": "Rahul Verma",
+      "patient_dob": "1989-09-23",
+      "id_number": "SYN-3012-8353"
+    },
+    "prescription": {
+      "patient_name": "Rahul Verma",
+      "doctor_name": "Dr. A. Kapoor",
+      "date": "2026-11-08",
+      "diagnosis": "Acute appendicitis - right iliac fossa pain with fever",
+      "medications": [
+        {
+          "name": "Inj. Ceftriaxone",
+          "dose": "1 g IV",
+          "frequency": "twice daily"
+        },
+        {
+          "name": "Inj. Pantoprazole",
+          "dose": "40 mg IV",
+          "frequency": "once daily"
+        },
+        {
+          "name": "Inj. Ondansetron",
+          "dose": "4 mg IV",
+          "frequency": "as needed"
+        },
+        {
+          "name": "Inj. Tramadol",
+          "dose": "50 mg IV",
+          "frequency": "as needed"
+        },
+        {
+          "name": "IV Normal Saline",
+          "dose": "500 ml",
+          "frequency": "continuous"
+        }
+      ]
+    },
+    "lab_report": {
+      "patient_name": "Rahul Verma",
+      "report_date": "2026-11-08",
+      "lab_name": "Sunrise Multispeciality Hospital, Pune - Diagnostics",
+      "impression": "Findings consistent with acute appendicitis.",
+      "tests": [
+        {
+          "name": "WBC count",
+          "value": "15.2",
+          "unit": "x10^3/uL",
+          "flag": "High"
+        },
+        {
+          "name": "CRP",
+          "value": "62",
+          "unit": "mg/L",
+          "flag": "High"
+        },
+        {
+          "name": "USG Abdomen",
+          "value": "Inflamed non-compressible appendix 9 mm",
+          "unit": "",
+          "flag": "Abnormal"
+        }
+      ]
+    },
+    "policy": {
+      "policy_no": "ASR-HLT-23-0118",
+      "holder_name": "Rahul Verma",
+      "plan": "Assura Shield Gold",
+      "insurer": "Arogya Shield Health Insurance",
+      "period_start": "2026-04-01",
+      "period_end": "2027-03-31",
+      "sum_insured": 500000
+    }
+  },
+  "expected": {
+    "recommendation": "APPROVE",
+    "ambiguous": false,
+    "needs_reviewer": false,
+    "expected_state": "REVIEWER_QUEUE",
+    "rules_failed": [],
+    "rules_review": [],
+    "flag_kinds": [],
+    "missing_docs": [],
+    "expect_low_confidence": false,
+    "duplicate_of": null,
+    "duplicate_lines": [],
+    "money": {
+      "claimed": 90630,
+      "disallowed": [
+        {
+          "item": "Registration & admission charges",
+          "amount": 500,
+          "clause_id": "8.1",
+          "reason": "non-payable"
+        },
+        {
+          "item": "Surgical gloves & face masks",
+          "amount": 650,
+          "clause_id": "8.1",
+          "reason": "non-payable"
+        }
+      ],
+      "payable": 89480,
+      "patient_owes": 1150
+    }
+  }
+}

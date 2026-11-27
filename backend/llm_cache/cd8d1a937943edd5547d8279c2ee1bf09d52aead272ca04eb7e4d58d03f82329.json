@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Arjun Reddy",
+    "confidence": 1,
+    "snippet": "Name Arjun Reddy"
+   },
+   "patient_dob": {
+    "value": "1983-12-04",
+    "confidence": 1,
+    "snippet": "Date of birth 1983-12-04"
+   },
+   "id_number": {
+    "value": "SYN-7116-5376",
+    "confidence": 1,
+    "snippet": "ID No SYN-7116-5376"
+   }
+  }
+ }
+}

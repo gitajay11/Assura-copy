@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Deepak Verma",
+    "confidence": 1.0,
+    "snippet": "Name Deepak Verma"
+   },
+   "patient_dob": {
+    "value": "1992-02-14",
+    "confidence": 1.0,
+    "snippet": "Date of birth 1992-02-14"
+   },
+   "id_number": {
+    "value": "SYN-1190-9541",
+    "confidence": 1.0,
+    "snippet": "ID No SYN-1190-9541"
+   }
+  }
+ }
+}

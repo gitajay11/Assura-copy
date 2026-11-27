@@ -1,0 +1,23 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Imran Sheikh",
+    "confidence": 1,
+    "snippet": "Name Imran Sheikh"
+   },
+   "patient_dob": {
+    "value": "1979-01-17",
+    "confidence": 1,
+    "snippet": "Date of birth 1979-01-17"
+   },
+   "id_number": {
+    "value": "SYN-2320-8946",
+    "confidence": 1,
+    "snippet": "ID No SYN-2320-8946"
+   }
+  }
+ }
+}
