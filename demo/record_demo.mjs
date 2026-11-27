@@ -212,12 +212,17 @@ async function raiseClaim({ type = "discharge", provider, policy, files, onVerif
   await sleep(1500);
 }
 const openClaimRow = async (loc, label = "Open claim") => {
+  // the console list is paginated: if the row is not on this page, search for it first (and show that)
+  if (loc._t && (await loc.count()) === 0) {
+    const box = page.getByPlaceholder(/^Search patient/);
+    if (await box.count()) { await typeInto(box, loc._t[0], "Search"); await sleep(1200); }
+  }
   await tap(loc, label);
   await page.waitForURL(/\/claims\/\d+/, { timeout: 20000 });   // console /claims/ID or hospital /hospital/claims/ID
   await page.waitForSelector("h1");
   await sleep(1100);
 };
-const rowOf = (...texts) => texts.reduce((l, t) => l.filter({ hasText: t }), page.getByRole("row"));
+const rowOf = (...texts) => { const l = texts.reduce((l, t) => l.filter({ hasText: t }), page.getByRole("row")); l._t = texts; return l; };
 const back = async () => { await page.goBack(); await sleep(1200); };
 
 // ================================================================ START
