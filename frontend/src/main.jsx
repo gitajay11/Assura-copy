@@ -5,7 +5,7 @@ import "./index.css";
 import Layout from "./components/Layout";
 import Landing from "./pages/Landing";
 import Dashboard from "./pages/Dashboard";
-import ClaimDetail from "./pages/ClaimDetail";
+import Workspace from "./pages/Workspace";
 import PatientLookup from "./pages/PatientLookup";
 import PatientView from "./pages/PatientView";
 import PatientLogin from "./pages/patient/Login";
@@ -27,7 +27,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Route path="/console/login" element={<ConsoleLogin />} />
         <Route element={<Layout />}>
           <Route path="/console" element={<Dashboard />} />
-          <Route path="/claims/:id" element={<ClaimDetail />} />
+          <Route path="/claims/:id" element={<Workspace />} />
         </Route>
         {/* Hospital portal */}
         <Route path="/hospital/login" element={<HospitalLogin />} />

@@ -1,26 +1,31 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { FileText, FileUp } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Clock, FileText, FileUp, MessageSquareText, X } from "lucide-react";
 import { api } from "../../lib/api";
-import { kindLabel, label, rupees, timeAgo } from "../../lib/utils";
-import { Button, Card, CardBody, CardHeader } from "../../components/ui/ui";
-import { ErrorBox, Loading, Stages, StateBadge } from "../../components/shared";
+import { cn, dueLabel, kindLabel, label, rupees, stageStamps } from "../../lib/utils";
+import { Badge, Button, Card, CardBody, CardHeader } from "../../components/ui/ui";
+import { ErrorBox, Loading, StateBadge, Timeline } from "../../components/shared";
+import DropZone from "../../components/DropZone";
 import RejectionCard from "../../components/RejectionCard";
+import { MoneySplit } from "../PatientView";
+
+const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 export default function HospitalClaim() {
   const { id } = useParams();
-  const ref = useRef();
   const [d, setD] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [files, setFiles] = useState([]);
   useEffect(() => { api.hospitalClaim(id).then(setD).catch(setError); }, [id]);
 
   const upload = async () => {
-    if (!ref.current.files.length) return;
+    if (!files.length) return;
     setBusy(true);
     setError(null);
     try {
-      setD(await api.hospitalAddDocs(id, ref.current.files));
+      setD(await api.hospitalAddDocs(id, files));
+      setFiles([]);
     } catch (e) {
       setError(e);
     }
@@ -29,76 +34,135 @@ export default function HospitalClaim() {
 
   if (!d) return error ? <ErrorBox error={error} /> : <Loading />;
   const bd = d.breakdown;
+  const pre = d.claim_type === "preauth";
+  const amount = pre ? d.estimated_cost : d.billed;
+  const due = d.action_required ? dueLabel(d.tracker?.sla_due_at) : null;
+  const missing = d.missing_docs || [];
+
   return (
     <div className="space-y-5">
       <div>
-        <Link to="/hospital" className="text-sm text-slate-500 hover:text-teal-700">← Dashboard</Link>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
+        <Link to="/hospital" className="inline-flex min-h-10 items-center gap-1 rounded-lg pr-2 text-sm font-medium text-slate-600 hover:text-teal-700"><ArrowLeft size={15} aria-hidden="true" /> Dashboard</Link>
+        <div className="mt-1 flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold">{kindLabel(d)} #{d.id} · {d.patient}</h1>
           <StateBadge state={d.state} />
+          {d.provider_short && <Badge tone="blue">{d.provider_short}</Badge>}
         </div>
-        <p className="mt-1 text-sm text-slate-500">
-          {d.policy_no} · {d.procedure || d.diagnosis || "-"} · admitted {d.admission_date || "-"} · {d.claim_type === "preauth" ? "estimated" : "billed"} {(d.claim_type === "preauth" ? d.estimated_cost : d.billed) != null ? rupees(d.claim_type === "preauth" ? d.estimated_cost : d.billed) : "-"} · now with {d.owner}
-        </p>
-        {d.tracker?.delay_reason && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{d.tracker.delay_reason}</p>}
+        <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
+          {[["Policy", d.policy_no], ["Procedure", d.procedure || d.diagnosis || "-"], ["Admitted", d.admission_date || "-"], [pre ? "Estimated" : "Billed", amount != null ? rupees(amount) : "-"]].map(([k, v]) => (
+            <div key={k} className="flex gap-1.5"><dt>{k}</dt><dd className="font-medium text-slate-900">{v}</dd></div>
+          ))}
+        </dl>
       </div>
       <ErrorBox error={error} />
+
+      <Card>
+        <CardBody className="py-6"><Timeline stages={d.tracker.stages} stamps={stageStamps(d.history)} owner={d.owner} /></CardBody>
+      </Card>
+      {d.tracker?.delay_reason && <p role="alert" className="flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800"><AlertCircle size={16} aria-hidden="true" /> {d.tracker.delay_reason}</p>}
+
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           {d.action_required ? (
-            <Card className="border-orange-300">
-              <CardHeader title="Action required" />
-              <CardBody className="space-y-3">
-                <p className="text-sm font-medium text-orange-800">{d.pending_action}</p>
-                {d.query_text && <p className="rounded-lg bg-orange-50 px-3 py-2 text-sm">Query from the insurer: “{d.query_text}”</p>}
-                <input ref={ref} type="file" multiple accept=".pdf,.jpg,.jpeg,.png" className="block w-full text-sm" />
-                <Button disabled={busy} onClick={upload}><FileUp size={16} /> {busy ? "Re-reviewing..." : "Upload and re-review"}</Button>
+            <Card className="border-orange-300 ring-2 ring-orange-100">
+              <CardHeader title="Action required" right={due && <Badge tone={due.overdue ? "red" : due.soon ? "amber" : "slate"}><Clock size={11} aria-hidden="true" /> {due.text}</Badge>} className="bg-orange-50/60" />
+              <CardBody className="space-y-4">
+                <p className="font-medium text-orange-950">{d.pending_action}</p>
+                {d.query_text && (
+                  <blockquote className="flex gap-2 rounded-lg border-l-4 border-orange-400 bg-orange-50 px-3 py-2.5 text-sm text-slate-800">
+                    <MessageSquareText size={16} className="mt-0.5 shrink-0 text-orange-600" aria-hidden="true" />
+                    <span><span className="block text-xs font-semibold uppercase tracking-wide text-orange-800">Question from the insurer</span>{d.query_text}</span>
+                  </blockquote>
+                )}
+                {missing.length > 0 && (
+                  <div>
+                    <p className="mb-1.5 text-sm font-medium text-slate-800">Still needed</p>
+                    <ul className="space-y-1.5">
+                      {missing.map((m) => (
+                        <li key={m} className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-inset ring-slate-200">
+                          <span className="h-4 w-4 shrink-0 rounded-full border-2 border-orange-400" aria-hidden="true" /> {label(m)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <DropZone onFiles={(f) => setFiles((cur) => [...cur, ...f])} title="Drop the documents here or click to browse" />
+                {files.length > 0 && (
+                  <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-sm">
+                    {files.map((f, i) => (
+                      <li key={i} className="flex items-center gap-2 px-3 py-1.5">
+                        <FileText size={15} className="shrink-0 text-slate-500" aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate">{f.name} <span className="text-xs text-slate-600">{kb(f.size)}</span></span>
+                        <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))} className="flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-600"><X size={16} aria-hidden="true" /></button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Button disabled={!files.length} loading={busy} onClick={upload} size="lg" className="w-full sm:w-auto">
+                  <FileUp size={16} aria-hidden="true" /> {busy ? "Re-reviewing..." : "Upload and re-review"}
+                </Button>
               </CardBody>
             </Card>
           ) : (
-            <Card><CardBody className="text-sm text-slate-600">{d.pending_action}. Nothing is needed from you right now.</CardBody></Card>
-          )}
-          {d.rejection && <RejectionCard rej={d.rejection} audience="hospital" provider={d.provider_name} />}
-          {bd && (
             <Card>
-              <CardHeader title={d.claim_type === "preauth" ? "Cashless limit" : "Settlement"} />
-              <CardBody className="space-y-3 text-sm">
-                <div className="flex justify-between"><span>{d.claim_type === "preauth" ? "Estimated cost" : "Billed"}</span><b>{rupees(bd.claimed)}</b></div>
-                <div className="flex justify-between"><span>{d.claim_type === "preauth" ? "Cashless limit approved" : "Insurer pays"}</span><b className="text-emerald-700">{rupees(bd.payable)}</b></div>
-                <div className="flex justify-between"><span>Collect from patient</span><b>{rupees(bd.patient_owes)}</b></div>
-                <ul className="space-y-1 border-t border-slate-100 pt-3 text-xs text-slate-600">
-                  {bd.disallowed.map((x, i) => <li key={i}>• {x.item}: {rupees(x.amount)} ({label(x.reason)}, clause {x.clause_id})</li>)}
-                </ul>
+              <CardBody className="flex items-center gap-3 text-sm text-slate-700">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><CheckCircle2 size={20} aria-hidden="true" /></span>
+                <span><b className="text-slate-900">Nothing is needed from you right now.</b> {d.pending_action}.</span>
               </CardBody>
             </Card>
           )}
+
+          {d.rejection && <RejectionCard rej={d.rejection} audience="hospital" provider={d.provider_name} />}
+
+          {bd && (
+            <Card>
+              <CardHeader title={pre ? "Cashless limit" : "Settlement"} />
+              <CardBody className="space-y-4">
+                <dl className="grid grid-cols-3 gap-3 text-center">
+                  {[[pre ? "Estimated cost" : "Billed", bd.claimed, "text-slate-900"], [pre ? "Limit approved" : "Insurer pays", bd.payable, "text-emerald-700"], ["Collect from patient", bd.patient_owes, "text-slate-900"]].map(([k, v, c]) => (
+                    <div key={k} className="rounded-lg bg-slate-50 p-3">
+                      <dd className={cn("tabular text-lg font-bold", c)}>{rupees(v)}</dd>
+                      <dt className="text-xs text-slate-600">{k}</dt>
+                    </div>
+                  ))}
+                </dl>
+                <MoneySplit pays={bd.payable} owes={bd.patient_owes} paysLabel={pre ? "Insurer covers" : "Insurer pays"} owesLabel="Collect from patient" />
+                {bd.disallowed.length > 0 && (
+                  <ul className="space-y-2 border-t border-slate-100 pt-3">
+                    {bd.disallowed.map((x, i) => (
+                      <li key={i} className="flex items-start justify-between gap-3 text-sm">
+                        <span className="min-w-0"><span className="font-medium text-slate-900">{x.item}</span><span className="block text-xs text-slate-600">{label(x.reason)} · clause {x.clause_id}</span></span>
+                        <span className="tabular shrink-0 font-medium">{rupees(x.amount)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardBody>
+            </Card>
+          )}
+        </div>
+
+        <div className="space-y-5">
           <Card>
-            <CardHeader title="Documents" />
+            <CardHeader title={`Documents (${d.documents.length})`} />
             <ul className="divide-y divide-slate-100 text-sm">
+              {d.documents.length === 0 && <li className="px-5 py-4 text-slate-600">No documents yet.</li>}
               {d.documents.map((x) => (
                 <li key={x.id}>
-                  <button onClick={() => api.openHospitalDocument(d.id, x.id).catch(setError)} className="flex w-full items-center gap-2 px-5 py-2.5 text-left text-teal-700 hover:bg-slate-50">
-                    <FileText size={14} /> {label(x.type)} <span className="text-xs text-slate-400">{x.file}</span>
+                  <button onClick={() => api.openHospitalDocument(d.id, x.id).catch(setError)} className="flex w-full items-center gap-2.5 px-5 py-3 text-left hover:bg-slate-50">
+                    <FileText size={16} className="shrink-0 text-teal-600" aria-hidden="true" />
+                    <span className="min-w-0"><span className="block font-medium text-slate-900">{label(x.type)}</span><span className="block truncate text-xs text-slate-600">{x.file}</span></span>
                   </button>
                 </li>
               ))}
             </ul>
           </Card>
-        </div>
-        <div className="space-y-5">
-          <Card><CardHeader title="Progress" /><CardBody><Stages stages={d.tracker.stages} /></CardBody></Card>
           {d.messages.length > 0 && (
             <Card>
               <CardHeader title="Messages from the insurer" />
               <CardBody className="space-y-2">{d.messages.map((m, i) => <p key={i} className="rounded-lg bg-slate-50 p-3 text-sm">{m.text}</p>)}</CardBody>
             </Card>
           )}
-          <Card>
-            <CardHeader title="History" />
-            <ul className="divide-y divide-slate-100 text-xs">
-              {d.history.map((x, i) => <li key={i} className="flex justify-between px-5 py-2"><span>{label(x.state)}</span><span className="text-slate-400">{timeAgo(x.ts)}</span></li>)}
-            </ul>
-          </Card>
         </div>
       </div>
     </div>

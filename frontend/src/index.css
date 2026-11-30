@@ -1,10 +1,117 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+
+  /* Brand ramp: security blue (primary #0369A1, 7:1 against white). Every existing `teal-*` class resolves to it,
+     so the whole app re-themes from this one block. */
+  --color-teal-50: #f0f9ff;
+  --color-teal-100: #e0f2fe;
+  --color-teal-200: #bae6fd;
+  --color-teal-300: #7dd3fc;
+  --color-teal-400: #38bdf8;
+  --color-teal-500: #0284c7;
+  --color-teal-600: #0369a1;
+  --color-teal-700: #075985;
+  --color-teal-800: #0c4a6e;
+  --color-teal-900: #082f49;
 }
 
+html { -webkit-text-size-adjust: 100%; }
+
+:root { --app-bg: #f5f9fc; --app-fg: #0f2a43; color-scheme: light; }
+
 body {
-  background: #f4f8fa;
-  color: #1e293b;
+  background: var(--app-bg);
+  color: var(--app-fg);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
 }
+
+/* Amounts and counts line up in tables and cards. */
+table, .tabular { font-variant-numeric: tabular-nums; }
+
+/* Visible keyboard focus everywhere; mouse clicks stay clean. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
+
+/* Skip link: first tab stop, jumps over the header. */
+.skip-link {
+  position: absolute; left: 1rem; top: -4rem; z-index: 100;
+  background: #075985; color: #fff; padding: .6rem 1rem; border-radius: .5rem; font-weight: 600;
+  transition: top .15s ease-out;
+}
+.skip-link:focus { top: 1rem; }
+
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.fade-up { animation: fade-up .28s ease-out both; }
+
+@keyframes shimmer { to { background-position: -200% 0; } }
+.skeleton {
+  background: linear-gradient(90deg, #e8f0f6 25%, #f3f8fb 37%, #e8f0f6 63%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: .5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ------------------------------------------------------------------ dark theme
+   Tailwind v4 compiles every colour utility to a CSS variable, so the whole app re-themes by redefining the
+   variables here: the neutral scale is inverted (50 = deepest surface, 900 = brightest text), `white` becomes the
+   card surface, and each status hue keeps its solid shades (400 to 600) but gets dark tinted backgrounds and light text. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #0a1420;
+  --app-fg: #e6eef7;
+
+  --color-white: #111f30;
+  --color-slate-50: #0e1a29;
+  --color-slate-100: #172740;
+  --color-slate-200: #223650;
+  --color-slate-300: #2f4764;
+  --color-slate-400: #5b7491;
+  --color-slate-500: #93a8c0;
+  --color-slate-600: #aebfd1;
+  --color-slate-700: #c6d4e2;
+  --color-slate-800: #dce6f0;
+  --color-slate-900: #eef4fa;
+  --color-slate-950: #f7fafd;
+
+  --color-teal-50: #0c2236;  --color-teal-100: #0f2e48;  --color-teal-200: #164565;  --color-teal-300: #1f5f8a;
+  --color-teal-700: #7dd3fc; --color-teal-800: #bae6fd;  --color-teal-900: #e0f2fe;
+  --color-sky-50: #0c2236;   --color-sky-100: #0f2e48;   --color-sky-200: #164565;   --color-sky-300: #1f5f8a;
+  --color-sky-700: #7dd3fc;  --color-sky-800: #bae6fd;   --color-sky-900: #e0f2fe;
+  --color-emerald-50: #0b2a22; --color-emerald-100: #0f3a2e; --color-emerald-200: #14513f; --color-emerald-300: #1b7058;
+  --color-emerald-700: #6ee7b7; --color-emerald-800: #a7f3d0; --color-emerald-900: #d1fae5;
+  --color-red-50: #2e1519;   --color-red-100: #421b21;   --color-red-200: #6b2730;   --color-red-300: #8f3340;
+  --color-red-700: #fca5a5;  --color-red-800: #fecaca;   --color-red-900: #fee2e2;
+  --color-amber-50: #2e2410; --color-amber-100: #3f3113; --color-amber-200: #5e4a17; --color-amber-300: #856a1c;
+  --color-amber-700: #fcd34d; --color-amber-800: #fde68a; --color-amber-900: #fef3c7; --color-amber-950: #fffbeb;
+  --color-orange-50: #301c10; --color-orange-100: #432714; --color-orange-200: #653a1b; --color-orange-300: #8c5224;
+  --color-orange-700: #fdba74; --color-orange-800: #fed7aa; --color-orange-900: #ffedd5; --color-orange-950: #fff7ed;
+}
+
+/* things that must stay white or bright whatever the theme */
+:root[data-theme="dark"] .text-white { color: #fff; }
+:root[data-theme="dark"] .bg-white\/5 { background-color: rgb(255 255 255 / 0.06); }
+:root[data-theme="dark"] .bg-white\/10 { background-color: rgb(255 255 255 / 0.12); }
+:root[data-theme="dark"] .bg-white\/15,
+:root[data-theme="dark"] .bg-white\/25 { background-color: rgb(255 255 255 / 0.22); }
+:root[data-theme="dark"] .hover\:bg-white\/25:hover { background-color: rgb(255 255 255 / 0.32); }
+:root[data-theme="dark"] .ring-white\/15 { --tw-ring-color: rgb(255 255 255 / 0.18); }
+/* 600-weight status colours used as text need to be lighter on a dark surface (the solid backgrounds keep theirs) */
+:root[data-theme="dark"] .text-teal-600, :root[data-theme="dark"] .text-sky-600 { color: #38bdf8; }
+:root[data-theme="dark"] .text-emerald-600 { color: #34d399; }
+:root[data-theme="dark"] .text-red-600, :root[data-theme="dark"] .hover\:text-red-600:hover { color: #f87171; }
+:root[data-theme="dark"] .text-amber-600 { color: #fbbf24; }
+:root[data-theme="dark"] .text-orange-600 { color: #fb923c; }
+:root[data-theme="dark"] .skeleton { background-image: linear-gradient(90deg, #172740 25%, #20344f 37%, #172740 63%); background-size: 200% 100%; }
+:root[data-theme="dark"] .skip-link { background: #0369a1; }

@@ -87,7 +87,7 @@ export default function ClaimDetail() {
               <CardBody className="space-y-3">
                 {d.messages.map((m, i) => (
                   <div key={i} className="rounded-lg bg-slate-50 p-3 text-sm">
-                    <div className="mb-1 text-xs uppercase text-slate-400">To {m.audience}</div>{m.text}
+                    <div className="mb-1 text-xs uppercase text-slate-500">To {m.audience}</div>{m.text}
                   </div>
                 ))}
               </CardBody>
@@ -99,7 +99,7 @@ export default function ClaimDetail() {
   );
 }
 
-function Recommendation({ dec, final }) {
+export function Recommendation({ dec, final }) {
   return (
     <Card>
       <CardHeader title="AI recommendation" right={<RecBadge rec={dec.recommendation} />} />
@@ -124,7 +124,7 @@ function Recommendation({ dec, final }) {
   );
 }
 
-function Breakdown({ bd, pre }) {
+export function Breakdown({ bd, pre }) {
   return (
     <Card>
       <CardHeader title={pre ? "Cashless limit (estimate-based)" : "Payable breakdown"} />
@@ -134,7 +134,7 @@ function Breakdown({ bd, pre }) {
             <tr><td className="py-1.5">{pre ? "Estimated cost (from the pre-authorisation form)" : "Claimed amount"}</td><td></td><td className="text-right font-medium">{rupees(bd.claimed)}</td></tr>
             {bd.disallowed.map((x, i) => (
               <tr key={i} className="border-t border-slate-100 text-slate-600">
-                <td className="py-1.5">{x.item}<div className="text-xs text-slate-400">{label(x.reason)}</div></td>
+                <td className="py-1.5">{x.item}<div className="text-xs text-slate-500">{label(x.reason)}</div></td>
                 <td className="px-2"><Badge>cl. {x.clause_id}</Badge></td>
                 <td className="text-right text-red-600">- {rupees(x.amount)}</td>
               </tr>
@@ -149,7 +149,7 @@ function Breakdown({ bd, pre }) {
 }
 
 const SEV = { high: "red", medium: "amber", low: "slate" };
-function Flags({ flags }) {
+export function Flags({ flags }) {
   return (
     <Card>
       <CardHeader title={`Flags (${flags.length})`} />
@@ -168,7 +168,8 @@ function Flags({ flags }) {
   );
 }
 
-function Rules({ rules }) {
+/** `onShow(rule)` (optional) lets a host highlight the evidence for a rule, e.g. the matching bill lines in the workspace. */
+export function Rules({ rules, onShow, activeId, canShow }) {
   const [open, setOpen] = useState({});
   const sorted = [...rules].sort((a, b) => ORDER[a.status] - ORDER[b.status]);
   return (
@@ -176,7 +177,7 @@ function Rules({ rules }) {
       <CardHeader title="Policy rules (each cites its clause)" />
       <ul className="divide-y divide-slate-100">
         {sorted.map((r) => (
-          <li key={r.rule_id} className="px-5 py-3 text-sm">
+          <li key={r.rule_id} className={cn("px-5 py-3 text-sm", activeId === r.rule_id && "bg-teal-50/70 ring-1 ring-inset ring-teal-200")}>
             <div className="flex items-start gap-3">
               {r.status === "PASS" ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-500" />
                 : r.status === "FAIL" ? <XCircle size={18} className="mt-0.5 shrink-0 text-red-500" />
@@ -188,12 +189,17 @@ function Rules({ rules }) {
                   <button onClick={() => setOpen({ ...open, [r.rule_id]: !open[r.rule_id] })} className="inline-flex items-center gap-1 text-xs text-teal-700 hover:underline">
                     <BookOpen size={12} /> clause {r.clause_id}
                   </button>
-                  <span className="ml-auto text-xs text-slate-400">conf {Math.round(r.confidence * 100)}%</span>
+                  {onShow && (canShow ? canShow(r) : r.status !== "PASS") && (
+                    <button onClick={() => onShow(r)} aria-pressed={activeId === r.rule_id} className="inline-flex items-center gap-1 rounded-md bg-teal-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-[#075985]">
+                      Show evidence
+                    </button>
+                  )}
+                  <span className="ml-auto text-xs text-slate-500">conf {Math.round(r.confidence * 100)}%</span>
                 </div>
                 <p className={cn("mt-1", r.status === "PASS" ? "text-slate-500" : "text-slate-700")}>{r.evidence}</p>
                 {open[r.rule_id] && (
                   <blockquote className="mt-2 border-l-4 border-teal-300 bg-teal-50/50 px-3 py-2 text-xs italic text-slate-600">
-                    “{r.clause_text}” <span className="not-italic text-slate-400">— Policy clause {r.clause_id}</span>
+                    “{r.clause_text}” <span className="not-italic text-slate-500">— Policy clause {r.clause_id}</span>
                   </blockquote>
                 )}
               </div>
@@ -205,7 +211,7 @@ function Rules({ rules }) {
   );
 }
 
-function Extracted({ d }) {
+export function Extracted({ d }) {
   const fields = (d.claim.fields || []).filter((f) => f.value !== null && f.value !== undefined);
   const bill = d.documents.find((x) => x.type === "bill")?.extracted;
   const hit = {};
@@ -232,7 +238,7 @@ function Extracted({ d }) {
         {bill?.bill_lines?.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="text-slate-400"><tr><th className="py-1">Bill line</th><th>Category</th><th className="text-right">Qty</th><th className="text-right">Amount</th><th></th></tr></thead>
+              <thead className="text-slate-500"><tr><th className="py-1">Bill line</th><th>Category</th><th className="text-right">Qty</th><th className="text-right">Amount</th><th></th></tr></thead>
               <tbody>
                 {bill.bill_lines.map((l, i) => (
                   <tr key={i} className={cn("border-t border-slate-100", hit[l.description] && "bg-red-50/60")}>
@@ -252,7 +258,7 @@ function Extracted({ d }) {
   );
 }
 
-function Audit({ audit }) {
+export function Audit({ audit }) {
   return (
     <Card>
       <CardHeader title="Audit trail" />
@@ -260,7 +266,7 @@ function Audit({ audit }) {
         {audit.map((a, i) => (
           <li key={i} className="px-5 py-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-slate-400">{new Date(a.ts.endsWith("Z") || a.ts.includes("+") ? a.ts : a.ts + "Z").toLocaleString()}</span>
+              <span className="text-xs text-slate-500">{new Date(a.ts.endsWith("Z") || a.ts.includes("+") ? a.ts : a.ts + "Z").toLocaleString()}</span>
               <Badge>{a.actor}</Badge>
               <span className="font-medium">{label(a.action)}</span>
               {(a.before || a.after) && <span className="text-slate-500">{a.before && `${a.before} → `}{a.after}</span>}
@@ -273,7 +279,7 @@ function Audit({ audit }) {
   );
 }
 
-function ReviewerPanel({ d, busy, run }) {
+export function ReviewerPanel({ d, busy, run }) {
   const [reviewer, setReviewer] = useState("Reviewer");
   const [reason, setReason] = useState("");
   const [queryText, setQueryText] = useState("");
@@ -302,7 +308,7 @@ function ReviewerPanel({ d, busy, run }) {
           </div>
           <Textarea rows={3} value={patientNote} onChange={(e) => setPatientNote(e.target.value)}
             placeholder="Plain words for the patient. Shown in their portal together with the policy rules that applied." />
-          <div className={`text-right text-xs ${tooLong ? "text-red-600" : "text-slate-400"}`}>{patientNote.length}/1000 · not visible if you approve or raise a query</div>
+          <div className={`text-right text-xs ${tooLong ? "text-red-600" : "text-slate-500"}`}>{patientNote.length}/1000 · not visible if you approve or raise a query</div>
         </div>
         <div className="grid gap-2">
           <Button disabled={busy || (needsReason("approve") && !reason.trim())} onClick={approve}>
@@ -330,7 +336,7 @@ function RiskConfirm({ d, pre, onCancel, onConfirm }) {
   ].slice(0, 4);
   const pct = Math.round(d.risk_score * 100);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4" role="dialog" aria-modal="true" aria-labelledby="risk-title" onClick={onCancel}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal="true" aria-labelledby="risk-title" onClick={onCancel}>
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600"><ShieldAlert size={22} /></span>
@@ -356,7 +362,7 @@ function RiskConfirm({ d, pre, onCancel, onConfirm }) {
   );
 }
 
-function HospitalPanel({ d, busy, run }) {
+export function HospitalPanel({ d, busy, run }) {
   const ref = useRef();
   return (
     <Card className="border-orange-300">

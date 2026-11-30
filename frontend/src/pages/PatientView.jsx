@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Clock, Eye, FileText, ShieldCheck } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Clock, Eye, FileText, Hourglass, ListChecks, ShieldCheck, XCircle } from "lucide-react";
 import { api } from "../lib/api";
-import { label, rupees } from "../lib/utils";
+import { cn, label, rupees } from "../lib/utils";
 import { Button, Card, CardBody, CardHeader } from "../components/ui/ui";
-import { ErrorBox, Loading, Stages } from "../components/shared";
+import { ErrorBox, Loading, Timeline } from "../components/shared";
 import RejectionCard from "../components/RejectionCard";
+import ThemeToggle from "../components/ThemeToggle";
 
 // Plain-language status for the patient. No jargon, no internal scores.
 export const PRE_HEADLINE = {
@@ -29,27 +30,90 @@ export const HEADLINE = {
   REJECTED: "Your claim could not be approved",
 };
 
+/** How the status banner looks: good news, bad news, waiting on the hospital, or simply in progress. */
+const LOOK = {
+  good: { box: "border-emerald-200 bg-gradient-to-br from-emerald-50 to-white", icon: "bg-emerald-600 text-white", Icon: CheckCircle2, chip: "bg-emerald-100 text-emerald-900" },
+  bad: { box: "border-red-200 bg-gradient-to-br from-red-50 to-white", icon: "bg-red-600 text-white", Icon: XCircle, chip: "bg-red-100 text-red-900" },
+  hospital: { box: "border-amber-200 bg-gradient-to-br from-amber-50 to-white", icon: "bg-amber-500 text-[#1c1917]", Icon: AlertCircle, chip: "bg-amber-100 text-amber-900" },
+  wait: { box: "border-sky-200 bg-gradient-to-br from-sky-50 to-white", icon: "bg-teal-600 text-white", Icon: Hourglass, chip: "bg-sky-100 text-sky-900" },
+};
+const lookFor = (state) =>
+  ["APPROVED", "SETTLEMENT"].includes(state) ? LOOK.good : state === "REJECTED" ? LOOK.bad
+    : ["INCOMPLETE", "AWAITING_HOSPITAL", "QUERY_RAISED"].includes(state) ? LOOK.hospital : LOOK.wait;
+
+/** What the patient should expect or do next, in plain words. */
+const nextSteps = (d, bd) => {
+  const pre = d.claim_type === "preauth";
+  if (["INCOMPLETE", "AWAITING_HOSPITAL", "QUERY_RAISED"].includes(d.state))
+    return ["Nothing for you to do. We have asked your hospital to reply.", "If this takes long, call the hospital's insurance desk and mention the claim number."];
+  if (["SUBMITTED", "DOCS_CHECK", "AI_REVIEW", "REVIEWER_QUEUE"].includes(d.state))
+    return ["Nothing for you to do right now.", "This page refreshes by itself. A person at the insurance company makes the final decision."];
+  if (d.state === "APPROVED")
+    return pre
+      ? ["Your hospital can treat you without upfront payment, up to the approved limit.", bd ? `Charges above that limit, about ${rupees(bd.patient_owes)}, are paid by you to the hospital.` : "Anything above the limit is paid by you to the hospital."]
+      : ["The insurer will pay its share to the hospital directly.", bd ? `You pay ${rupees(bd.patient_owes)} to the hospital's billing desk.` : "You pay your share to the hospital's billing desk."];
+  if (d.state === "SETTLEMENT")
+    return ["The insurer's payment has been released to the hospital.", bd ? `If you have not already, pay your share of ${rupees(bd.patient_owes)} at the hospital's billing desk.` : "If you have not already, pay your share at the hospital's billing desk."];
+  return null;   // a rejected claim gets the dedicated "why" card instead
+};
+
 const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const when = (iso) => new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+
+/** One bar showing how a bill is shared: the insurer's part and the patient's part. */
+export function MoneySplit({ pays, owes, compact = false, paysLabel = "Insurer pays", owesLabel = "You pay" }) {
+  const total = (pays || 0) + (owes || 0);
+  const pct = total > 0 ? Math.round(((pays || 0) / total) * 100) : 0;
+  return (
+    <div>
+      <div className="flex h-2.5 overflow-hidden rounded-full bg-slate-200" role="img" aria-label={`${paysLabel} ${pct} percent, ${owesLabel} ${100 - pct} percent`}>
+        <div className="bg-emerald-500 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        <div className="bg-slate-400" style={{ width: `${100 - pct}%` }} />
+      </div>
+      <dl className={cn("mt-2 flex justify-between gap-4", compact ? "text-xs" : "text-sm")}>
+        <div><dt className="inline text-slate-600"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />{paysLabel} </dt><dd className="tabular inline font-semibold text-emerald-800">{rupees(pays)}</dd></div>
+        <div className="text-right"><dt className="inline text-slate-600"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-slate-400" aria-hidden="true" />{owesLabel} </dt><dd className="tabular inline font-semibold text-slate-800">{rupees(owes)}</dd></div>
+      </dl>
+    </div>
+  );
+}
 
 /** What the AI's own calculation says the claim will probably pay, before the reviewer has decided. */
 function Estimate({ est, pre }) {
   return (
     <Card className="border-sky-200">
       <CardHeader title={pre ? "Expected cashless limit (estimate)" : "What this might mean for you (estimate)"} className="bg-sky-50/60" />
-      <CardBody className="space-y-3 text-sm">
-        <p>
-          {pre ? "The insurer may authorise up to " : "The insurer may pay about "}<b className="text-emerald-700">{rupees(est.payable)}</b>
-          {pre ? ". The hospital would collect the rest from you: " : " to the hospital. You may pay about "}<b>{rupees(est.patient_owes)}</b>.
+      <CardBody className="space-y-4 text-sm">
+        <MoneySplit pays={est.payable} owes={est.patient_owes} />
+        <p className="text-slate-700">
+          {pre ? "The insurer may authorise up to " : "The insurer may pay about "}<b className="text-emerald-800">{rupees(est.payable)}</b>
+          {pre ? ". The hospital would collect the rest from you." : " to the hospital. You may pay about "}{!pre && <b>{rupees(est.patient_owes)}</b>}{!pre && "."}
         </p>
-        {est.disallowed.length > 0 && (
-          <ul className="space-y-1 text-slate-600">
-            {est.disallowed.map((x, i) => <li key={i}>• {x.item}: {rupees(x.amount)} ({x.reason}, policy clause {x.clause_id})</li>)}
-          </ul>
-        )}
-        <p className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-800">This is an estimate, not a decision. The amounts become final only when the insurer's reviewer approves the {pre ? "pre-authorization" : "claim"}.</p>
+        {est.disallowed.length > 0 && <Uncovered items={est.disallowed} title="Charges that may not be covered" />}
+        <p className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">This is an estimate, not a decision. The amounts become final only when the insurer's reviewer approves the {pre ? "pre-authorization" : "claim"}.</p>
       </CardBody>
     </Card>
+  );
+}
+
+/** Charges the policy does not cover, one plain card each, with the policy clause available on demand. */
+function Uncovered({ items, title = "Why some charges are not covered" }) {
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-semibold text-slate-800">{title}</p>
+      <ul className="space-y-2">
+        {items.map((x, i) => (
+          <li key={i} className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-slate-900">{x.item}</p>
+              <p className="text-xs text-slate-600">{label(x.reason)} · policy clause {x.clause_id}</p>
+            </div>
+            <span className="tabular shrink-0 text-sm font-semibold text-slate-800">{rupees(x.amount)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-slate-600">These amounts are paid by you to the hospital. If you think a charge should be covered, ask the hospital's insurance desk to raise it with the insurer.</p>
+    </div>
   );
 }
 
@@ -60,19 +124,19 @@ function Documents({ claimId, docs, provider }) {
     <Card>
       <CardHeader title={`Documents submitted (${docs.length})`} />
       <CardBody className="space-y-3">
-        <p className="text-sm text-slate-500">These are the documents your hospital sent{provider ? ` to ${provider}` : ""} for this claim.</p>
+        <p className="text-sm text-slate-600">These are the documents your hospital sent{provider ? ` to ${provider}` : ""} for this claim.</p>
         {docs.length === 0 ? (
-          <p className="text-sm text-slate-500">No documents have been received yet.</p>
+          <p className="text-sm text-slate-600">No documents have been received yet.</p>
         ) : (
           <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
             {docs.map((x) => (
               <li key={x.name} className="flex items-center gap-3 px-3 py-2.5">
-                <FileText size={18} className="shrink-0 text-teal-600" />
+                <FileText size={18} className="shrink-0 text-teal-600" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-medium">{DOC_LABEL[x.type] || label(x.type)}</div>
-                  <div className="truncate text-xs text-slate-400">{x.name} · {kb(x.size)} · received {when(x.uploaded_at)}</div>
+                  <div className="truncate text-xs text-slate-600">{x.name} · {kb(x.size)} · received {when(x.uploaded_at)}</div>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => api.openPatientDocument(claimId, x.name).catch(setError)}><Eye size={14} /> View</Button>
+                <Button variant="outline" size="sm" onClick={() => api.openPatientDocument(claimId, x.name).catch(setError)} aria-label={`View ${DOC_LABEL[x.type] || label(x.type)}`}><Eye size={14} aria-hidden="true" /> View</Button>
               </li>
             ))}
           </ul>
@@ -106,44 +170,58 @@ export default function PatientView({ portal = false }) {
   const bd = d.breakdown;
   const decided = ["APPROVED", "SETTLEMENT"].includes(d.state);   // the API only sends amounts once decided
   const owner = { Hospital: "the hospital", Reviewer: "an insurance reviewer", "TPA-AI": "Assura", Insurer: "the insurer", Patient: "you" }[d.owner] || d.owner;
+  const look = lookFor(d.state);
+  const steps = nextSteps(d, decided ? bd : null);
+  const pre = d.claim_type === "preauth";
 
   const content = (
-    <div className="mx-auto max-w-xl space-y-4">
-      <Card>
-        <CardBody className="space-y-2">
-          <p className="text-sm text-slate-500">
-            {d.claim_type === "preauth" ? "Pre-authorization" : "Claim"} #{d.id} · {d.patient} · {d.hospital}
-            {portal && d.provider_short && <> · {d.provider_short}</>}
-          </p>
-          <h1 className="text-2xl font-bold">{headline(d.state, d.claim_type)}</h1>
-          <p className="text-slate-600">Right now: {d.pending_action.toLowerCase()}.</p>
-          <p className="flex items-center gap-2 text-sm text-slate-500"><Clock size={14} /> This is waiting on {owner}.</p>
-          {portal && (d.procedure || d.admission_date) && (
-            <p className="text-sm text-slate-500">{[d.procedure, d.admission_date && `admitted ${d.admission_date}`, d.billed != null && `billed ${rupees(d.billed)}`].filter(Boolean).join(" · ")}</p>
-          )}
-          {d.tracker.delay_reason && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">This is taking longer than usual. {d.tracker.delay_reason}.</p>}
-        </CardBody>
-      </Card>
-      <Card><CardHeader title="Where your claim is" /><CardBody><Stages stages={d.tracker.stages} /></CardBody></Card>
-      {portal && d.estimate && !decided && <Estimate est={d.estimate} pre={d.claim_type === "preauth"} />}
+    <div className="mx-auto max-w-2xl space-y-4">
+      <section aria-live="polite" className={cn("fade-up rounded-2xl border p-5 sm:p-6", look.box)}>
+        <div className="flex items-start gap-4">
+          <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-full", look.icon)}><look.Icon size={26} aria-hidden="true" /></span>
+          <div className="min-w-0 space-y-2">
+            <p className="text-sm text-slate-600">
+              {pre ? "Pre-authorization" : "Claim"} #{d.id} · {d.patient} · {d.hospital}
+              {portal && d.provider_short && <> · {d.provider_short}</>}
+            </p>
+            <h1 className="text-balance text-2xl font-bold leading-tight text-slate-900 sm:text-3xl">{headline(d.state, d.claim_type)}</h1>
+            <p className="text-slate-700">Right now: {d.pending_action.toLowerCase()}.</p>
+            <p className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium", look.chip)}><Clock size={14} aria-hidden="true" /> {d.state === "REJECTED" ? "Decision made" : `Waiting on ${owner}`}</p>
+            {portal && (d.procedure || d.admission_date) && (
+              <p className="text-sm text-slate-600">{[d.procedure, d.admission_date && `admitted ${d.admission_date}`, d.billed != null && `billed ${rupees(d.billed)}`].filter(Boolean).join(" · ")}</p>
+            )}
+            {d.tracker.delay_reason && <p role="status" className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-950">This is taking longer than usual. {d.tracker.delay_reason}.</p>}
+          </div>
+        </div>
+      </section>
+
+      <Card><CardHeader title="Where your claim is" /><CardBody><Timeline stages={d.tracker.stages} owner={owner} /></CardBody></Card>
+
+      {steps && (
+        <Card>
+          <CardHeader title="What happens next" right={<ListChecks size={18} className="text-teal-600" aria-hidden="true" />} />
+          <CardBody>
+            <ul className="space-y-2 text-sm text-slate-700">
+              {steps.map((s, i) => (
+                <li key={i} className="flex gap-2.5"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-600" aria-hidden="true" />{s}</li>
+              ))}
+            </ul>
+          </CardBody>
+        </Card>
+      )}
+
+      {portal && d.estimate && !decided && <Estimate est={d.estimate} pre={pre} />}
       {decided && bd && (
         <Card>
           <CardHeader title="What this means for you" />
-          <CardBody className="space-y-3 text-sm">
-            <p>The insurer pays <b className="text-emerald-700">{rupees(bd.payable)}</b> to the hospital. You pay <b>{rupees(bd.patient_owes)}</b>.</p>
-            {bd.disallowed.length > 0 && (
-              <div>
-                <p className="mb-1 text-slate-500">Why some charges are not covered:</p>
-                <ul className="space-y-1 text-slate-600">
-                  {bd.disallowed.map((x, i) => <li key={i}>• {x.item}: {rupees(x.amount)} ({x.reason}, policy clause {x.clause_id})</li>)}
-                </ul>
-              </div>
-            )}
+          <CardBody className="space-y-4">
+            <MoneySplit pays={bd.payable} owes={bd.patient_owes} />
+            {bd.disallowed.length > 0 && <Uncovered items={bd.disallowed} />}
           </CardBody>
         </Card>
       )}
       {portal && d.rejection && <RejectionCard rej={d.rejection} provider={d.provider_name} />}
-      {!portal && d.state === "REJECTED" && <p className="px-1 text-sm text-slate-600">You can ask your hospital or insurer to review this decision.</p>}
+      {!portal && d.state === "REJECTED" && <p className="px-1 text-sm text-slate-700">You can ask your hospital or insurer to review this decision.</p>}
       {portal && <Documents claimId={d.id} docs={d.documents || []} provider={d.provider_short} />}
     </div>
   );
@@ -151,15 +229,15 @@ export default function PatientView({ portal = false }) {
   if (portal) {
     return (
       <div className="space-y-4">
-        <Link to="/patient" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-teal-700"><ArrowLeft size={14} /> My dashboard</Link>
+        <Link to="/patient" className="inline-flex min-h-10 items-center gap-1 rounded-lg pr-2 text-sm font-medium text-slate-600 hover:text-teal-700"><ArrowLeft size={14} aria-hidden="true" /> My dashboard</Link>
         {content}
       </div>
     );
   }
   return (
     <div className="min-h-screen bg-gradient-to-b from-teal-50 to-slate-50">
-      <div className="mx-auto max-w-xl space-y-4 px-4 py-8">
-        <Link to="/track" className="flex items-center gap-2 text-lg font-bold text-teal-700"><ShieldCheck /> Assura · Claim status</Link>
+      <div className="mx-auto max-w-2xl space-y-4 px-4 py-8">
+        <div className="flex items-center justify-between"><Link to="/track" className="flex items-center gap-2 text-lg font-bold text-teal-700"><ShieldCheck aria-hidden="true" /> Assura · Claim status</Link><ThemeToggle /></div>
         {content}
       </div>
     </div>

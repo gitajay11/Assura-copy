@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
-import { Eye, EyeOff, Lock, User } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Lock, User } from "lucide-react";
 import { Button, Card, CardBody } from "./ui/ui";
 import { ErrorBox } from "./shared";
+import ThemeToggle from "./ThemeToggle";
 import { validateEmail, validatePassword } from "../lib/validate";
 import { cn } from "../lib/utils";
 
@@ -15,6 +16,9 @@ export default function LoginCard({
   icon: Icon, heading, subtitle, placeholder, login, footer,
   idLabel = "Login id (email)", idType = "email", validateId = validateEmail, inputMode,
 }) {
+  const uid = useId();
+  const idErrId = `${uid}-id-err`;
+  const pwErrId = `${uid}-pw-err`;
   const [id, setId] = useState("");
   const [pw, setPw] = useState("");
   const [show, setShow] = useState(false);
@@ -42,54 +46,63 @@ export default function LoginCard({
   };
 
   const field = (bad) =>
-    cn("h-10 w-full rounded-lg border pl-9 text-sm outline-none focus:ring-2",
-      bad ? "border-red-400 focus:border-red-500 focus:ring-red-100" : "border-slate-300 focus:border-teal-500 focus:ring-teal-100");
+    cn("h-11 w-full rounded-lg border bg-white pl-10 text-sm outline-none transition focus:ring-2",
+      bad ? "border-red-500 focus:border-red-500 focus:ring-red-100" : "border-slate-300 hover:border-slate-400 focus:border-teal-500 focus:ring-teal-100");
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-teal-50 via-white to-sky-50 px-4 py-10">
-      <div className="w-full max-w-md space-y-4">
-        <Link to="/" className="flex items-center justify-center gap-2 text-xl font-bold text-teal-700">
-          <Icon /> {heading}
-        </Link>
-        <Card className="shadow-md">
-          <CardBody className="space-y-5 p-7">
-            <div>
-              <h1 className="text-xl font-semibold">Sign in</h1>
-              <p className="text-sm text-slate-500">{subtitle}</p>
+      <main className="fade-up w-full max-w-md space-y-4">
+        <div className="flex items-center justify-between">
+          <Link to="/" className="inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-medium text-slate-600 hover:text-teal-700">
+            <ArrowLeft size={16} aria-hidden="true" /> All portals
+          </Link>
+          <ThemeToggle />
+        </div>
+        <Card className="shadow-lg shadow-sky-900/5">
+          <CardBody className="space-y-6 p-7 sm:p-8">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white"><Icon size={22} aria-hidden="true" /></span>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">{heading}</p>
+                <h1 className="text-xl font-semibold leading-tight">Sign in</h1>
+              </div>
             </div>
+            <p className="-mt-2 text-sm text-slate-600">{subtitle}</p>
             <form onSubmit={submit} noValidate className="space-y-4">
-              <label className="block">
-                <span className="mb-1 block text-xs font-medium text-slate-600">{idLabel}</span>
+              <div>
+                <label htmlFor={`${uid}-id`} className="mb-1.5 block text-sm font-medium text-slate-700">{idLabel}</label>
                 <div className="relative">
-                  <User size={16} className="absolute left-3 top-2.5 text-slate-400" />
-                  <input type={idType} inputMode={inputMode} value={id} autoComplete="username" autoFocus
+                  <User size={16} className="absolute left-3.5 top-3.5 text-slate-500" aria-hidden="true" />
+                  <input id={`${uid}-id`} type={idType} inputMode={inputMode} value={id} autoComplete="username" autoFocus
                     onChange={(e) => { setId(e.target.value); setError(null); }} onBlur={() => setTouched((t) => ({ ...t, id: true }))}
-                    placeholder={placeholder} aria-invalid={!!showIdErr} className={cn(field(showIdErr), "pr-3")} />
+                    placeholder={placeholder} aria-invalid={!!showIdErr} aria-describedby={showIdErr ? idErrId : undefined}
+                    className={cn(field(showIdErr), "pr-3")} />
                 </div>
-                {showIdErr && <span className="mt-1 block text-xs text-red-600">{idErr}</span>}
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-medium text-slate-600">Password</span>
+                {showIdErr && <p id={idErrId} className="mt-1.5 text-sm text-red-700">{idErr}</p>}
+              </div>
+              <div>
+                <label htmlFor={`${uid}-pw`} className="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
                 <div className="relative">
-                  <Lock size={16} className="absolute left-3 top-2.5 text-slate-400" />
-                  <input type={show ? "text" : "password"} value={pw} autoComplete="current-password"
+                  <Lock size={16} className="absolute left-3.5 top-3.5 text-slate-500" aria-hidden="true" />
+                  <input id={`${uid}-pw`} type={show ? "text" : "password"} value={pw} autoComplete="current-password"
                     onChange={(e) => { setPw(e.target.value); setError(null); }} onBlur={() => setTouched((t) => ({ ...t, pw: true }))}
-                    aria-invalid={!!showPwErr} className={cn(field(showPwErr), "pr-10")} />
-                  <button type="button" onClick={() => setShow(!show)} title={show ? "Hide password" : "Show password"}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
-                    {show ? <EyeOff size={16} /> : <Eye size={16} />}
+                    aria-invalid={!!showPwErr} aria-describedby={showPwErr ? pwErrId : undefined}
+                    className={cn(field(showPwErr), "pr-12")} />
+                  <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}
+                    className="absolute right-1 top-1 flex h-9 w-10 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800">
+                    {show ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
                   </button>
                 </div>
-                {showPwErr && <span className="mt-1 block text-xs text-red-600">{pwErr}</span>}
-              </label>
+                {showPwErr && <p id={pwErrId} className="mt-1.5 text-sm text-red-700">{pwErr}</p>}
+              </div>
               <ErrorBox error={error} />
-              <Button size="lg" className="w-full" disabled={busy}>{busy ? "Signing in..." : "Sign in"}</Button>
+              <Button size="lg" className="w-full" loading={busy}>{busy ? "Signing in..." : "Sign in"}</Button>
             </form>
             {footer}
           </CardBody>
         </Card>
-
-      </div>
+        <p className="text-center text-xs text-slate-500">Demo with synthetic data. Logins are listed in CREDENTIALS.md.</p>
+      </main>
     </div>
   );
 }

@@ -73,6 +73,14 @@ export const api = {
   decide: (id, body) => req(`/claims/${id}/decision`, json(body), I),
   settle: (id) => req(`/claims/${id}/settle`, { method: "POST" }, I),
   openInsurerDocument: (cid, did) => openDocument("insurer", `/api/claims/${cid}/documents/${did}/file`),
+  // the same protected file, as an object URL the workspace can show inline (caller revokes it)
+  insurerDocumentBlob: async (cid, did) => {
+    const a = insurerAuth.get();
+    const r = await fetch(`/api/claims/${cid}/documents/${did}/file`, { headers: { Authorization: `Bearer ${a?.token}` } });
+    if (!r.ok) throw new Error("Could not load the document");
+    const b = await r.blob();
+    return { url: URL.createObjectURL(b), type: b.type };
+  },
 
   // ---- hospital portal (hospital token required)
   hospitalLogin: (login_id, password) => req("/hospital/login", json({ login_id, password })),

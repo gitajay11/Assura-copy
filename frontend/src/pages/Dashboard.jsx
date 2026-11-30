@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, Inbox, Search, ShieldAlert, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Download, Hourglass, Inbox, Layers, Search, ShieldAlert, SlidersHorizontal, X, XCircle } from "lucide-react";
 import { api, insurerAuth } from "../lib/api";
 import { cn, kindLabel, label, rupees, timeAgo } from "../lib/utils";
 import { Button, Card } from "../components/ui/ui";
-import { ConfChip, ErrorBox, RecBadge, StateBadge } from "../components/shared";
+import { ConfChip, ErrorBox, RecBadge, StatTile, StateBadge } from "../components/shared";
+
+const TILE_ICONS = { decision: ClipboardCheck, risk: ShieldAlert, hospital: Hourglass, approved: CheckCircle2, rejected: XCircle };
 
 // ---------------------------------------------------------------- filter model
 const HIGH = 0.4;   // same threshold the server uses for the approval confirmation
@@ -153,9 +155,10 @@ export default function Dashboard() {
       <ErrorBox error={error} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        <Tile active={f.status === "all"} onClick={() => set({ status: "all" })} value={all.length} label="All claims" />
+        <StatTile icon={Layers} active={f.status === "all"} onClick={() => set({ status: "all" })} value={all.length} label="All claims" />
         {Object.entries(GROUPS).map(([k, g]) => (
-          <Tile key={k} active={f.status === k} tone={g.tone} value={counts[k]} label={g.label}
+          <StatTile key={k} icon={TILE_ICONS[k]} active={f.status === k} tone={g.tone} value={counts[k]} label={g.label}
+            share={all.length ? counts[k] / all.length : 0} pulse={k === "decision" && counts[k] > 0}
             onClick={() => set({ status: f.status === k ? "all" : k })} />
         ))}
       </div>
@@ -164,21 +167,21 @@ export default function Dashboard() {
         <div className="space-y-3 border-b border-slate-100 p-4">
           <div className="flex flex-wrap gap-3">
             <div className="relative min-w-60 flex-1">
-              <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />
-              <input value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="Search patient, policy number, claim #, hospital, procedure..."
+              <Search size={16} className="absolute left-3 top-2.5 text-slate-500" />
+              <input value={f.q} onChange={(e) => set({ q: e.target.value })} aria-label="Search claims" placeholder="Search patient, policy number, claim #, hospital, procedure..."
                 className="h-9 w-full rounded-lg border border-slate-300 pl-9 pr-8 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100" />
-              {f.q && <button onClick={() => set({ q: "" })} className="absolute right-2 top-2.5 text-slate-400 hover:text-slate-600"><X size={15} /></button>}
+              {f.q && <button onClick={() => set({ q: "" })} className="absolute right-2 top-2.5 text-slate-500 hover:text-slate-600"><X size={15} /></button>}
             </div>
-            <select value={GROUPS[f.status] ? "" : f.status === "all" ? "" : f.status} onChange={(e) => set({ status: e.target.value || "all" })}
+            <select aria-label="Status" value={GROUPS[f.status] ? "" : f.status === "all" ? "" : f.status} onChange={(e) => set({ status: e.target.value || "all" })}
               className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm" title="Exact status">
               <option value="">{GROUPS[f.status] ? GROUPS[f.status].label : "Any status"}</option>
               {STATES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
             </select>
-            <select value={f.rec} onChange={(e) => set({ rec: e.target.value })} className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm" title="What the AI recommends">
+            <select aria-label="AI recommendation" value={f.rec} onChange={(e) => set({ rec: e.target.value })} className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm" title="What the AI recommends">
               <option value="">AI says: any</option>
               {Object.entries(RECS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
-            <select value={f.sort} onChange={(e) => set({ sort: e.target.value })} className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm" title="Sort">
+            <select aria-label="Sort by" value={f.sort} onChange={(e) => set({ sort: e.target.value })} className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm" title="Sort">
               {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
             <Button variant={more ? "default" : "outline"} onClick={() => setMore(!more)}><SlidersHorizontal size={15} /> Filters</Button>
@@ -188,40 +191,40 @@ export default function Dashboard() {
             <div className="grid gap-4 rounded-lg bg-slate-50 p-4 md:grid-cols-3">
               <div className="space-y-2">
                 <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Risk and confidence</div>
-                <select value={f.risk} onChange={(e) => set({ risk: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm">
+                <select aria-label="Risk" value={f.risk} onChange={(e) => set({ risk: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm">
                   <option value="">Any risk</option>
                   {Object.entries(RISKS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
-                <select value={f.conf} onChange={(e) => set({ conf: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm">
+                <select aria-label="Confidence" value={f.conf} onChange={(e) => set({ conf: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm">
                   <option value="">Any confidence</option>
                   <option value="low">Confidence under 80% (needs a careful look)</option>
                 </select>
               </div>
               <div className="space-y-2">
                 <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Claim</div>
-                <select value={f.kind} onChange={(e) => set({ kind: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm">
+                <select aria-label="Claim type" value={f.kind} onChange={(e) => set({ kind: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm">
                   <option value="">Pre-authorizations and discharge claims</option>
                   <option value="preauth">Pre-authorizations only</option>
                   <option value="discharge">Discharge claims only</option>
                 </select>
-                <select value={f.hosp} onChange={(e) => set({ hosp: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm">
+                <select aria-label="Hospital" value={f.hosp} onChange={(e) => set({ hosp: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm">
                   <option value="">All hospitals</option>
                   {hospitals.map((h) => <option key={h} value={h}>{h}</option>)}
                 </select>
                 <div className="flex items-center gap-2">
                   <input type="number" min="0" placeholder="Min Rs" value={f.min} onChange={(e) => set({ min: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm" />
-                  <span className="text-slate-400">to</span>
+                  <span className="text-slate-500">to</span>
                   <input type="number" min="0" placeholder="Max Rs" value={f.max} onChange={(e) => set({ max: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm" />
                 </div>
               </div>
               <div className="space-y-2">
                 <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Date range</div>
-                <select value={f.df} onChange={(e) => set({ df: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm">
+                <select aria-label="Date range" value={f.df} onChange={(e) => set({ df: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm">
                   {Object.entries(DATE_FIELDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
                 <div className="flex items-center gap-2">
                   <input type="date" value={f.from} max={f.to || undefined} onChange={(e) => set({ from: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm" />
-                  <span className="text-slate-400">to</span>
+                  <span className="text-slate-500">to</span>
                   <input type="date" value={f.to} min={f.from || undefined} onChange={(e) => set({ to: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm" />
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -236,7 +239,7 @@ export default function Dashboard() {
 
           {active.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-slate-400">Filters:</span>
+              <span className="text-slate-500">Filters:</span>
               {active.map(([k, l]) => (
                 <span key={k} className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-1 text-teal-800 ring-1 ring-teal-200">
                   {l}<button onClick={() => dropChip(k)} className="hover:text-red-600"><X size={12} /></button>
@@ -265,7 +268,7 @@ export default function Dashboard() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-y border-slate-100 bg-slate-50/60 text-xs uppercase text-slate-400">
+              <thead className="border-y border-slate-100 bg-slate-50/60 text-xs uppercase text-slate-500">
                 <tr>
                   <Th onClick={() => set({ sort: "id_desc" })}>#</Th>
                   <Th onClick={headSort("patient_asc", "patient_desc")} icon={arrow("patient_asc", "patient_desc")}>Patient</Th>
@@ -281,13 +284,13 @@ export default function Dashboard() {
                 {view.map((c) => (
                   <tr key={c.id} onClick={() => nav(`/claims/${c.id}`)} className="cursor-pointer border-b border-slate-100 hover:bg-teal-50/40">
                     <td className="px-4 py-3 font-medium">{c.id}{c.claim_type === "preauth" && <div className="text-[10px] font-semibold uppercase tracking-wide text-sky-700">Pre-auth</div>}</td>
-                    <td className="px-3 py-3"><div className="font-medium">{c.patient || "-"}</div><div className="text-xs text-slate-400">{c.policy_no}</div></td>
+                    <td className="px-3 py-3"><div className="font-medium">{c.patient || "-"}</div><div className="text-xs text-slate-500">{c.policy_no}</div></td>
                     <td className="hidden max-w-48 px-3 py-3 text-slate-600 lg:table-cell"><div className="truncate" title={c.hospital}>{c.hospital}</div></td>
-                    <td className="px-3 py-3"><StateBadge state={c.state} /><div className="mt-1 max-w-56 truncate text-xs text-slate-400" title={c.pending_action}>{c.owner}: {c.pending_action}</div></td>
+                    <td className="px-3 py-3"><StateBadge state={c.state} /><div className="mt-1 max-w-56 truncate text-xs text-slate-500" title={c.pending_action}>{c.owner}: {c.pending_action}</div></td>
                     <td className="px-3 py-3">{c.recommendation && <RecBadge rec={c.recommendation} />}</td>
                     <td className="px-3 py-3">{c.recommendation && <RiskChip value={c.risk_score} />}</td>
                     <td className="hidden px-3 py-3 md:table-cell">{c.recommendation && <ConfChip value={c.confidence} />}</td>
-                    <td className="hidden px-3 py-3 text-xs text-slate-400 sm:table-cell" title={new Date(c.updated_at).toLocaleString()}>{timeAgo(c.updated_at)}</td>
+                    <td className="hidden px-3 py-3 text-xs text-slate-500 sm:table-cell" title={new Date(c.updated_at).toLocaleString()}>{timeAgo(c.updated_at)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -298,7 +301,7 @@ export default function Dashboard() {
         {filtered.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-slate-500">
             <label className="flex items-center gap-2">Rows
-              <select value={pageSize} onChange={(e) => setPageSize(+e.target.value)} className="h-8 rounded-lg border border-slate-300 bg-white px-2">
+              <select aria-label="Rows per page" value={pageSize} onChange={(e) => setPageSize(+e.target.value)} className="h-8 rounded-lg border border-slate-300 bg-white px-2">
                 {[10, 25, 50].map((n) => <option key={n}>{n}</option>)}
               </select>
             </label>
@@ -311,16 +314,6 @@ export default function Dashboard() {
         )}
       </Card>
     </div>
-  );
-}
-
-function Tile({ value, label: l, active, onClick, tone = "slate" }) {
-  const color = { slate: "text-slate-800", orange: "text-orange-600", amber: "text-amber-600", green: "text-emerald-600", red: "text-red-600" }[tone];
-  return (
-    <button onClick={onClick} className={cn("rounded-xl border bg-white p-4 text-left shadow-sm transition hover:shadow-md", active ? "border-teal-500 ring-2 ring-teal-100" : "border-slate-200")}>
-      <div className={cn("text-3xl font-bold", color)}>{value}</div>
-      <div className="text-xs text-slate-500">{l}</div>
-    </button>
   );
 }
 

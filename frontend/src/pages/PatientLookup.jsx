@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ThemeToggle from "../components/ThemeToggle";
 import { Link } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import { api } from "../lib/api";
@@ -29,7 +30,7 @@ export default function PatientLookup() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-teal-50 to-slate-50">
       <div className="mx-auto max-w-xl space-y-4 px-4 py-10">
-        <Link to="/" className="flex items-center gap-2 text-lg font-bold text-teal-700"><ShieldCheck /> Assura · Track my claim</Link>
+        <div className="flex items-center justify-between"><Link to="/" className="flex items-center gap-2 text-lg font-bold text-teal-700"><ShieldCheck /> Assura · Track my claim</Link><ThemeToggle /></div>
         <Card>
           <CardBody>
             <form onSubmit={go} className="space-y-3">
@@ -69,7 +70,7 @@ export default function PatientLookup() {
             )}
           </Card>
         )}
-        <p className="text-center text-xs text-slate-400">Demo tip: try policy ASR-HLT-22-0107 with date of birth 1990-03-08.</p>
+        <p className="text-center text-xs text-slate-500">Demo tip: try policy ASR-HLT-22-0107 with date of birth 1990-03-08.</p>
         <p className="text-center text-sm text-slate-500">Want all your policies and claims in one place? <Link to="/patient" className="font-medium text-teal-700 hover:underline">Sign in to the patient portal</Link></p>
       </div>
     </div>

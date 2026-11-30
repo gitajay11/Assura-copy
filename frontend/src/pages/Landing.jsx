@@ -1,40 +1,84 @@
 import { Link } from "react-router-dom";
-import { Building2, ClipboardCheck, HeartPulse, ShieldCheck } from "lucide-react";
+import { ArrowRight, Building2, ClipboardCheck, FileSearch, HeartPulse, Scale, ShieldCheck, UserCheck } from "lucide-react";
 import { Card, CardBody } from "../components/ui/ui";
+import ThemeToggle from "../components/ThemeToggle";
 
 const PORTALS = [
-  { to: "/hospital", icon: Building2, title: "Hospital portal", text: "Raise a cashless claim, upload missing documents and answer queries.", cta: "Hospital sign-in" },
-  { to: "/patient", icon: HeartPulse, title: "Patient portal", text: "Sign in with your email or mobile number to see your policies and all your claims: active, completed and rejected.", cta: "Patient sign-in" },
-  { to: "/console", icon: ClipboardCheck, title: "Insurer console", text: "Insurance provider sign-in. Review AI recommendations with policy citations, then approve, query or reject.", cta: "Insurer sign-in" },
+  { to: "/hospital", icon: Building2, who: "For hospital billing desks", title: "Hospital portal", text: "Raise a cashless claim, upload missing documents and answer insurer queries.", cta: "Hospital sign-in" },
+  { to: "/patient", icon: HeartPulse, who: "For patients", title: "Patient portal", text: "See your policies and follow every claim, with plain-language reasons if something is not covered.", cta: "Patient sign-in" },
+  { to: "/console", icon: ClipboardCheck, who: "For insurance reviewers", title: "Insurer console", text: "Review AI recommendations with the policy clause quoted, then approve, query or reject.", cta: "Insurer sign-in" },
+];
+
+const PRINCIPLES = [
+  { icon: FileSearch, title: "AI reads and explains", text: "Documents are read and summarised automatically, each field with a confidence score." },
+  { icon: Scale, title: "Rules decide", text: "Coverage is checked by fixed policy rules. Every result quotes the clause it came from." },
+  { icon: UserCheck, title: "A person finalises", text: "A human reviewer approves every claim, and every change is written to an audit log." },
 ];
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-teal-50 to-slate-50">
-      <div className="mx-auto max-w-5xl px-4 py-14">
-        <div className="mb-10 text-center">
-          <div className="mb-3 flex items-center justify-center gap-2 text-3xl font-bold text-teal-700"><ShieldCheck size={34} /> Assura</div>
-          <p className="text-slate-600">AI cashless claims, discharge and claim-status copilot. The AI recommends; a human decides.</p>
-          <p className="mt-1 text-xs text-slate-400">Demo with synthetic data. Demo logins are listed in CREDENTIALS.md.</p>
-        </div>
-        <div className="grid gap-5 md:grid-cols-3">
-          {PORTALS.map(({ to, icon: Icon, title, text, cta }) => (
-            <Link key={to} to={to}>
-              <Card className="h-full transition hover:-translate-y-0.5 hover:shadow-md">
-                <CardBody className="space-y-3">
-                  <Icon className="text-teal-600" size={30} />
-                  <h2 className="text-lg font-semibold">{title}</h2>
-                  <p className="text-sm text-slate-600">{text}</p>
-                  <span className="inline-block text-sm font-medium text-teal-700">{cta} →</span>
+    <div className="min-h-screen bg-gradient-to-b from-teal-50 via-white to-slate-50">
+      <a href="#portals" className="skip-link">Skip to portals</a>
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
+        <span className="flex items-center gap-2 text-xl font-bold text-teal-700"><ShieldCheck size={26} aria-hidden="true" /> Assura</span>
+        <div className="flex items-center gap-1"><Link to="/track" className="rounded-lg px-3 py-2 text-sm font-medium text-teal-700 hover:bg-teal-50">Track a claim</Link><ThemeToggle /></div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 pb-16">
+        <section className="fade-up py-10 text-center sm:py-14">
+          <p className="mx-auto mb-4 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium text-teal-700 ring-1 ring-teal-200">
+            <ShieldCheck size={14} aria-hidden="true" /> Decision support. A human always decides.
+          </p>
+          <h1 className="mx-auto max-w-2xl text-balance text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+            Cashless claims, settled with clarity
+          </h1>
+          <p className="mx-auto mt-4 max-w-xl text-pretty text-base text-slate-600 sm:text-lg">
+            Assura helps hospitals, patients and insurers move a claim from admission to payment, and shows exactly why every decision was made.
+          </p>
+        </section>
+
+        <section id="portals" aria-label="Choose your portal" className="grid gap-5 md:grid-cols-3">
+          {PORTALS.map(({ to, icon: Icon, who, title, text, cta }, i) => (
+            <Link key={to} to={to} className="fade-up group block rounded-xl" style={{ animationDelay: `${i * 60}ms` }}>
+              <Card className="h-full transition duration-200 group-hover:-translate-y-0.5 group-hover:border-teal-300 group-hover:shadow-lg group-hover:shadow-sky-900/5">
+                <CardBody className="flex h-full flex-col gap-3 p-6">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-600 transition group-hover:bg-teal-600 group-hover:text-white">
+                    <Icon size={26} aria-hidden="true" />
+                  </span>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{who}</p>
+                  <h2 className="-mt-2 text-lg font-semibold">{title}</h2>
+                  <p className="flex-1 text-sm text-slate-600">{text}</p>
+                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-teal-700">
+                    {cta} <ArrowRight size={16} className="transition group-hover:translate-x-1" aria-hidden="true" />
+                  </span>
                 </CardBody>
               </Card>
             </Link>
           ))}
-        </div>
-        <p className="mt-8 text-center text-sm text-slate-500">
-          Just want to check a claim without signing in? <Link to="/track" className="font-medium text-teal-700 hover:underline">Track it with your policy number</Link>
+        </section>
+
+        <p className="mt-8 text-center text-sm text-slate-600">
+          Just want to check a claim without signing in?{" "}
+          <Link to="/track" className="font-semibold text-teal-700 underline-offset-2 hover:underline">Track it with your policy number</Link>
         </p>
-      </div>
+
+        <section aria-label="How Assura works" className="mt-14 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+          <h2 className="mb-6 text-center text-sm font-semibold uppercase tracking-wide text-slate-600">How Assura works</h2>
+          <ul className="grid gap-6 sm:grid-cols-3">
+            {PRINCIPLES.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-600"><Icon size={20} aria-hidden="true" /></span>
+                <div>
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-0.5 text-sm text-slate-600">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <p className="mt-8 text-center text-xs text-slate-500">Demo with synthetic data. Demo logins are listed in CREDENTIALS.md.</p>
+      </main>
     </div>
   );
 }

@@ -1,18 +1,130 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, CheckCircle2, Clock, FileSearch, Hospital, ShieldCheck, XCircle } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronRight, Clock, Hospital, ShieldCheck, XCircle } from "lucide-react";
 import { api, patientAuth } from "../../lib/api";
 import { cn, rupees } from "../../lib/utils";
-import { Badge, Button, Card, CardBody, CardHeader } from "../../components/ui/ui";
-import { ErrorBox, Loading, Meter } from "../../components/shared";
-import { headline } from "../PatientView";
+import { Badge, Card, CardBody } from "../../components/ui/ui";
+import { EmptyState, ErrorBox, Loading } from "../../components/shared";
+import { MoneySplit, headline } from "../PatientView";
 
 const BUCKET = {
-  active: { label: "Active", tone: "amber", icon: Clock, color: "text-amber-600" },
-  completed: { label: "Completed", tone: "green", icon: CheckCircle2, color: "text-emerald-600" },
-  rejected: { label: "Rejected", tone: "red", icon: XCircle, color: "text-red-600" },
+  active: { label: "Active", tone: "amber", icon: Clock, edge: "border-l-amber-400" },
+  completed: { label: "Completed", tone: "green", icon: CheckCircle2, edge: "border-l-emerald-500" },
+  rejected: { label: "Rejected", tone: "red", icon: XCircle, edge: "border-l-red-500" },
 };
 const niceDate = (d) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "-");
+const daysLeft = (end) => (end ? Math.ceil((new Date(end + "T00:00:00") - new Date()) / 86400000) : null);
+
+/** Donut showing how much of the cover is still available. */
+function CoverRing({ remaining, total }) {
+  const pct = total > 0 ? Math.max(0, Math.min(1, remaining / total)) : 0;
+  const r = 34, c = 2 * Math.PI * r;
+  const color = pct > 0.5 ? "#0369a1" : pct > 0.25 ? "#d97706" : "#dc2626";
+  return (
+    <div className="relative h-24 w-24 shrink-0" role="img" aria-label={`${Math.round(pct * 100)} percent of your cover is still available`}>
+      <svg viewBox="0 0 80 80" className="h-24 w-24 -rotate-90">
+        <circle cx="40" cy="40" r={r} fill="none" stroke="currentColor" strokeWidth="9" className="text-slate-200" />
+        <circle cx="40" cy="40" r={r} fill="none" stroke={color} strokeWidth="9" strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - pct)} className="transition-[stroke-dashoffset] duration-700" />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="tabular text-lg font-bold leading-none text-slate-900">{Math.round(pct * 100)}%</span>
+        <span className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-600">left</span>
+      </div>
+    </div>
+  );
+}
+
+function PolicyCard({ p }) {
+  const left = daysLeft(p.period_end);
+  return (
+    <Card>
+      <CardBody className="space-y-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 font-semibold"><ShieldCheck size={18} className="shrink-0 text-teal-600" aria-hidden="true" /> <span className="truncate">{p.provider_name}</span></div>
+            <div className="mt-0.5 text-xs text-slate-600">{p.plan} · {p.policy_no}</div>
+          </div>
+          <Badge tone={p.status === "Active" ? "green" : "red"}>{p.status}</Badge>
+        </div>
+        <div className="flex items-center gap-4">
+          <CoverRing remaining={p.remaining} total={p.sum_insured} />
+          <div className="min-w-0 space-y-1">
+            <p className="tabular text-2xl font-bold text-slate-900">{rupees(p.remaining)}</p>
+            <p className="text-sm text-slate-600">cover remaining of {rupees(p.sum_insured)}</p>
+            <p className="text-xs text-slate-600">{rupees(p.approved_so_far)} used · {p.claims} claim{p.claims === 1 ? "" : "s"}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-100 pt-3 text-xs text-slate-600">
+          <span className="inline-flex items-center gap-1"><CalendarDays size={13} aria-hidden="true" /> {niceDate(p.period_start)} to {niceDate(p.period_end)}</span>
+          {left != null && left >= 0 && left <= 90 && <Badge tone="amber">Renews in {left} day{left === 1 ? "" : "s"}</Badge>}
+        </div>
+      </CardBody>
+    </Card>
+  );
+}
+
+/** Where the claim is, as one plain sentence plus a segmented bar. */
+function Progress({ stages }) {
+  const cur = stages.findIndex((s) => s.status === "current" || s.status === "rejected");
+  const idx = cur >= 0 ? cur : stages.length - 1;
+  const rejected = stages.some((s) => s.status === "rejected");
+  return (
+    <div>
+      <div className="flex gap-1" aria-hidden="true">
+        {stages.map((s) => (
+          <span key={s.label} className={cn("h-1.5 flex-1 rounded-full", s.status === "done" ? "bg-emerald-500" : s.status === "current" ? "bg-teal-500" : s.status === "rejected" ? "bg-red-500" : "bg-slate-200")} />
+        ))}
+      </div>
+      <p className="mt-1.5 text-xs text-slate-600">
+        Step {idx + 1} of {stages.length}: <b className="text-slate-800">{rejected ? "Not approved" : stages[idx].label}</b>
+      </p>
+    </div>
+  );
+}
+
+function ClaimCard({ c }) {
+  const b = BUCKET[c.bucket];
+  const pre = c.claim_type === "preauth";
+  return (
+    <article className={cn("group relative rounded-xl border border-l-4 border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,42,67,0.05)] transition duration-150 hover:-translate-y-0.5 hover:shadow-md", b.edge)}>
+      <div className="space-y-4 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">{pre ? "Pre-authorization" : "Claim"} #{c.id}</span>
+              <Badge tone={b.tone}>{b.label}</Badge>
+            </div>
+            <h3 className="text-lg font-semibold leading-snug text-slate-900">
+              <Link to={`/patient/claims/${c.id}`} className="after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:outline-sky-600">
+                {headline(c.state, c.claim_type)}
+              </Link>
+            </h3>
+            <p className="text-sm text-slate-600">{c.pending_action}</p>
+            {c.rejection_headline && <p className="text-sm font-medium text-red-700">Reason: {c.rejection_headline}</p>}
+          </div>
+          <span className="mt-1 hidden shrink-0 items-center gap-0.5 text-sm font-semibold text-teal-700 sm:inline-flex">Track <ChevronRight size={16} className="transition group-hover:translate-x-0.5" aria-hidden="true" /></span>
+        </div>
+
+        <Progress stages={c.tracker.stages} />
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+          <span className="font-medium text-slate-800">{c.procedure || c.diagnosis || "Hospital claim"}</span>
+          <span className="inline-flex items-center gap-1"><Hospital size={12} aria-hidden="true" /> {c.hospital}</span>
+          <span className="inline-flex items-center gap-1"><CalendarDays size={12} aria-hidden="true" /> Admitted {niceDate(c.admission_date)}</span>
+          <span>{c.provider_short}</span>
+        </div>
+
+        {c.payable != null && <MoneySplit pays={c.payable} owes={c.patient_owes} compact />}
+        {c.payable == null && c.estimate && (
+          <p className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">
+            Estimate: the insurer may {pre ? "authorise" : "pay"} <b>{rupees(c.estimate.payable)}</b> · you may pay <b>{rupees(c.estimate.patient_owes)}</b>
+          </p>
+        )}
+      </div>
+    </article>
+  );
+}
 
 export default function PatientDashboard() {
   const [me, setMe] = useState(null);
@@ -30,126 +142,58 @@ export default function PatientDashboard() {
   const paid = claims.filter((c) => c.claim_type !== "preauth").reduce((s, c) => s + (c.payable || 0), 0);   // a pre-auth limit is not money paid
   const shown = tab === "all" ? claims : claims.filter((c) => c.bucket === tab);
   const first = (patientAuth.get()?.name || me.name).split(" ")[0];
+  const active = count("active");
+  const summary = active > 0
+    ? `You have ${active} active claim${active === 1 ? "" : "s"}. This page updates by itself, so you don't need to chase anyone.`
+    : claims.length ? "None of your claims need anything from you right now." : "No claims have been raised on your policies yet.";
 
   return (
-    <div className="space-y-7">
-      <div>
-        <h1 className="text-2xl font-bold">Hello, {first}</h1>
-        <p className="text-sm text-slate-500">Your policies and claims in one place · signed in as {me.email} · mobile {me.mobile}</p>
-      </div>
-      <ErrorBox error={error} />
-
-      {/* summary tiles double as filters for the claims list below */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {Object.entries(BUCKET).map(([k, b]) => (
-          <button key={k} onClick={() => setTab(tab === k ? "all" : k)}
-            className={cn("rounded-xl border bg-white p-4 text-left shadow-sm transition hover:shadow-md", tab === k ? "border-teal-500 ring-2 ring-teal-100" : "border-slate-200")}>
-            <div className={cn("flex items-center gap-2 text-3xl font-bold", b.color)}>{count(k)}</div>
-            <div className="text-xs text-slate-500">{b.label} claims</div>
-          </button>
-        ))}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="text-2xl font-bold text-slate-800">{rupees(paid)}</div>
-          <div className="text-xs text-slate-500">Approved for payment by insurers</div>
-        </div>
-      </div>
-
-      {/* policies */}
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">My policies</h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          {me.policies.map((p) => (
-            <Card key={p.policy_no}>
-              <CardBody className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2 font-semibold"><ShieldCheck size={18} className="text-teal-600" /> {p.provider_name}</div>
-                    <div className="mt-0.5 text-xs text-slate-500">{p.plan} · {p.policy_no}</div>
-                  </div>
-                  <Badge tone={p.status === "Active" ? "green" : "red"}>{p.status}</Badge>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-slate-600"><CalendarDays size={14} /> {niceDate(p.period_start)} to {niceDate(p.period_end)}</div>
-                <div>
-                  <div className="mb-1 flex justify-between text-xs text-slate-500"><span>Cover used (approved claims)</span><b>{rupees(p.approved_so_far)} of {rupees(p.sum_insured)}</b></div>
-                  <Meter value={Math.min(1, p.approved_so_far / p.sum_insured)} invert />
-                  <div className="mt-1 text-xs text-slate-400">Remaining cover {rupees(p.remaining)} · {p.claims} claim{p.claims === 1 ? "" : "s"}</div>
-                </div>
-              </CardBody>
-            </Card>
-          ))}
+    <div className="space-y-8">
+      <section className="fade-up relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0c4a6e] via-[#075985] to-[#0369a1] p-6 text-white shadow-lg shadow-sky-900/10 sm:p-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-white/10" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-24 h-40 w-40 rounded-full bg-white/5" />
+        <div className="relative">
+          <p className="text-sm font-medium text-[#e0f2fe]">Welcome back</p>
+          <h1 className="mt-0.5 text-3xl font-bold sm:text-4xl">Hello, {first}</h1>
+          <p className="mt-2 max-w-xl text-[#f0f9ff]">{summary}</p>
+          <dl className="mt-6 grid grid-cols-3 gap-2 sm:max-w-xl sm:gap-3">
+            {[[active, "Active claims"], [count("completed"), "Completed"], [rupees(paid), "Approved for payment"]].map(([v, l]) => (
+              <div key={l} className="rounded-xl bg-white/10 p-3 ring-1 ring-inset ring-white/15 backdrop-blur-sm">
+                <dd className="tabular text-xl font-bold leading-tight sm:text-2xl">{v}</dd>
+                <dt className="mt-0.5 text-xs text-[#e0f2fe]">{l}</dt>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-5 text-xs text-[#e0f2fe]">Signed in as {me.email} · mobile {me.mobile}</p>
         </div>
       </section>
+      <ErrorBox error={error} />
 
-      {/* claims */}
-      <section className="space-y-3">
+      <section className="space-y-3" aria-labelledby="policies-h">
+        <h2 id="policies-h" className="text-sm font-semibold uppercase tracking-wide text-slate-600">My policies</h2>
+        <div className="grid gap-4 md:grid-cols-2">{me.policies.map((p) => <PolicyCard key={p.policy_no} p={p} />)}</div>
+      </section>
+
+      <section className="space-y-3" aria-labelledby="claims-h">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">My claims</h2>
-          <div className="flex flex-wrap gap-2">
+          <h2 id="claims-h" className="text-sm font-semibold uppercase tracking-wide text-slate-600">My claims</h2>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter claims">
             {[["all", "All", claims.length], ...Object.entries(BUCKET).map(([k, b]) => [k, b.label, count(k)])].map(([k, l, n]) => (
-              <button key={k} onClick={() => setTab(k)}
-                className={cn("rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset", tab === k ? "bg-teal-600 text-white ring-teal-600" : "bg-white text-slate-600 ring-slate-300 hover:bg-slate-50")}>
-                {l} <span className="ml-1 opacity-70">{n}</span>
+              <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k}
+                className={cn("min-h-10 rounded-full px-4 text-sm font-medium ring-1 ring-inset transition", tab === k ? "bg-teal-600 text-white ring-teal-600" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50")}>
+                {l} <span className="ml-1 opacity-75">{n}</span>
               </button>
             ))}
           </div>
         </div>
 
         {shown.length === 0 ? (
-          <Card><CardBody className="py-10 text-center text-sm text-slate-500">
-            {claims.length === 0 ? "No claims have been raised on your policies yet. When a hospital raises one, it appears here." : `No ${tab} claims.`}
-          </CardBody></Card>
+          <Card>
+            <EmptyState title={claims.length === 0 ? "No claims yet" : `No ${tab} claims`}
+              text={claims.length === 0 ? "When a hospital raises a claim on your policy, it will appear here with live status." : "Try another filter to see your other claims."} />
+          </Card>
         ) : (
-          <div className="space-y-3">
-            {shown.map((c) => {
-              const b = BUCKET[c.bucket];
-              return (
-                <Card key={c.id}>
-                  <CardBody className="space-y-3">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold">{c.claim_type === "preauth" ? "Pre-authorization" : "Claim"} #{c.id}</span>
-                          <Badge tone={b.tone}>{b.label}</Badge>
-                          <span className="text-xs text-slate-400">{c.provider_short}</span>
-                        </div>
-                        <div className="mt-1 text-sm text-slate-700">{c.procedure || c.diagnosis || "Hospital claim"}</div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                          <span className="inline-flex items-center gap-1"><Hospital size={12} /> {c.hospital}</span>
-                          <span className="inline-flex items-center gap-1"><CalendarDays size={12} /> Admitted {niceDate(c.admission_date)}</span>
-                          {c.billed != null && <span>Billed {rupees(c.billed)}</span>}
-                        </div>
-                      </div>
-                      <Link to={`/patient/claims/${c.id}`}><Button variant="outline" size="sm"><FileSearch size={14} /> Track claim</Button></Link>
-                    </div>
-
-                    <div className="flex gap-1">
-                      {c.tracker.stages.map((s) => (
-                        <span key={s.label} title={s.label} className={cn("h-1.5 flex-1 rounded-full",
-                          s.status === "done" ? "bg-emerald-500" : s.status === "current" ? "bg-teal-500" : s.status === "rejected" ? "bg-red-500" : "bg-slate-200")} />
-                      ))}
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                      <div>
-                        <div className="font-medium text-slate-800">{headline(c.state, c.claim_type)}</div>
-                        <div className="text-xs text-slate-500">{c.pending_action}</div>
-                        {c.rejection_headline && <div className="mt-1 text-xs font-medium text-red-700">Reason: {c.rejection_headline}</div>}
-                      </div>
-                      {c.payable == null && c.estimate && (
-                        <div className="text-right text-xs text-sky-800">
-                          Estimate: insurer may {c.claim_type === "preauth" ? "authorise" : "pay"} <b>{rupees(c.estimate.payable)}</b> · you may pay <b>{rupees(c.estimate.patient_owes)}</b>
-                        </div>
-                      )}
-                      {c.payable != null && (
-                        <div className="text-right text-xs text-slate-500">
-                          Insurer pays <b className="text-emerald-700">{rupees(c.payable)}</b> · you pay <b className="text-slate-700">{rupees(c.patient_owes)}</b>
-                        </div>
-                      )}
-                    </div>
-                  </CardBody>
-                </Card>
-              );
-            })}
-          </div>
+          <div className="space-y-3">{shown.map((c) => <ClaimCard key={c.id} c={c} />)}</div>
         )}
       </section>
     </div>
