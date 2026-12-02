@@ -1,0 +1,24 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "primed_from": "scripts/generate_sakthi_sets.py: ground truth of the generated document, not a model call",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Sakthi Barathan",
+    "confidence": 0.99,
+    "snippet": "Name Sakthi Barathan ID No SYN-2500-2390"
+   },
+   "patient_dob": {
+    "value": "1994-01-15",
+    "confidence": 0.99,
+    "snippet": "Date of birth 1994-01-15 Sex M"
+   },
+   "id_number": {
+    "value": "SYN-2500-2390",
+    "confidence": 0.99,
+    "snippet": "Name Sakthi Barathan ID No SYN-2500-2390"
+   }
+  }
+ }
+}

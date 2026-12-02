@@ -39,6 +39,8 @@ PATIENT_ACCOUNTS = [   # email, mobile, password, name, policy, what the seeded 
      "1 active claim: approved, settlement being prepared"),
     ("nila@example.com", "9000000130", "Nila#2026", "Nila", ["ASR-HLT-26-0130", "ASR-HLT-26-0131", "ASR-HLT-26-0132"],
      "three new policies, one per plan (Gold, Silver, Platinum) and no claims yet: raise one from the hospital portal"),
+    ("sakthi.barathan@example.com", "8825866402", "0987654321", "Sakthi Barathan", ["ASR-HLT-26-0140", "ASR-HLT-26-0141"],
+     "a Platinum and a Silver policy, no claims yet: upload sample_uploads/sakthi_platinum_clean (settles cleanly) and sakthi_silver_flawed (raises errors)"),
 ]
 PATIENTS = [    # tracking without signing in: policy number + date of birth
     ("ASR-HLT-22-0107", "1990-03-08", "Rohan Mehta", "Arogya Shield"),
@@ -47,6 +49,8 @@ PATIENTS = [    # tracking without signing in: policy number + date of birth
     ("ASR-HLT-26-0130", "1993-09-17", "Nila", "Arogya Shield"),
     ("ASR-HLT-26-0131", "1993-09-17", "Nila", "Jeevan Care"),
     ("ASR-HLT-26-0132", "1993-09-17", "Nila", "Arogya Shield"),
+    ("ASR-HLT-26-0140", "1994-01-15", "Sakthi Barathan", "Arogya Shield"),
+    ("ASR-HLT-26-0141", "1994-01-15", "Sakthi Barathan", "Jeevan Care"),
 ]
 
 hospitals = {h["name"] for h in json.loads((ROOT / "backend/app/data/hospitals.json").read_text("utf-8"))["hospitals"]}

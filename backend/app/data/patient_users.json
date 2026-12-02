@@ -9,7 +9,7 @@
         "ASR-HLT-24-0101",
         "ASR-HLT-24-0126"
       ],
-      "password_hash": "pbkdf2$120000$a2df87c31dcc471c1d2debf42aae971d$2036530f08bbbce2dea257945f9c79ec353a569e10da261cdb16e9f37f03e974"
+      "password_hash": "pbkdf2$120000$7137205a1217f3f38973f9b9f04764af$61ff491006b828da5a44a2b2985913e23ae9d827ddc949062a342f853dcabb6b"
     },
     {
       "login_id": "suresh.iyer@example.com",
@@ -19,7 +19,7 @@
       "policies": [
         "ASR-HLT-21-0102"
       ],
-      "password_hash": "pbkdf2$120000$d0dd5dab87882f4acf71307d6faa43fb$3f6bc7e3283e26b539302230cd4724d7bcaf34c5212d9f0fa15517cb6d818b30"
+      "password_hash": "pbkdf2$120000$ec58d413e7b2169ced31b8b2e8ef3e6c$3b5768b407605a8caadd02a2a8a37442c6a4cd15ec9dfd88c4475fc1862cac32"
     },
     {
       "login_id": "kavita.joshi@example.com",
@@ -29,7 +29,7 @@
       "policies": [
         "ASR-HLT-25-0105"
       ],
-      "password_hash": "pbkdf2$120000$afab3037edd2a5031fdad9234751c603$b1de20b56ffe9e22af6847ac405fed4ac67d28921d95b35a69a6be37931c92f7"
+      "password_hash": "pbkdf2$120000$18a4cf8780cdc162fabeda1fb79987b7$4d19448a368a3ba887a5f36deb50b8085c397c1e967b86ba48a5bac1ab8a7dc7"
     },
     {
       "login_id": "vikram.rao@example.com",
@@ -39,7 +39,7 @@
       "policies": [
         "ASR-HLT-23-0104"
       ],
-      "password_hash": "pbkdf2$120000$afbbdbe3cebf1e293cc4748693cbbd54$1c115c2d84f74ee270efced27337af33909d48d44d2d99896b10bbcf2eea81ef"
+      "password_hash": "pbkdf2$120000$8d0773b751f7ee9cb4f06eee95282530$d8ed5002b85841cf1da6d049761fbe1145830a64e42af9fa409ce28b0d75e344"
     },
     {
       "login_id": "manoj.gupta@example.com",
@@ -49,7 +49,7 @@
       "policies": [
         "ASR-HLT-23-0111"
       ],
-      "password_hash": "pbkdf2$120000$157382aa4a29c4fcd84d84f685108d63$9cf9acecdbf71f4e19313fdffd58699c0cae1c0b3b8005eac530298ecd179237"
+      "password_hash": "pbkdf2$120000$973f58a95dbf9d4ff4687d5b175230c8$ec972ff2d63dd66ad11524393db869fbbe4649878237880bc66f5073cb9413fb"
     },
     {
       "login_id": "nila@example.com",
@@ -61,7 +61,18 @@
         "ASR-HLT-26-0131",
         "ASR-HLT-26-0132"
       ],
-      "password_hash": "pbkdf2$120000$f161c3ca074b1c0000902676b504c3b8$803824e540a8e378aecb1f75f3117f170a452f5be542bd0f7565f2ef6cad51fd"
+      "password_hash": "pbkdf2$120000$8c997abbca8fd1ec3ef67debef8e6acf$3f702599996e043fdbb0097b06c6919df8888664aeda2f199389d5d7212096f8"
+    },
+    {
+      "login_id": "sakthi.barathan@example.com",
+      "mobile": "8825866402",
+      "patient_id": "sakthi-barathan",
+      "name": "Sakthi Barathan",
+      "policies": [
+        "ASR-HLT-26-0140",
+        "ASR-HLT-26-0141"
+      ],
+      "password_hash": "pbkdf2$120000$b12364edbe8fdff5fb9f562f11e4dcfc$298d14335177877617bbaabc491f66ad7d9cbfd7c3f8d5bc8f0a6368a982b7f4"
     }
   ]
 }

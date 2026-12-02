@@ -3,22 +3,22 @@
     {
       "login_id": "assura@sunrise.com",
       "hospital": "Sunrise Multispeciality Hospital, Pune",
-      "password_hash": "pbkdf2$120000$af18a136e6abbee856a1137b722717e1$914b51dd4d79a172bf6f0d5da782ea961eb1d59bf4aa7f74bfcddee1049eeb3c"
+      "password_hash": "pbkdf2$120000$72c2f7d74053072f2eabe275b249d224$84eeb57d67664e13844b058c5d4121cbe1093028b7605c7f191b2b683ef8e55b"
     },
     {
       "login_id": "assura@lotuscare.com",
       "hospital": "Lotus Care Hospital, Bengaluru",
-      "password_hash": "pbkdf2$120000$d71c8957dc61d076de96593e3c6f55d2$8597de3e2aa3d9659c7040b04ead28c25cf0e3948a8b49f957550df50e43ca46"
+      "password_hash": "pbkdf2$120000$8491c9af6cbcceeac4dbcfea7fa54b21$3fe30a0c825eafb91285f96cad05dda49a4c00a996244b0479290785af63df10"
     },
     {
       "login_id": "assura@medplus.com",
       "hospital": "MedPlus City Hospital, Hyderabad",
-      "password_hash": "pbkdf2$120000$f004cce417574531a58f511ae1b9e7d6$38980a65f558998cb47e699d16e55ac34d8e279a9e4edab13d096f367bf4c67a"
+      "password_hash": "pbkdf2$120000$b58f2c2ece050d709e4058181189eefe$350c220b4d38fa081974c69cb1fffd7fb2e0b0b8ef91f2c3b8535b2a4a99aa89"
     },
     {
       "login_id": "assura@greenvalley.com",
       "hospital": "Green Valley Nursing Home, Nashik",
-      "password_hash": "pbkdf2$120000$c7379848a8bef4afceab35089a7b9687$9df8a1c96baa1c1672b3dd000ee49424a5a114751f8400ea4a2a2b7e0a614a7c"
+      "password_hash": "pbkdf2$120000$fbc0e889f6f54179d72d1b2d8213fa60$341f57a11298310f6d86d234bf578ab468665b3ba1dbc53595c2468d757390c0"
     }
   ]
 }
