@@ -10,9 +10,10 @@ from .util import claim_age, clinical_text, field_conf, months_between, to_date
 P, F, R = RuleStatus.PASS, RuleStatus.FAIL, RuleStatus.REVIEW
 
 
-def _res(ref: RefData, rid: str, status: RuleStatus, evidence: str, conf: float, impact: float = 0.0) -> RuleResult:
+def _res(ref: RefData, rid: str, status: RuleStatus, evidence: str, conf: float, impact: float = 0.0,
+         policy: Optional[dict] = None) -> RuleResult:
     cid = ref.rule_by_id[rid]["clause_id"]
-    return RuleResult(rule_id=rid, status=status, clause_id=cid, clause_text=ref.clause_text(cid),
+    return RuleResult(rule_id=rid, status=status, clause_id=cid, clause_text=ref.clause_text(cid, policy),
                       evidence=evidence, amount_impact=impact, confidence=conf)
 
 
@@ -22,7 +23,7 @@ def _hit(text: str, kws: list[str]) -> Optional[str]:
 
 def run_rules(c: Claim, ref: RefData, policy: Optional[dict], st: Steps) -> list[RuleResult]:
     out: list[RuleResult] = []
-    add = lambda *a, **k: out.append(_res(ref, *a, **k))
+    add = lambda *a, **k: out.append(_res(ref, *a, policy=policy, **k))
     adm = to_date(c.admission_date)
     text = clinical_text(c)
     c_adm = field_conf(c, "admission_date", "policy_no")
@@ -41,7 +42,7 @@ def run_rules(c: Claim, ref: RefData, policy: Optional[dict], st: Steps) -> list
         add("R01_POLICY_ACTIVE", P if ok else F,
             f"Admission {adm} is {'within' if ok else 'outside'} the policy period {start} to {end}.", c_adm)
 
-        cfg = ref.rule_by_id["R02_INITIAL_WAIT"]
+        cfg = ref.rule("R02_INITIAL_WAIT", policy)
         days = (adm - inception).days
         exempt = _hit(text, cfg["exempt_keywords"])
         if days >= cfg["days"] or exempt:
@@ -50,7 +51,7 @@ def run_rules(c: Claim, ref: RefData, policy: Optional[dict], st: Steps) -> list
         else:
             add("R02_INITIAL_WAIT", F, f"Only {days} days since inception {inception}; {cfg['days']}-day initial wait applies.", c_adm)
 
-        cfg = ref.rule_by_id["R03_PED_WAIT"]
+        cfg = ref.rule("R03_PED_WAIT", policy)
         ped_hit = None
         for declared in policy.get("declared_ped", []):
             for group, kws in cfg["ped_keywords"].items():
@@ -66,7 +67,7 @@ def run_rules(c: Claim, ref: RefData, policy: Optional[dict], st: Steps) -> list
         else:
             add("R03_PED_WAIT", P, "No declared pre-existing condition matches the diagnosis.", c_dx)
 
-        cfg = ref.rule_by_id["R04_SPECIFIC_WAIT"]
+        cfg = ref.rule("R04_SPECIFIC_WAIT", policy)
         name = next((n for n, kws in cfg["procedures"].items() if _hit(text, kws)), None)
         if name and months < cfg["months"]:
             add("R04_SPECIFIC_WAIT", F,
@@ -115,10 +116,12 @@ def run_rules(c: Claim, ref: RefData, policy: Optional[dict], st: Steps) -> list
     else:
         add("R09_NETWORK", F, f"{h['name']} is not a network hospital; cashless is not available. Route to reimbursement.", c_h)
 
-    cfg = ref.rule_by_id["R10_COPAY"]
+    cfg = ref.rule("R10_COPAY", policy)
     age = claim_age(c)
     c_age = field_conf(c, "patient_dob", "patient_age")
-    if age is not None and age >= cfg["age_at_least"]:
+    if not cfg["percent"]:
+        add("R10_COPAY", P, "This plan has no co-payment.", c_age)
+    elif age is not None and age >= cfg["age_at_least"]:
         add("R10_COPAY", P, f"Patient is {age}; {cfg['percent']}% co-payment of Rs.{st.copay:,.0f} applies.", c_age, st.copay)
     else:
         add("R10_COPAY", P, f"Patient age {age}; no co-payment (applies from {cfg['age_at_least']}).", c_age)

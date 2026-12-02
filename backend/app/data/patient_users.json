@@ -9,7 +9,7 @@
         "ASR-HLT-24-0101",
         "ASR-HLT-24-0126"
       ],
-      "password_hash": "pbkdf2$120000$bf8aee1f5961ac906ea65abbc53a322e$228f7bef2f03ba30bf094009add5ba20aa7e64a3e9323641d329b6a56aa9b4c8"
+      "password_hash": "pbkdf2$120000$a2df87c31dcc471c1d2debf42aae971d$2036530f08bbbce2dea257945f9c79ec353a569e10da261cdb16e9f37f03e974"
     },
     {
       "login_id": "suresh.iyer@example.com",
@@ -19,7 +19,7 @@
       "policies": [
         "ASR-HLT-21-0102"
       ],
-      "password_hash": "pbkdf2$120000$fe7481c6c9966f901cd4e9c94e7aa996$813f83bbcce25c6987fe74ebe64b3f21c2e14318feffcb533429ebc4fd0d4465"
+      "password_hash": "pbkdf2$120000$d0dd5dab87882f4acf71307d6faa43fb$3f6bc7e3283e26b539302230cd4724d7bcaf34c5212d9f0fa15517cb6d818b30"
     },
     {
       "login_id": "kavita.joshi@example.com",
@@ -29,7 +29,7 @@
       "policies": [
         "ASR-HLT-25-0105"
       ],
-      "password_hash": "pbkdf2$120000$cf9ad0bd1c42ce6e6b432dcf78bc44ba$822e9f6d4d29d2a0f565a70e961968772f2cfc123eaa57f5de778b69a32005da"
+      "password_hash": "pbkdf2$120000$afab3037edd2a5031fdad9234751c603$b1de20b56ffe9e22af6847ac405fed4ac67d28921d95b35a69a6be37931c92f7"
     },
     {
       "login_id": "vikram.rao@example.com",
@@ -39,7 +39,7 @@
       "policies": [
         "ASR-HLT-23-0104"
       ],
-      "password_hash": "pbkdf2$120000$b3cf2878940c9bcd7a2b12b3dd3eac92$fed59cc1995ae5a64337de8ecd307ee85b0c2a3db38c5ef25b58702434d9c8d1"
+      "password_hash": "pbkdf2$120000$afbbdbe3cebf1e293cc4748693cbbd54$1c115c2d84f74ee270efced27337af33909d48d44d2d99896b10bbcf2eea81ef"
     },
     {
       "login_id": "manoj.gupta@example.com",
@@ -49,7 +49,19 @@
       "policies": [
         "ASR-HLT-23-0111"
       ],
-      "password_hash": "pbkdf2$120000$442398cfdb1ad0e2f90e2fdc84e295c7$56f9b8eba480d8deb270e137c00aa58c938601cc941b8b42e31d614f7c5d0979"
+      "password_hash": "pbkdf2$120000$157382aa4a29c4fcd84d84f685108d63$9cf9acecdbf71f4e19313fdffd58699c0cae1c0b3b8005eac530298ecd179237"
+    },
+    {
+      "login_id": "nila@example.com",
+      "mobile": "9000000130",
+      "patient_id": "nila",
+      "name": "Nila",
+      "policies": [
+        "ASR-HLT-26-0130",
+        "ASR-HLT-26-0131",
+        "ASR-HLT-26-0132"
+      ],
+      "password_hash": "pbkdf2$120000$f161c3ca074b1c0000902676b504c3b8$803824e540a8e378aecb1f75f3117f170a452f5be542bd0f7565f2ef6cad51fd"
     }
   ]
 }

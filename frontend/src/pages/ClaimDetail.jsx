@@ -211,6 +211,8 @@ export function Rules({ rules, onShow, activeId, canShow }) {
   );
 }
 
+const MONEY_FIELDS = new Set(["room_rent_per_day", "bill_total", "estimated_cost"]);
+
 export function Extracted({ d }) {
   const fields = (d.claim.fields || []).filter((f) => f.value !== null && f.value !== undefined);
   const bill = d.documents.find((x) => x.type === "bill")?.extracted;
@@ -218,39 +220,45 @@ export function Extracted({ d }) {
   (d.evaluation?.decision?.breakdown?.disallowed || []).forEach((x) => (hit[x.item] = x));
   return (
     <Card>
-      <CardHeader title="Extracted data" right={
-        <div className="flex flex-wrap gap-2">
-          {d.documents.map((x) => (
-            <button key={x.id} onClick={() => api.openInsurerDocument(d.id, x.id).catch((e) => alert(e.message))} className="inline-flex items-center gap-1 text-xs text-teal-700 hover:underline">
-              <FileText size={12} /> {label(x.type)}
-            </button>
-          ))}
-        </div>} />
+      <CardHeader title="Extracted data" />
       <CardBody className="space-y-5">
-        <div className="grid gap-x-8 gap-y-1 sm:grid-cols-2">
+        {d.documents.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {d.documents.map((x) => (
+              <button key={x.id} onClick={() => api.openInsurerDocument(d.id, x.id).catch((e) => alert(e.message))} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-teal-700 hover:border-teal-300 hover:bg-teal-50">
+                <FileText size={12} aria-hidden="true" /> {label(x.type)}
+              </button>
+            ))}
+          </div>
+        )}
+        <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200">
           {fields.map((f) => (
-            <div key={f.name} className="flex items-center justify-between gap-2 border-b border-slate-50 py-1.5 text-sm">
-              <span className="text-slate-500">{label(f.name)}</span>
-              <span className="flex items-center gap-2"><span className="text-right font-medium">{String(f.value)}</span><ConfChip value={f.confidence} /></span>
+            <div key={f.name} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-x-3 px-3 py-2 text-sm">
+              <dt className="pt-0.5 text-xs text-slate-600">{label(f.name)}</dt>
+              <dd className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="min-w-0 break-words font-medium text-slate-900">{MONEY_FIELDS.has(f.name) && !isNaN(Number(f.value)) ? rupees(Number(f.value)) : String(f.value)}</span>
+                <ConfChip value={f.confidence} />
+              </dd>
             </div>
           ))}
-        </div>
+        </dl>
         {bill?.bill_lines?.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="text-slate-500"><tr><th className="py-1">Bill line</th><th>Category</th><th className="text-right">Qty</th><th className="text-right">Amount</th><th></th></tr></thead>
-              <tbody>
-                {bill.bill_lines.map((l, i) => (
-                  <tr key={i} className={cn("border-t border-slate-100", hit[l.description] && "bg-red-50/60")}>
-                    <td className="py-1.5 pr-2">{l.description}</td>
-                    <td className="text-slate-500">{l.category}</td>
-                    <td className="text-right">{l.qty}</td>
-                    <td className="text-right">{rupees(l.amount)}</td>
-                    <td className="pl-2">{hit[l.description] && <Badge tone="red">cl. {hit[l.description].clause_id}</Badge>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div>
+            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600">Bill lines</h3>
+            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 text-sm">
+              {bill.bill_lines.map((l, i) => (
+                <li key={i} className={cn("flex items-start justify-between gap-3 px-3 py-2", hit[l.description] && "bg-red-50/60")}>
+                  <span className="min-w-0">
+                    <span className="block break-words text-slate-900">{l.description}</span>
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+                      {label(l.category)} · qty {l.qty}
+                      {hit[l.description] && <Badge tone="red">cl. {hit[l.description].clause_id}</Badge>}
+                    </span>
+                  </span>
+                  <span className="tabular shrink-0 font-medium text-slate-900">{rupees(l.amount)}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </CardBody>

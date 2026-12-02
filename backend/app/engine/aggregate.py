@@ -167,4 +167,5 @@ def evaluate(pe: PacketExtraction, claim_type: ClaimType = ClaimType.DISCHARGE,
     return Evaluation(
         next_state=ClaimState.REVIEWER_QUEUE, owner=Owner.REVIEWER, rule_results=rules, flags=flags,
         decision=Decision(recommendation=rec, confidence=conf, risk_score=risk, needs_reviewer=needs,
-                          explanation=_explain(rec, rules, flags, out_bd, claim_type), breakdown=out_bd))
+                          explanation=_explain(rec, rules, flags, out_bd, claim_type), breakdown=out_bd,
+                          if_approved=None if out_bd else breakdown))

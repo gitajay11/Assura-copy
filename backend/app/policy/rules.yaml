@@ -20,6 +20,38 @@ amount_order:
   - copay               # clause 7.1
   - si_balance          # clause 7.2
 
+# Plan tiers. A policy record's `plan` picks the overrides below; Gold is the base pack above, so it needs no entry.
+# `rules` replaces the named parameters of a rule for that plan only. `clause_text` replaces the wording quoted to
+# reviewers, hospitals and patients wherever the plan's numbers differ from the base text (so a quote is never wrong).
+# The sum insured is part of each policy record (Silver 3,00,000 / Gold 5,00,000 / Platinum 10,00,000).
+plans:
+  Assura Shield Silver:
+    rules:
+      R03_PED_WAIT: {months: 48}
+      R04_SPECIFIC_WAIT: {months: 36}
+      R08_SUBLIMIT: {limits: {cataract: 25000}}
+      R10_COPAY: {age_at_least: 55, percent: 20}
+    clause_text:
+      "3.2": "Pre-existing diseases, whether declared or not, and their direct complications are not covered until 48 months of continuous coverage have been completed from the Policy Inception Date."
+      "3.3": "The following are not covered until 36 months of continuous coverage have been completed from the Policy Inception Date: cataract, hernia, hysterectomy and joint replacement (other than due to accident)."
+      "5.3": "Cataract surgery is covered up to Rs. 25,000 per eye per hospitalisation, inclusive of the intraocular lens."
+      "7.1": "Insured persons aged 55 years or above on the date of admission shall bear 20% of every admissible claim."
+  Assura Shield Platinum:
+    rules:
+      R02_INITIAL_WAIT: {days: 15}
+      R03_PED_WAIT: {months: 24}
+      R04_SPECIFIC_WAIT: {months: 12}
+      R06_ROOM_RENT: {room_pct_of_si: 1.5, icu_pct_of_si: 3.0}
+      R08_SUBLIMIT: {limits: {cataract: 60000}}
+      R10_COPAY: {age_at_least: 60, percent: 0}
+    clause_text:
+      "3.1": "Any illness, other than an injury caused by an accident, that arises within 15 days of the Policy Inception Date is not covered."
+      "3.2": "Pre-existing diseases, whether declared or not, and their direct complications are not covered until 24 months of continuous coverage have been completed from the Policy Inception Date."
+      "3.3": "The following are not covered until 12 months of continuous coverage have been completed from the Policy Inception Date: cataract, hernia, hysterectomy and joint replacement (other than due to accident)."
+      "5.1": "Room rent, including boarding and nursing, is covered up to 1.5% of the Sum Insured per day. Intensive Care Unit charges are covered up to 3% of the Sum Insured per day."
+      "5.3": "Cataract surgery is covered up to Rs. 60,000 per eye per hospitalisation, inclusive of the intraocular lens."
+      "7.1": "This plan has no co-payment: the insurer pays the full admissible amount, whatever the age of the insured person."
+
 # Status semantics: FAIL / REVIEW route to the reviewer; PASS with amount_impact is informational.
 rules:
   - id: R01_POLICY_ACTIVE

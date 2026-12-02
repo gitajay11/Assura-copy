@@ -4,6 +4,7 @@ import json
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from typing import Optional
 
 import yaml
 
@@ -21,7 +22,21 @@ class RefData:
     los: list              # los_guidelines rows (keywords split into a list, ints parsed)
     benchmarks: list       # benchmark rows (keywords split, prices parsed)
 
-    def clause_text(self, clause_id: str) -> str:
+    def _plan(self, policy: Optional[dict]) -> dict:
+        """The override block of the policy's plan (empty for Gold, which is the base pack)."""
+        return (self.rules.get("plans") or {}).get((policy or {}).get("plan"), {})
+
+    def rule(self, rule_id: str, policy: Optional[dict] = None) -> dict:
+        """A rule's parameters as they apply to this policy's plan."""
+        base = self.rule_by_id[rule_id]
+        extra = self._plan(policy).get("rules", {}).get(rule_id)
+        return {**base, **extra} if extra else base
+
+    def clause_text(self, clause_id: str, policy: Optional[dict] = None) -> str:
+        """Clause wording; a plan's own wording where its numbers differ from the base text."""
+        own = self._plan(policy).get("clause_text", {}).get(clause_id)
+        if own:
+            return own
         c = self.clauses.get(clause_id)
         return c["text"] if c else ""
 

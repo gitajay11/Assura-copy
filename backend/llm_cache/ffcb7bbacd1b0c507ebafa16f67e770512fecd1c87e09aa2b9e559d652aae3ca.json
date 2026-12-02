@@ -1,0 +1,24 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "primed_from": "scripts/generate_nila_sets.py: ground truth of the generated document, not a model call",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Nila",
+    "confidence": 0.99,
+    "snippet": "Name Nila ID No SYN-2500-2390"
+   },
+   "patient_dob": {
+    "value": "1993-09-17",
+    "confidence": 0.99,
+    "snippet": "Date of birth 1993-09-17 Sex F"
+   },
+   "id_number": {
+    "value": "SYN-2500-2390",
+    "confidence": 0.99,
+    "snippet": "Name Nila ID No SYN-2500-2390"
+   }
+  }
+ }
+}

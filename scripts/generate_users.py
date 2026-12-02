@@ -37,11 +37,16 @@ PATIENT_ACCOUNTS = [   # email, mobile, password, name, policy, what the seeded 
      "1 active claim waiting on the hospital for documents"),
     ("manoj.gupta@example.com", "9000000111", "Manoj#2026", "Manoj Gupta", "ASR-HLT-23-0111",
      "1 active claim: approved, settlement being prepared"),
+    ("nila@example.com", "9000000130", "Nila#2026", "Nila", ["ASR-HLT-26-0130", "ASR-HLT-26-0131", "ASR-HLT-26-0132"],
+     "three new policies, one per plan (Gold, Silver, Platinum) and no claims yet: raise one from the hospital portal"),
 ]
 PATIENTS = [    # tracking without signing in: policy number + date of birth
     ("ASR-HLT-22-0107", "1990-03-08", "Rohan Mehta", "Arogya Shield"),
     ("ASR-HLT-21-0102", "1959-02-09", "Suresh Iyer", "Jeevan Care"),
     ("ASR-HLT-24-0101", "1988-07-14", "Anita Deshmukh", "Arogya Shield"),
+    ("ASR-HLT-26-0130", "1993-09-17", "Nila", "Arogya Shield"),
+    ("ASR-HLT-26-0131", "1993-09-17", "Nila", "Jeevan Care"),
+    ("ASR-HLT-26-0132", "1993-09-17", "Nila", "Arogya Shield"),
 ]
 
 hospitals = {h["name"] for h in json.loads((ROOT / "backend/app/data/hospitals.json").read_text("utf-8"))["hospitals"]}
@@ -94,7 +99,7 @@ Sign in at `/hospital/login`. Each login lands on that hospital's own dashboard 
 ## Patient portal (email or mobile number + password)
 
 Sign in at `/patient/login` with **either** the email address **or** the mobile number, plus the password. After
-signing in the patient sees only their own policies and claims, grouped as Active, Completed and Rejected. These five
+signing in the patient sees only their own policies and claims, grouped as Active, Completed and Rejected. These
 patients hold active policies with the two insurers and show different claim statuses once the demo data is seeded
 (`.\\run.ps1 -Seed`).
 

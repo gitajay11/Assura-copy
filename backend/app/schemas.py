@@ -163,6 +163,8 @@ class Decision(BaseModel):
     needs_reviewer: bool
     explanation: str
     breakdown: Optional[PayableBreakdown] = None
+    # what the rules would pay if a reviewer approves despite a REJECT/REIMBURSEMENT recommendation (never shown as a decision)
+    if_approved: Optional[PayableBreakdown] = None
 
 
 class Evaluation(BaseModel):

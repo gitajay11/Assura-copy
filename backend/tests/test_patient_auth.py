@@ -57,12 +57,12 @@ def test_normalize_identifier():
 
 def test_patient_accounts_are_unique_hashed_and_span_both_insurers():
     us = [u for u in {id(u): u for u in auth.users("patient").values()}.values()]
-    assert len(us) == 5 and len({u["password_hash"] for u in us}) == 5
+    assert len(us) >= 5 and len({u["password_hash"] for u in us}) == len(us)
     assert all(u["password_hash"].startswith("pbkdf2$") and "#2026" not in u["password_hash"] for u in us)
     pols = load().policies
     assert {pols[p]["provider"] for u in us for p in u["policies"]} == {"arogya", "jeevan"}
     assert all(pols[p]["holder_name"] == u["name"] for u in us for p in u["policies"])
-    assert len({u["mobile"] for u in us}) == 5
+    assert len({u["mobile"] for u in us}) == len(us)
 
 
 # ------------------------------------------------------------------ roles

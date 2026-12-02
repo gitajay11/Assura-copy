@@ -177,6 +177,11 @@ def decide(s: Session, row: ClaimRow, action: str, reviewer: str, reason: str = 
     dec = _load(row)
     new = {"approve": S.APPROVED, "reject": S.REJECTED, "query": S.QUERY_RAISED}[action]
     bd = (dec.get("decision") or {}).get("breakdown")
+    if action == "approve" and not bd:
+        # the AI recommended rejecting, so no payable was published; the reviewer overrode it, so use the rule-computed amounts
+        bd = (dec.get("decision") or {}).get("if_approved")
+        if bd:
+            dec["decision"]["breakdown"] = bd
     if action == "approve":
         dec["final"] = {"action": action, "reviewer": reviewer, "payable": bd["payable"] if bd else None}
     else:

@@ -28,16 +28,16 @@ class Steps:
     items: dict = field(default_factory=dict)  # step -> list of descriptions
 
 
-def room_cap_per_day(room_type: Optional[str], desc: str, si: float, ref: RefData) -> float:
-    cfg = ref.rule_by_id["R06_ROOM_RENT"]
+def room_cap_per_day(room_type: Optional[str], desc: str, si: float, ref: RefData, policy: Optional[dict] = None) -> float:
+    cfg = ref.rule("R06_ROOM_RENT", policy)
     icu = "icu" in f"{room_type or ''} {desc}".lower()
     return si * (cfg["icu_pct_of_si"] if icu else cfg["room_pct_of_si"]) / 100
 
 
-def sublimit_for(c: Claim, ref: RefData) -> Optional[tuple[str, float]]:
+def sublimit_for(c: Claim, ref: RefData, policy: Optional[dict] = None) -> Optional[tuple[str, float]]:
     text = clinical_text(c)
-    procs = ref.rule_by_id["R04_SPECIFIC_WAIT"]["procedures"]
-    for name, limit in ref.rule_by_id["R08_SUBLIMIT"]["limits"].items():
+    procs = ref.rule("R04_SPECIFIC_WAIT", policy)["procedures"]
+    for name, limit in ref.rule("R08_SUBLIMIT", policy)["limits"].items():
         if any(k in text for k in procs.get(name, [name])):
             return name, float(limit)
     return None
@@ -73,7 +73,7 @@ def compute(c: Claim, ref: RefData, policy: Optional[dict],
     si = float(policy["sum_insured"]) if policy else None
     room = next((l for l in kept if l.category == "room"), None)
     if room and si:
-        cap = room_cap_per_day(c.room_type, room.description, si, ref)
+        cap = room_cap_per_day(c.room_type, room.description, si, ref, policy)
         st.room_cap_per_day, st.room_rate = cap, room.unit_price
         if room.unit_price > cap:
             st.ratio = cap / room.unit_price
@@ -88,7 +88,7 @@ def compute(c: Claim, ref: RefData, policy: Optional[dict],
                     st.items.setdefault("proportionate", []).append(l.description)
                     total -= ded
 
-    sub = sublimit_for(c, ref)
+    sub = sublimit_for(c, ref, policy)
     if sub:
         st.sublimit_name, st.sublimit_amount = sub
         if total > sub[1]:
@@ -97,8 +97,8 @@ def compute(c: Claim, ref: RefData, policy: Optional[dict],
             total = sub[1]
 
     age = claim_age(c)
-    cp = ref.rule_by_id["R10_COPAY"]
-    if age is not None and age >= cp["age_at_least"]:
+    cp = ref.rule("R10_COPAY", policy)
+    if cp["percent"] and age is not None and age >= cp["age_at_least"]:
         st.copay = half_up(total * cp["percent"] / 100)
         disallow("Co-payment", st.copay, "7.1", "co-pay")
         total -= st.copay
