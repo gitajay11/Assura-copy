@@ -11,6 +11,7 @@ import PatientView from "./pages/PatientView";
 import PatientLogin from "./pages/patient/Login";
 import PatientLayout from "./pages/patient/Layout";
 import PatientDashboard from "./pages/patient/Dashboard";
+import PatientPolicy from "./pages/patient/PolicyDetail";
 import ConsoleLogin from "./pages/console/Login";
 import HospitalLogin from "./pages/hospital/Login";
 import HospitalLayout from "./pages/hospital/Layout";
@@ -40,6 +41,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Route path="/patient/login" element={<PatientLogin />} />
         <Route path="/patient" element={<PatientLayout />}>
           <Route index element={<PatientDashboard />} />
+          <Route path="policies/:policyNo" element={<PatientPolicy />} />
           <Route path="claims/:id" element={<PatientView portal />} />
         </Route>
         {/* Claim tracking without signing in (policy number + date of birth) */}

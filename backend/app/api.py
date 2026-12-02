@@ -294,6 +294,16 @@ def patient_me(user: dict = Depends(auth.current_patient), s: Session = Depends(
                 policies=claims.patient_policies(s, user["policies"]))
 
 
+@router.get("/patient/me/policies/{policy_no}")
+def patient_my_policy(policy_no: str, user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
+    if policy_no not in user["policies"]:
+        raise HTTPException(403, "This policy is not one of yours")
+    detail = claims.patient_policy_detail(s, policy_no)
+    if not detail:
+        raise HTTPException(404, "Policy not found")
+    return detail
+
+
 @router.get("/patient/me/claims")
 def patient_my_claims(user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
     return claims.patient_claims(s, user["policies"])

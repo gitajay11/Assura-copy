@@ -211,3 +211,29 @@ def test_a_hospital_cannot_read_another_hospitals_rejection(client):
     assert client.get("/hospital/claims/1", headers=lot).status_code == 403
     assert client.get("/hospital/claims", headers=lot).json() == []
     assert client.get("/hospital/claims/1", headers=sun).json()["rejection"]["reviewer_note"] == ""   # reasons still shown
+
+
+def _patient_headers(client, identifier="8825866402", password="0987654321"):
+    r = client.post("/patient/login", json={"identifier": identifier, "password": password})
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['token']}"}
+
+
+def test_patient_policy_detail_shows_the_plan_terms(client):
+    h = _patient_headers(client)
+    silver = client.get("/patient/me/policies/ASR-HLT-26-0141", headers=h).json()
+    plat = client.get("/patient/me/policies/ASR-HLT-26-0140", headers=h).json()
+    by = lambda d: {b["label"]: b["value"] for b in d["benefits"] + d["waiting_periods"]}
+    assert by(silver)["Room rent"] == "Up to Rs. 3,000 per day" and by(plat)["Room rent"] == "Up to Rs. 15,000 per day"
+    assert by(silver)["Sum insured"] == "Rs. 3,00,000" and by(plat)["Sum insured"] == "Rs. 10,00,000"
+    assert by(silver)["Pre-existing diseases"] == "48 months" and by(plat)["Pre-existing diseases"] == "24 months"
+    assert by(plat)["Co-payment"] == "None"
+    clause = lambda d, cid: next(c["text"] for c in d["clauses"] if c["clause_id"] == cid)
+    assert "48 months" in clause(silver, "3.2") and "24 months" in clause(plat, "3.2")   # plan-specific wording
+    assert silver["holder_name"] == "Sakthi Barathan" and silver["network"]
+
+
+def test_patient_cannot_open_a_policy_that_is_not_theirs(client):
+    h = _patient_headers(client)
+    assert client.get("/patient/me/policies/ASR-HLT-24-0101", headers=h).status_code == 403
+    assert client.get("/patient/me/policies/ASR-HLT-26-0140").status_code in (401, 403)
