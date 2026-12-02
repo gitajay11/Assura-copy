@@ -3,12 +3,12 @@
     {
       "login_id": "assura@arogyashield.com",
       "provider": "arogya",
-      "password_hash": "pbkdf2$120000$0016538773026d0e5cfffb1803fa021e$90f12478dae863e680fd8080fafba4a8f35896a023775ff1212c18cb754e6d61"
+      "password_hash": "pbkdf2$120000$379473b458768604412fe2d0823ad784$2eac0e456f6173e1cfb6c96612147b439164a285417b34bca39c3d9c96c649c8"
     },
     {
       "login_id": "assura@jeevancare.com",
       "provider": "jeevan",
-      "password_hash": "pbkdf2$120000$5ced0114471d638527ec54070de2c001$0890ac593339dbd7d7730155df65eb362393ca8a7a20c9d47a241a10d1218ce6"
+      "password_hash": "pbkdf2$120000$995dd65f1d8002e0aa30f385143968fb$519fc4b10893e7baadb6ff26595a11f37a20d0d79d8813ca8008526eac71f88d"
     }
   ]
 }
