@@ -12,11 +12,11 @@ const BUCKET = {
   completed: { label: "Completed", tone: "green", icon: CheckCircle2, edge: "border-l-emerald-500" },
   rejected: { label: "Rejected", tone: "red", icon: XCircle, edge: "border-l-red-500" },
 };
-const niceDate = (d) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "-");
+export const niceDate = (d) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "-");
 const daysLeft = (end) => (end ? Math.ceil((new Date(end + "T00:00:00") - new Date()) / 86400000) : null);
 
 /** Donut showing how much of the cover is still available. */
-function CoverRing({ remaining, total }) {
+export function CoverRing({ remaining, total }) {
   const pct = total > 0 ? Math.max(0, Math.min(1, remaining / total)) : 0;
   const r = 34, c = 2 * Math.PI * r;
   const color = pct > 0.5 ? "#0369a1" : pct > 0.25 ? "#d97706" : "#dc2626";
@@ -58,6 +58,9 @@ function PolicyCard({ p }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-100 pt-3 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1"><CalendarDays size={13} aria-hidden="true" /> {niceDate(p.period_start)} to {niceDate(p.period_end)}</span>
           {left != null && left >= 0 && left <= 90 && <Badge tone="amber">Renews in {left} day{left === 1 ? "" : "s"}</Badge>}
+          <Link to={`/patient/policies/${p.policy_no}`} className="ml-auto inline-flex min-h-10 items-center gap-0.5 rounded-lg px-2 text-sm font-semibold text-teal-700 hover:bg-teal-50 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-sky-600">
+            View policy details <ChevronRight size={16} aria-hidden="true" />
+          </Link>
         </div>
       </CardBody>
     </Card>
@@ -83,7 +86,7 @@ function Progress({ stages }) {
   );
 }
 
-function ClaimCard({ c }) {
+export function ClaimCard({ c }) {
   const b = BUCKET[c.bucket];
   const pre = c.claim_type === "preauth";
   return (

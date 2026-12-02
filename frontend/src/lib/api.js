@@ -102,6 +102,7 @@ export const api = {
   // ---- patient portal (email or mobile + password; scoped to the patient's own policies)
   patientLogin: (identifier, password) => req("/patient/login", json({ identifier, password })),
   patientMe: () => req("/patient/me", {}, P),
+  patientMyPolicy: (no) => req(`/patient/me/policies/${encodeURIComponent(no)}`, {}, P),
   patientMyClaims: () => req("/patient/me/claims", {}, P),
   patientMyClaim: (id) => req(`/patient/me/claims/${id}`, {}, P),
   openPatientDocument: (cid, name) => openDocument("patient", `${BASE}/patient/me/claims/${cid}/files/${encodeURIComponent(name)}`),

@@ -361,6 +361,58 @@ def patient_policies(s: Session, policy_nos: list[str], today: Optional[str] = N
     return out
 
 
+def patient_policy_detail(s: Session, policy_no: str, today: Optional[str] = None) -> Optional[dict]:
+    """Everything a patient can look up about one of their policies: schedule, what the plan covers (in rupees and
+    months, from the rule pack for that plan), the policy wording that applies to the plan, the cashless network and
+    the claims raised on it."""
+    ref = load()
+    p = ref.policies.get(policy_no)
+    if not p:
+        return None
+    base = next(x for x in patient_policies(s, [policy_no], today))
+    si = p["sum_insured"]
+    r = lambda rid: ref.rule(rid, p)
+    def money(n):   # Indian digit grouping: 10,00,000
+        d = str(int(n))
+        return "Rs. " + (d if len(d) <= 3 else (",".join(filter(None, [d[:-3][::-1][i:i + 2][::-1] for i in range(0, len(d[:-3]), 2)][::-1])) + "," + d[-3:]))
+    room = r("R06_ROOM_RENT")
+    cop, sub, spec = r("R10_COPAY"), r("R08_SUBLIMIT")["limits"], r("R04_SPECIFIC_WAIT")
+    benefits = [
+        dict(label="Sum insured", value=money(si), detail="The most the policy pays in the policy year.", clause_id="7.2"),
+        dict(label="Room rent", value=f"Up to {money(si * room['room_pct_of_si'] / 100)} per day",
+             detail=f"{room['room_pct_of_si']:g}% of the sum insured, including boarding and nursing.", clause_id="5.1"),
+        dict(label="ICU", value=f"Up to {money(si * room['icu_pct_of_si'] / 100)} per day",
+             detail=f"{room['icu_pct_of_si']:g}% of the sum insured.", clause_id="5.1"),
+        dict(label="Cataract surgery", value=f"Up to {money(sub['cataract'])} per eye",
+             detail="Includes the intraocular lens. Other procedures have no separate limit.", clause_id="5.3"),
+        dict(label="Co-payment", value=(f"{cop['percent']}% from age {cop['age_at_least']}" if cop["percent"] else "None"),
+             detail=("You bear this share of every admissible claim." if cop["percent"] else "The insurer pays the full admissible amount, at any age."),
+             clause_id="7.1"),
+        dict(label="Cashless treatment", value="Network hospitals only",
+             detail="At other hospitals the claim is handled as a reimbursement instead.", clause_id="6.1"),
+    ]
+    waiting = [
+        dict(label="Initial waiting period", value=f"{r('R02_INITIAL_WAIT')['days']} days",
+             detail="Illness (not accidents) starting in the first days of the policy is not covered.", clause_id="3.1"),
+        dict(label="Pre-existing diseases", value=f"{r('R03_PED_WAIT')['months']} months",
+             detail="Counted from the policy inception date.", clause_id="3.2"),
+        dict(label="Cataract, hernia, hysterectomy, joint replacement", value=f"{spec['months']} months",
+             detail="Counted from the policy inception date. Accidents are exempt.", clause_id="3.3"),
+    ]
+    exclusions = sorted(r("R05_EXCLUSION")["categories"])
+    import json as _json
+    from app.engine import refdata as _rd
+    meta = _json.loads((_rd.APP / "policy" / "clauses.json").read_text(encoding="utf-8"))
+    clauses = [dict(section=meta["sections"].get(c["section"], c["section"]), clause_id=c["clause_id"], title=c["title"],
+                    text=ref.clause_text(c["clause_id"], p)) for c in meta["clauses"]]
+    network = sorted((dict(name=h["name"], address=h["address"]) for h in ref.hospitals.values() if h["network"]),
+                     key=lambda h: h["name"])
+    rows = s.exec(select(ClaimRow).where(ClaimRow.policy_no == policy_no).order_by(ClaimRow.updated_at.desc()))
+    return dict(**base, dob=p["dob"], gender=p["gender"], inception_date=p["inception_date"],
+                declared_ped=p.get("declared_ped", []), benefits=benefits, waiting_periods=waiting,
+                exclusions=exclusions, clauses=clauses, network=network, claim_list=[patient_card(x) for x in rows])
+
+
 RULE_TITLE = {   # plain-language headings for the rules that can end a claim (R01-R05, network)
     "R01_POLICY_ACTIVE": "The policy was not active on the admission date",
     "R02_INITIAL_WAIT": "Within the initial waiting period",
