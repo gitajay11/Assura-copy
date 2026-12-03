@@ -29,7 +29,7 @@ export default function HospitalLayout() {
     <div className="relative min-h-screen overflow-x-clip">
       <GlassBackdrop />
       <a href="#main" className="skip-link">{t("Skip to content")}</a>
-      <GlassHeader max="max-w-6xl">
+      <GlassHeader>
         <Link to="/hospital" className="flex min-w-0 items-center gap-2 font-bold text-teal-700">
           <PortalMark portal="hospital" />
           <span className="truncate">{a.hospital}</span>
@@ -43,7 +43,7 @@ export default function HospitalLayout() {
           <button title={t("Sign out")} aria-label={t("Sign out")} onClick={signOut} className="ml-1 rounded-lg p-2.5 text-slate-600 hover:bg-red-50/80 hover:text-red-600"><LogOut size={17} aria-hidden="true" /></button>
         </nav>
       </GlassHeader>
-      <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-8 pt-24 outline-none fade-up sm:px-6"><Outlet /></main>
+      <main id="main" tabIndex={-1} className="mx-auto max-w-[1440px] px-4 pb-8 pt-24 outline-none fade-up sm:px-6 lg:px-8"><Outlet /></main>
     </div>
   );
 }

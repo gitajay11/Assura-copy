@@ -290,8 +290,8 @@ export default function Dashboard() {
                   <tr key={c.id} onClick={() => nav(`/claims/${c.id}`)} className="cursor-pointer border-b border-slate-100 hover:bg-teal-50/40">
                     <td className="px-4 py-3 font-medium">{c.id}{c.claim_type === "preauth" && <div className="text-[10px] font-semibold uppercase tracking-wide text-sky-700">{t("Pre-auth")}</div>}</td>
                     <td className="px-3 py-3"><div className="font-medium">{c.patient || "-"}</div><div className="text-xs text-slate-500">{c.policy_no}</div></td>
-                    <td className="hidden max-w-48 px-3 py-3 text-slate-600 lg:table-cell"><div className="truncate" title={c.hospital}>{c.hospital}</div></td>
-                    <td className="px-3 py-3"><StateBadge state={c.state} /><div className="mt-1 max-w-56 truncate text-xs text-slate-500" title={tx(c.pending_action)}>{t(c.owner)}: {tx(c.pending_action)}</div></td>
+                    <td className="hidden max-w-48 px-3 py-3 xl:max-w-80 text-slate-600 lg:table-cell"><div className="truncate" title={c.hospital}>{c.hospital}</div></td>
+                    <td className="px-3 py-3"><StateBadge state={c.state} /><div className="mt-1 max-w-56 truncate text-xs text-slate-500 xl:max-w-96" title={tx(c.pending_action)}>{t(c.owner)}: {tx(c.pending_action)}</div></td>
                     <td className="px-3 py-3">{c.recommendation && <RecBadge rec={c.recommendation} />}</td>
                     <td className="px-3 py-3">{c.recommendation && <RiskChip value={c.risk_score} />}</td>
                     <td className="hidden px-3 py-3 md:table-cell">{c.recommendation && <ConfChip value={c.confidence} />}</td>

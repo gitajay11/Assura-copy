@@ -130,7 +130,7 @@ export default function HospitalSubmit() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
+    <div className="mx-auto max-w-7xl space-y-4">
       <Link to="/hospital" className="inline-flex min-h-10 items-center gap-1 rounded-lg pr-2 text-sm font-medium text-slate-600 hover:text-teal-700"><ArrowLeft size={15} aria-hidden="true" />{t(" Dashboard")}</Link>
       <div>
         <h1 className="text-2xl font-bold">{kind === "preauth" ? t("Request a pre-authorization") : t("Raise a discharge claim")}</h1>
@@ -143,7 +143,7 @@ export default function HospitalSubmit() {
         </div>
       )}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <Card>
           <CardBody className="space-y-8 p-5 sm:p-6">
             <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label={t("What are you submitting?")}>

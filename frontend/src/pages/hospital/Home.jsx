@@ -339,14 +339,14 @@ export default function HospitalHome() {
                     className={cn("cursor-pointer border-b border-slate-100 hover:bg-teal-50/40", c.action_required && "bg-orange-50/50")}>
                     <td className={cn("border-l-4 px-4 py-3 font-medium", c.action_required ? "border-orange-400" : "border-transparent")}>#{c.id}{c.claim_type === "preauth" && <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-700">{t("Pre-auth")}</div>}</td>
                     <td className="px-3 py-3"><div className="font-medium">{c.patient || "-"}</div><div className="text-xs text-slate-500">{c.policy_no}{c.provider_short && ` · ${c.provider_short}`}</div></td>
-                    <td className="hidden max-w-52 px-3 py-3 text-slate-600 lg:table-cell"><div className="truncate" title={c.procedure}>{c.procedure || "-"}</div></td>
+                    <td className="hidden max-w-52 px-3 py-3 xl:max-w-80 text-slate-600 lg:table-cell"><div className="truncate" title={c.procedure}>{c.procedure || "-"}</div></td>
                     <td className="hidden px-3 py-3 text-slate-600 md:table-cell">{niceDate(c.admission_date)}</td>
                     <td className="hidden px-3 py-3 text-right md:table-cell">
                       {c.billed != null ? rupees(c.billed) : "-"}
                       {c.breakdown && <div className="text-xs text-emerald-700">{t("pays {rupees}", { rupees: rupees(c.breakdown.payable) })}</div>}
                     </td>
-                    <td className="px-3 py-3"><StateBadge state={c.state} /><div className="mt-1 max-w-56 truncate text-xs text-slate-500" title={tx(c.pending_action)}>{tx(c.pending_action)}</div>
-                      {c.rejection_headline && <div className="mt-0.5 max-w-56 truncate text-xs font-medium text-red-700" title={c.rejection_headline}>{t("Reason: {rejection_headline}", { rejection_headline: c.rejection_headline })}</div>}</td>
+                    <td className="px-3 py-3"><StateBadge state={c.state} /><div className="mt-1 max-w-56 truncate text-xs text-slate-500 xl:max-w-96" title={tx(c.pending_action)}>{tx(c.pending_action)}</div>
+                      {c.rejection_headline && <div className="mt-0.5 max-w-56 truncate text-xs font-medium text-red-700 xl:max-w-96" title={c.rejection_headline}>{t("Reason: {rejection_headline}", { rejection_headline: c.rejection_headline })}</div>}</td>
                     <td className="hidden px-3 py-3 text-xs text-slate-500 sm:table-cell" title={new Date(c.updated_at).toLocaleString()}>{timeAgo(c.updated_at)}</td>
                     <td className="px-3 py-3 text-right">
                       {c.action_required && <span className="inline-flex items-center gap-1 rounded-lg bg-orange-500 px-2.5 py-1 text-xs font-medium text-white"><Upload size={12} />{t(" Respond")}</span>}

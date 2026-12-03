@@ -32,7 +32,7 @@ export default function Layout() {
     <div className="relative min-h-screen overflow-x-clip">
       <GlassBackdrop />
       <a href="#main" className="skip-link">{t("Skip to content")}</a>
-      <GlassHeader max={wide ? "max-w-[110rem]" : "max-w-6xl"}>
+      <GlassHeader max={wide ? "max-w-[110rem]" : "max-w-[1440px]"}>
         <Link to="/console" className="flex min-w-0 items-center gap-2 font-bold text-teal-700">
           <PortalMark portal="insurer" />
           <span className="truncate">{a.provider_name}</span>
@@ -47,7 +47,7 @@ export default function Layout() {
           <button title={t("Sign out")} aria-label={t("Sign out")} onClick={signOut} className="ml-1 rounded-lg p-2.5 text-slate-600 hover:bg-red-50/80 hover:text-red-600"><LogOut size={17} aria-hidden="true" /></button>
         </nav>
       </GlassHeader>
-      <main id="main" tabIndex={-1} className={cn("mx-auto px-4 outline-none fade-up", wide ? "max-w-[110rem] pb-3 pt-[5.25rem]" : "max-w-6xl pb-6 pt-24")}><Outlet /></main>
+      <main id="main" tabIndex={-1} className={cn("mx-auto px-4 outline-none fade-up", wide ? "max-w-[110rem] pb-3 pt-[5.25rem]" : "max-w-[1440px] pb-6 pt-24 sm:px-6 lg:px-8")}><Outlet /></main>
     </div>
   );
 }
