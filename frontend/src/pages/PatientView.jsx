@@ -176,7 +176,7 @@ export default function PatientView({ portal = false }) {
   const pre = d.claim_type === "preauth";
 
   const content = (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="mx-auto max-w-4xl space-y-4">
       <section aria-live="polite" className={cn("fade-up rounded-2xl border p-5 sm:p-6", look.box)}>
         <div className="flex items-start gap-4">
           <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-full", look.icon)}><look.Icon size={26} aria-hidden="true" /></span>

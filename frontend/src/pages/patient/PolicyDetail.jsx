@@ -48,7 +48,7 @@ export default function PatientPolicy() {
   const sections = [...new Set(p.clauses.map((c) => c.section))];
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-5xl space-y-8">
       <Link to="/patient" className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-teal-700 hover:underline">
         <ArrowLeft size={16} aria-hidden="true" />{t(" Back to my policies")}</Link>
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, CheckCircle2, ChevronRight, Clock, Hospital, ShieldCheck, XCircle } from "lucide-react";
 import { api, patientAuth } from "../../lib/api";
@@ -90,7 +90,7 @@ export function ClaimCard({ c }) {
   const b = BUCKET[c.bucket];
   const pre = c.claim_type === "preauth";
   return (
-    <article className={cn("group relative rounded-xl border border-l-4 border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,42,67,0.05)] transition duration-150 hover:-translate-y-0.5 hover:shadow-md", b.edge)}>
+    <article className={cn("group relative rounded-xl border border-l-4 border-slate-200/80 bg-white/85 backdrop-blur-sm shadow-[0_1px_2px_rgba(15,42,67,0.05)] transition duration-150 hover:-translate-y-0.5 hover:shadow-md", b.edge)}>
       <div className="space-y-4 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
@@ -133,6 +133,7 @@ export default function PatientDashboard() {
   const [claims, setClaims] = useState(null);
   const [tab, setTab] = useState("all");
   const [error, setError] = useState(null);
+  const claimsRef = useRef(null);
 
   useEffect(() => {
     api.patientMe().then(setMe).catch(setError);
@@ -148,58 +149,78 @@ export default function PatientDashboard() {
   const summary = active > 0
     ? t("You have {active} active claim{s}. This page updates by itself, so you don't need to chase anyone.", { active, s: active === 1 ? "" : "s" })
     : claims.length ? t("None of your claims need anything from you right now.") : t("No claims have been raised on your policies yet.");
+  // a tile in the hero opens the matching list below it
+  const open = (k) => { setTab(k); claimsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const tiles = [["active", active], ["completed", count("completed")], ["rejected", count("rejected")]];
 
   return (
-    <div className="space-y-8">
-      <section className="fade-up relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0c4a6e] via-[#075985] to-[#0369a1] p-6 text-white shadow-lg shadow-sky-900/10 sm:p-8">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-white/10" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-24 h-40 w-40 rounded-full bg-white/5" />
-        <div className="relative">
-          <p className="text-sm font-medium text-[#e0f2fe]">{t("Welcome back")}</p>
-          <h1 className="mt-0.5 text-3xl font-bold sm:text-4xl">{t("Hello, {first}", { first })}</h1>
-          <p className="mt-2 max-w-xl text-[#f0f9ff]">{summary}</p>
-          <dl className="mt-6 grid grid-cols-3 gap-2 sm:max-w-xl sm:gap-3">
-            {[[active, "Active claims"], [count("completed"), "Completed"], [rupees(paid), "Approved for payment"]].map(([v, l]) => (
-              <div key={l} className="rounded-xl bg-white/10 p-3 ring-1 ring-inset ring-white/15 backdrop-blur-sm">
-                <dd className="tabular text-xl font-bold leading-tight sm:text-2xl">{v}</dd>
-                <dt className="mt-0.5 text-xs text-[#e0f2fe]">{t(l)}</dt>
-              </div>
-            ))}
+    <div className="space-y-6">
+      <section className="fade-up relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c4a6e] via-[#075985] to-[#0369a1] p-6 text-white shadow-xl shadow-sky-900/15 sm:p-8 lg:p-10">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 rounded-full bg-white/10" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 right-40 h-48 w-48 rounded-full bg-white/5" />
+        <div className="relative grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-10">
+          <div>
+            <p className="text-sm font-medium text-[#e0f2fe]">{t("Welcome back")}</p>
+            <h1 className="mt-0.5 text-3xl font-bold sm:text-4xl lg:text-5xl">{t("Hello, {first}", { first })}</h1>
+            <p className="mt-3 max-w-xl text-[#f0f9ff]">{summary}</p>
+            <p className="mt-5 text-xs text-[#e0f2fe]">{t("Signed in as {email} · mobile {mobile}", { email: me.email, mobile: me.mobile })}</p>
+          </div>
+          <dl className="grid grid-cols-2 gap-3">
+            {tiles.map(([k, n]) => {
+              const b = BUCKET[k], Icon = b.icon, on = tab === k;
+              return (
+                <button key={k} type="button" onClick={() => open(k)} aria-pressed={on} aria-controls="claims-h"
+                  className={cn("group rounded-2xl p-4 text-left ring-1 ring-inset backdrop-blur-md transition duration-150 hover:-translate-y-0.5 hover:bg-white/20 focus-visible:outline-white",
+                    on ? "bg-white/25 ring-white/60" : "bg-white/10 ring-white/15")}>
+                  <div className="flex items-center justify-between">
+                    <dt className="text-xs font-medium text-[#e0f2fe]">{k === "active" ? t("Active claims") : t(b.label)}</dt>
+                    <Icon size={16} className="text-[#e0f2fe] opacity-80" aria-hidden="true" />
+                  </div>
+                  <dd className="tabular mt-1 text-3xl font-bold leading-none">{n}</dd>
+                </button>
+              );
+            })}
+            <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-inset ring-white/15 backdrop-blur-md">
+              <dt className="text-xs font-medium text-[#e0f2fe]">{t("Approved for payment")}</dt>
+              <dd className="tabular mt-1 text-2xl font-bold leading-tight">{rupees(paid)}</dd>
+            </div>
           </dl>
-          <p className="mt-5 text-xs text-[#e0f2fe]">{t("Signed in as {email} · mobile {mobile}", { email: me.email, mobile: me.mobile })}</p>
         </div>
       </section>
       <ErrorBox error={error} />
 
-      <VoiceAssistant claims={claims} policies={me.policies} />
-
-      <section className="space-y-3" aria-labelledby="policies-h">
-        <h2 id="policies-h" className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t("My policies")}</h2>
-        <div className="grid gap-4 md:grid-cols-2">{me.policies.map((p) => <PolicyCard key={p.policy_no} p={p} />)}</div>
-      </section>
-
-      <section className="space-y-3" aria-labelledby="claims-h">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="claims-h" className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t("My claims")}</h2>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t("Filter claims")}>
-            {[["all", t("All"), claims.length], ...Object.entries(BUCKET).map(([k, b]) => [k, t(b.label), count(k)])].map(([k, l, n]) => (
-              <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k}
-                className={cn("min-h-10 rounded-full px-4 text-sm font-medium ring-1 ring-inset transition", tab === k ? "bg-teal-600 text-white ring-teal-600" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50")}>
-                {l} <span className="ml-1 opacity-75">{n}</span>
-              </button>
-            ))}
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        <section ref={claimsRef} className="scroll-mt-24 space-y-4 lg:col-span-7 xl:col-span-8" aria-labelledby="claims-h">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="claims-h" className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t("My claims")}</h2>
+            <div className="flex flex-wrap gap-1.5 rounded-2xl border border-white/60 bg-white/50 p-1.5 backdrop-blur-md" role="group" aria-label={t("Filter claims")}>
+              {[["all", t("All"), claims.length], ...Object.entries(BUCKET).map(([k, b]) => [k, t(b.label), count(k)])].map(([k, l, n]) => (
+                <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k}
+                  className={cn("min-h-10 rounded-xl px-4 text-sm font-medium transition", tab === k ? "bg-teal-600 text-white shadow-sm" : "text-slate-700 hover:bg-white/70")}>
+                  {l} <span className={cn("ml-1 rounded-full px-1.5 text-xs tabular", tab === k ? "bg-white/25" : "bg-slate-200/70")}>{n}</span>
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
 
-        {shown.length === 0 ? (
-          <Card>
-            <EmptyState title={claims.length === 0 ? t("No claims yet") : t("No {tab} claims", { tab })}
-              text={claims.length === 0 ? t("When a hospital raises a claim on your policy, it will appear here with live status.") : t("Try another filter to see your other claims.")} />
-          </Card>
-        ) : (
-          <div className="space-y-3">{shown.map((c) => <ClaimCard key={c.id} c={c} />)}</div>
-        )}
-      </section>
+          {shown.length === 0 ? (
+            <Card>
+              <EmptyState title={claims.length === 0 ? t("No claims yet") : t("No {tab} claims", { tab: t(BUCKET[tab]?.label || tab).toLowerCase() })}
+                text={claims.length === 0 ? t("When a hospital raises a claim on your policy, it will appear here with live status.") : t("Try another filter to see your other claims.")} />
+            </Card>
+          ) : (
+            <div className="space-y-3">{shown.map((c) => <ClaimCard key={c.id} c={c} />)}</div>
+          )}
+        </section>
+
+        <aside className="space-y-6 lg:sticky lg:top-24 lg:col-span-5 xl:col-span-4">
+          <VoiceAssistant claims={claims} policies={me.policies} />
+          <section className="space-y-3" aria-labelledby="policies-h">
+            <h2 id="policies-h" className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t("My policies")}</h2>
+            <div className="grid gap-4">{me.policies.map((p) => <PolicyCard key={p.policy_no} p={p} />)}</div>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }
