@@ -1,0 +1,25 @@
+# Render blueprint for the Assura backend (FastAPI). The frontend is deployed separately on Vercel.
+# Free plan: the filesystem is wiped on every restart/redeploy, so the SQLite database (claims) starts empty each time.
+# The cached sample claims still work offline. For data that survives restarts, use a paid plan and uncomment the disk.
+services:
+  - type: web
+    name: assura-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: AUTH_SECRET          # signs session tokens; generated once by Render
+        generateValue: true
+      - key: ALLOWED_ORIGINS      # set to your Vercel URL, e.g. https://assura.vercel.app
+        sync: false
+      - key: GROQ_API_KEY         # optional: only needed for documents that are not already in backend/llm_cache
+        sync: false
+    # disk:                       # paid plans only; keeps the database, uploads and new cache entries
+    #   name: assura-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # then also add:  DATABASE_URL=sqlite:////var/data/assura.db   UPLOADS_DIR=/var/data/uploads   LLM_CACHE_DIR=/var/data/llm_cache

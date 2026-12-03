@@ -17,7 +17,8 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    # extra origins (the hosted frontend) come from ALLOWED_ORIGINS, comma separated
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", *settings.origins],
     allow_methods=["*"],
     allow_headers=["*"],
 )

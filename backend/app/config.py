@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     auth_secret: str = "assura-demo-secret-change-me"   # signs hospital session tokens; override with AUTH_SECRET
     token_ttl_hours: int = 8
     llm_offline: bool = False  # True = cache only; never call the network
+    allowed_origins: str = ""  # hosted frontend origin(s), comma separated, e.g. https://assura.vercel.app
+
+    @property
+    def origins(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.allowed_origins.split(",") if o.strip()]
 
 
 settings = Settings()

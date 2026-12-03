@@ -15,13 +15,17 @@ export const insurerAuth = makeAuth("assura_insurer_auth");     // insurer conso
 export const patientAuth = makeAuth("assura_patient_auth");     // patient portal
 const STORES = { hospital: auth, insurer: insurerAuth, patient: patientAuth };
 
+// Where the FastAPI backend lives. In dev (and behind any reverse proxy) it is "/api"; for a hosted frontend set
+// VITE_API_URL at build time to the backend's address, e.g. https://assura-api.onrender.com (no trailing slash).
+const BASE = (import.meta.env.VITE_API_URL || "/api").replace(/\/+$/, "");
+
 async function req(path, opts = {}, { authed = "" } = {}) {
   const headers = { ...(opts.headers || {}) };
   if (authed) {
     const a = STORES[authed].get();
     if (a?.token) headers.Authorization = `Bearer ${a.token}`;
   }
-  const r = await fetch("/api" + path, { ...opts, headers });
+  const r = await fetch(BASE + path, { ...opts, headers });
   if (!r.ok) {
     let msg = r.statusText;
     try {
@@ -72,11 +76,11 @@ export const api = {
   addDocs: (id, files) => req(`/claims/${id}/documents`, form(files), I),
   decide: (id, body) => req(`/claims/${id}/decision`, json(body), I),
   settle: (id) => req(`/claims/${id}/settle`, { method: "POST" }, I),
-  openInsurerDocument: (cid, did) => openDocument("insurer", `/api/claims/${cid}/documents/${did}/file`),
+  openInsurerDocument: (cid, did) => openDocument("insurer", `${BASE}/claims/${cid}/documents/${did}/file`),
   // the same protected file, as an object URL the workspace can show inline (caller revokes it)
   insurerDocumentBlob: async (cid, did) => {
     const a = insurerAuth.get();
-    const r = await fetch(`/api/claims/${cid}/documents/${did}/file`, { headers: { Authorization: `Bearer ${a?.token}` } });
+    const r = await fetch(`${BASE}/claims/${cid}/documents/${did}/file`, { headers: { Authorization: `Bearer ${a?.token}` } });
     if (!r.ok) throw new Error("Could not load the document");
     const b = await r.blob();
     return { url: URL.createObjectURL(b), type: b.type };
@@ -93,14 +97,14 @@ export const api = {
   hospitalAddDocs: (id, files) => req(`/hospital/claims/${id}/documents`, form(files), H),
   hospitalSamples: () => req("/hospital/samples", {}, H),
   hospitalSubmitSample: (pid) => req(`/hospital/samples/${pid}/submit`, { method: "POST" }, H),
-  openHospitalDocument: (cid, did) => openDocument("hospital", `/api/hospital/documents/${cid}/${did}`),
+  openHospitalDocument: (cid, did) => openDocument("hospital", `${BASE}/hospital/documents/${cid}/${did}`),
 
   // ---- patient portal (email or mobile + password; scoped to the patient's own policies)
   patientLogin: (identifier, password) => req("/patient/login", json({ identifier, password })),
   patientMe: () => req("/patient/me", {}, P),
   patientMyClaims: () => req("/patient/me/claims", {}, P),
   patientMyClaim: (id) => req(`/patient/me/claims/${id}`, {}, P),
-  openPatientDocument: (cid, name) => openDocument("patient", `/api/patient/me/claims/${cid}/files/${encodeURIComponent(name)}`),
+  openPatientDocument: (cid, name) => openDocument("patient", `${BASE}/patient/me/claims/${cid}/files/${encodeURIComponent(name)}`),
 
   // ---- claim tracking without signing in (policy number + date of birth)
   patientLookup: (policy_no, dob) => req("/patient/lookup", json({ policy_no, dob })),
