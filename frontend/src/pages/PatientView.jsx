@@ -186,7 +186,7 @@ export default function PatientView({ portal = false }) {
             </p>
             <h1 className="text-balance text-2xl font-bold leading-tight text-slate-900 sm:text-3xl">{headline(d.state, d.claim_type)}</h1>
             <p className="text-slate-700">Right now: {d.pending_action.toLowerCase()}.</p>
-            <p className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium", look.chip)}><Clock size={14} aria-hidden="true" /> {d.state === "REJECTED" ? "Decision made" : `Waiting on ${owner}`}</p>
+            <p className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium", look.chip)}><Clock size={14} aria-hidden="true" /> {d.state === "REJECTED" ? "Decision made" : d.state === "SETTLEMENT" || (d.state === "APPROVED" && d.claim_type === "preauth") ? "Completed" : `Waiting on ${owner}`}</p>
             {portal && (d.procedure || d.admission_date) && (
               <p className="text-sm text-slate-600">{[d.procedure, d.admission_date && `admitted ${d.admission_date}`, d.billed != null && `billed ${rupees(d.billed)}`].filter(Boolean).join(" · ")}</p>
             )}

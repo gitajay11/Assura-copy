@@ -22,7 +22,7 @@ const RECS = { APPROVE: "Approve", PARTIAL: "Partial payment", QUERY: "Query hos
 const RISKS = { high: "High (above 40%)", medium: "Medium (20% to 40%)", low: "Low (under 20%)" };
 const DATE_FIELDS = { updated: "Last updated", submitted: "Date submitted", admission: "Admission date" };
 const SORTS = {
-  priority: "Needs a decision first",
+  priority: "Needs a decision first, newest on top",
   risk_desc: "Risk: high to low", risk_asc: "Risk: low to high",
   conf_asc: "Confidence: lowest first", conf_desc: "Confidence: highest first",
   updated_desc: "Recently updated", updated_asc: "Oldest update",
@@ -71,7 +71,7 @@ function sortClaims(list, sort) {
   const by = (fn, dir = 1) => (a, b) => { const x = fn(a), y = fn(b); return (x < y ? -1 : x > y ? 1 : 0) * dir; };
   const amt = (c) => (c.claim_type === "preauth" ? c.estimated_cost : c.billed) ?? -1;
   const cmp = {
-    priority: (a, b) => ((b.state === "REVIEWER_QUEUE") - (a.state === "REVIEWER_QUEUE")) || by((c) => c.risk_score, -1)(a, b) || by((c) => c.updated_at, -1)(a, b),
+    priority: (a, b) => ((b.state === "REVIEWER_QUEUE") - (a.state === "REVIEWER_QUEUE")) || by((c) => c.updated_at, -1)(a, b) || by((c) => c.id, -1)(a, b),   // newest first within each group
     risk_desc: by((c) => c.risk_score, -1), risk_asc: by((c) => c.risk_score),
     conf_asc: by((c) => c.confidence), conf_desc: by((c) => c.confidence, -1),
     updated_desc: by((c) => c.updated_at, -1), updated_asc: by((c) => c.updated_at),
@@ -108,7 +108,11 @@ export default function Dashboard() {
   const [pageSize, setPageSize] = useState(10);
   const [more, setMore] = useState(false);
 
-  useEffect(() => { api.claims().then(setClaims).catch(setError); }, []);
+  useEffect(() => {
+    api.claims().then(setClaims).catch(setError);
+    const t = setInterval(() => api.claims().then(setClaims).catch(() => {}), 10000);   // pick up newly raised claims
+    return () => clearInterval(t);
+  }, []);
   useEffect(() => { setPage(1); }, [sp, pageSize]);
 
   const set = (patch) => {
