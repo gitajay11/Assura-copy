@@ -159,7 +159,7 @@ SPECS = [
       rec="REJECT", reviewer=True, flags=["DUPLICATE"], payable=False),
     S("p15", "scanned_low_quality_bill", "Scanned, rotated, noisy bill image -> low confidence -> reviewer",
       "Deepak Verma", "1992-02-14", "M", "ASR-HLT-23-0115", H3, "appendectomy", "2026-11-12", 3,
-      "semi-private", 4000, inception="2023-04-01", scanned=True, rec="APPROVE", reviewer=True, low_conf=True),
+      "semi-private", 4000, inception="2023-04-01", scanned=True, rec="APPROVE", reviewer=True, low_conf=True, flags=["UNCLEAR"]),
     S("p16", "los_ambiguous_justification", "5-night appendectomy (max 4) with vague partial justification",
       "Farah Khan", "1986-09-09", "F", "ASR-HLT-22-0116", H1, "appendectomy", "2026-11-14", 5,
       "semi-private", 4000, recovery=RECOVERY_PARTIAL, los_text=RECOVERY_PARTIAL, ambiguous=True,

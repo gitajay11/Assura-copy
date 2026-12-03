@@ -204,7 +204,9 @@
     "expected_state": "REVIEWER_QUEUE",
     "rules_failed": [],
     "rules_review": [],
-    "flag_kinds": [],
+    "flag_kinds": [
+      "UNCLEAR"
+    ],
     "missing_docs": [],
     "expect_low_confidence": true,
     "duplicate_of": null,

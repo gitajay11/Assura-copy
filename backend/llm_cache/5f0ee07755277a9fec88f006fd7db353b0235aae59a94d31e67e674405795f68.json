@@ -1,0 +1,63 @@
+{
+ "model_requested": "qwen/qwen3.8-27b",
+ "model_used": "qwen/qwen3.8-27b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "AJAYKUMAR A",
+    "confidence": 1.0,
+    "snippet": "Patient: AJAYKUMAR A"
+   },
+   "patient_dob": {
+    "value": "1995-03-12",
+    "confidence": 1.0,
+    "snippet": "DOB: 12/03/1995"
+   },
+   "patient_age": {
+    "value": null,
+    "confidence": 1.0,
+    "snippet": ""
+   },
+   "policy_no": {
+    "value": "ASR-HLT-26-0154",
+    "confidence": 1.0,
+    "snippet": "Policy No: ASR-HLT-26-0154"
+   },
+   "hospital": {
+    "value": "Sunrise Multispeciality Hospital, Pune",
+    "confidence": 1.0,
+    "snippet": "Sunrise Multispeciality Hospital, Pune"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 1.0,
+    "snippet": "Diagnosis: Acute appendicitis"
+   },
+   "procedure": {
+    "value": "Laparoscopic appendectomy",
+    "confidence": 1.0,
+    "snippet": "Procedure: Laparoscopic appendectomy"
+   },
+   "admission_date": {
+    "value": "2026-11-20",
+    "confidence": 1.0,
+    "snippet": "Date of admission: 20/11/2026"
+   },
+   "discharge_date": {
+    "value": "2026-11-23",
+    "confidence": 1.0,
+    "snippet": "Date of discharge: 23/11/2026"
+   },
+   "length_of_stay": {
+    "value": 3,
+    "confidence": 1.0,
+    "snippet": "Length of stay: 3 nights"
+   },
+   "los_justification": {
+    "value": null,
+    "confidence": 1.0,
+    "snippet": ""
+   }
+  }
+ }
+}

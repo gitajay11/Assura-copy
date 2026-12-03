@@ -1,0 +1,45 @@
+{
+ "model_requested": "qwen/qwen3.8-27b",
+ "model_used": "qwen/qwen3.8-27b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "AJAYKUMAR A",
+    "confidence": 1.0,
+    "snippet": "Name: AJAYKUMAR A"
+   },
+   "doctor_name": {
+    "value": "Dr. R. Menon",
+    "confidence": 1.0,
+    "snippet": "Dr. R. Menon"
+   },
+   "date": {
+    "value": "2026-11-23",
+    "confidence": 1.0,
+    "snippet": "Date: 23/11/2026"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 1.0,
+    "snippet": "Diagnosis: Acute appendicitis"
+   }
+  },
+  "medications": [
+   {
+    "name": "Tab Augmentin",
+    "dose": "625 mg",
+    "frequency": "1-0-1 x 5 days"
+   },
+   {
+    "name": "Tab Pantoprazole",
+    "dose": "40 mg",
+    "frequency": "1-0-0 before food"
+   },
+   {
+    "name": "Tab Paracetamol",
+    "dose": "650 mg",
+    "frequency": "SOS for pain"
+   }
+  ]
+ }
+}

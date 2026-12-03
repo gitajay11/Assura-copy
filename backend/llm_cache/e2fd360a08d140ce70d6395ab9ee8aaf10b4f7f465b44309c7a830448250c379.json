@@ -1,0 +1,108 @@
+{
+ "model_requested": "qwen/qwen3.8-27b",
+ "model_used": "qwen/qwen3.8-27b",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "AJAYKUMAR A",
+    "confidence": 1.0,
+    "snippet": "Patient: AJAYKUMAR A"
+   },
+   "patient_age": {
+    "value": 31,
+    "confidence": 1.0,
+    "snippet": "Age: 31"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-26-0154",
+    "confidence": 1.0,
+    "snippet": "Policy No: ASR-HLT-26-0154"
+   },
+   "hospital": {
+    "value": "Sunrise Multispeciality Hospital, Pune",
+    "confidence": 1.0,
+    "snippet": "Sunrise Multispeciality Hospital, Pune"
+   },
+   "bill_no": {
+    "value": "SMH/26/48213",
+    "confidence": 1.0,
+    "snippet": "Bill No: SMH/26/48213"
+   },
+   "admission_date": {
+    "value": "2026-11-20",
+    "confidence": 1.0,
+    "snippet": "Admitted: 20/11/2026"
+   },
+   "discharge_date": {
+    "value": "2026-11-23",
+    "confidence": 1.0,
+    "snippet": "Discharged: 23/11/2026"
+   },
+   "room_type": {
+    "value": "Semi-private",
+    "confidence": 1.0,
+    "snippet": "Room: Semi-private"
+   },
+   "room_rent_per_day": {
+    "value": 6000,
+    "confidence": 1.0,
+    "snippet": "Room rent Rs. 6000 per day"
+   },
+   "bill_total": {
+    "value": 99200,
+    "confidence": 1.0,
+    "snippet": "TOTAL BILL AMOUNT Rs. 99,200"
+   }
+  },
+  "bill_lines": [
+   {
+    "description": "Room rent (semi-private) 3 days",
+    "category": "room",
+    "date": null,
+    "qty": 3,
+    "unit_price": 6000,
+    "amount": 18000
+   },
+   {
+    "description": "Surgeon fee",
+    "category": "doctor_fee",
+    "date": null,
+    "qty": 1,
+    "unit_price": 40000,
+    "amount": 40000
+   },
+   {
+    "description": "Operation theatre charges",
+    "category": "procedure",
+    "date": null,
+    "qty": 1,
+    "unit_price": 25000,
+    "amount": 25000
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "date": null,
+    "qty": 1,
+    "unit_price": 8500,
+    "amount": 8500
+   },
+   {
+    "description": "Laboratory",
+    "category": "lab",
+    "date": null,
+    "qty": 1,
+    "unit_price": 3200,
+    "amount": 3200
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "date": null,
+    "qty": 1,
+    "unit_price": 4500,
+    "amount": 4500
+   }
+  ]
+ }
+}

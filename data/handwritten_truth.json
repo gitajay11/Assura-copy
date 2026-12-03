@@ -1,0 +1,71 @@
+{
+  "note": "Answer key for the handwritten sets; identical for hw01..hw03 (only the handwriting differs).",
+  "documents": {
+    "prescription": {
+      "patient_name": "AJAYKUMAR A",
+      "doctor_name": "Dr. R. Menon",
+      "date": "2026-11-23",
+      "diagnosis": "Acute appendicitis",
+      "medications": [
+        {
+          "name": "Tab Augmentin 625 mg"
+        },
+        {
+          "name": "Tab Pantoprazole 40 mg"
+        },
+        {
+          "name": "Tab Paracetamol 650 mg"
+        }
+      ]
+    },
+    "bill": {
+      "patient_name": "AJAYKUMAR A",
+      "patient_age": 31,
+      "policy_no": "ASR-HLT-26-0154",
+      "hospital": "Sunrise Multispeciality Hospital, Pune",
+      "bill_no": "SMH/26/48213",
+      "admission_date": "2026-11-20",
+      "discharge_date": "2026-11-23",
+      "room_type": "semi-private",
+      "room_rent_per_day": 6000,
+      "bill_total": 99200,
+      "bill_lines": [
+        {
+          "description": "Room rent (semi-private) 3 days",
+          "amount": 18000
+        },
+        {
+          "description": "Surgeon fee",
+          "amount": 40000
+        },
+        {
+          "description": "Operation theatre charges",
+          "amount": 25000
+        },
+        {
+          "description": "Pharmacy",
+          "amount": 8500
+        },
+        {
+          "description": "Laboratory",
+          "amount": 3200
+        },
+        {
+          "description": "Nursing charges",
+          "amount": 4500
+        }
+      ]
+    },
+    "discharge_summary": {
+      "patient_name": "AJAYKUMAR A",
+      "patient_dob": "1995-03-12",
+      "policy_no": "ASR-HLT-26-0154",
+      "hospital": "Sunrise Multispeciality Hospital, Pune",
+      "diagnosis": "Acute appendicitis",
+      "procedure": "Laparoscopic appendectomy",
+      "admission_date": "2026-11-20",
+      "discharge_date": "2026-11-23",
+      "length_of_stay": 3
+    }
+  }
+}

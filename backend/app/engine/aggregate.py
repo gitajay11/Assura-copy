@@ -47,6 +47,26 @@ def identity_flags(pe: PacketExtraction, policy: Optional[dict]) -> list[Flag]:
     return flags
 
 
+# values the decision rests on: if one of these was read from a photo or scan, a human should look at the original
+KEY_FIELDS = ["patient_name", "patient_dob", "patient_age", "policy_no", "admission_date", "discharge_date",
+              "room_rent_per_day", "bill_total", "estimated_cost", "diagnosis", "procedure"]
+
+
+def unclear_flags(pe: PacketExtraction) -> list[Flag]:
+    """Handwritten or scanned documents have no text layer to check the reading against, and the model is as sure of a
+    wrong digit as of a right one. So say which decisive values came from an image, for the reviewer to check."""
+    scans = {t for t, d in pe.docs.items() if not d.text}
+    if not scans:
+        return []
+    shown = [f"{f.name.replace('_', ' ')}: {f.value} (from {f.source_doc.replace('_', ' ')})" for f in pe.claim.fields
+             if f.name in KEY_FIELDS and f.value is not None and f.source_doc in scans]
+    if not shown:
+        return []
+    return [Flag(kind=FlagKind.UNCLEAR, severity="low",
+                 message="Some values were read from a handwritten or scanned image: check them against the original",
+                 evidence="; ".join(shown))]
+
+
 def policy_document_flags(pe: PacketExtraction, policy: Optional[dict]) -> list[Flag]:
     """If the hospital attached the policy schedule, what it says must agree with the insurer's own record."""
     pd = next((d for d in pe.docs.values() if d.doc_type == DocType.POLICY), None)
@@ -157,7 +177,7 @@ def evaluate(pe: PacketExtraction, claim_type: ClaimType = ClaimType.DISCHARGE,
     if decl:
         flags.append(decl)
     flags += (identity_flags(pe, policy) + policy_document_flags(pe, policy) + billing.audit(c, ref)
-              + los.check(c, ref) + necessity.check(c, ref))
+              + los.check(c, ref) + necessity.check(c, ref) + unclear_flags(pe))
 
     rec = _recommend(rules, flags, breakdown)
     risk = _risk(rules, flags, conf)

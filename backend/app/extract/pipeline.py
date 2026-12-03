@@ -9,6 +9,7 @@ from ..schemas import Claim, DocExtraction, DocType, ExtractedField, FieldConfli
 from .classify import classify
 from .extract import FIELDS, extract_doc
 from .ingest import load
+from ..engine.util import age_on
 
 SUPPORTED = {".pdf", ".jpg", ".jpeg", ".png"}
 CONFLICT_PENALTY = 0.7
@@ -27,6 +28,18 @@ CLINICAL_DOCS = (DocType.DISCHARGE_SUMMARY, DocType.PRESCRIPTION, DocType.LAB_RE
 
 def _norm(v: Any) -> str:
     return re.sub(r"[^a-z0-9]", "", str(v).lower())
+
+
+def age_conflict(docs: dict[str, DocExtraction], values: dict[str, Any]) -> "FieldConflict | None":
+    """An age written on a document must agree with the date of birth: it is the age on the day of admission (or of
+    discharge). A handwritten 31 read as 37 is caught here, because the model is as confident about a wrong digit as
+    about a right one. Returns the disagreement, or None when the ages fit (or there is nothing to compare)."""
+    ok = {age_on(values.get("patient_dob"), values.get(k)) for k in ("admission_date", "discharge_date")} - {None}
+    printed = {t: d.fields["patient_age"].value for t, d in docs.items()
+               if "patient_age" in d.fields and d.fields["patient_age"].value is not None}
+    if not ok or not printed or all(v in ok for v in printed.values()):
+        return None
+    return FieldConflict(field="patient_age", values={**printed, "age from date of birth": min(ok)})
 
 
 def process_packet(folder: str | Path) -> PacketExtraction:
@@ -67,6 +80,12 @@ def merge(docs: dict[str, DocExtraction]) -> PacketExtraction:
 
     claim_fields: list[ExtractedField] = []
     values: dict[str, Any] = {}
+    dob_dates = {n: next((d.fields[n].value for d in by_type.values() if n in d.fields and d.fields[n].value), None)
+                 for n in ("patient_dob", "admission_date", "discharge_date")}
+    ac = age_conflict(docs, dob_dates)
+    if ac and not any(c.field == "patient_age" for c in conflicts):
+        conflicts.append(ac)
+        conflicted.add("patient_age")
     for name in CLAIM_SCALARS:
         cands = [(t, d.fields[name]) for t, d in by_type.items()
                  if name in d.fields and d.fields[name].value is not None]
