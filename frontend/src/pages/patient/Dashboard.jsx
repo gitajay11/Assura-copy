@@ -5,6 +5,7 @@ import { api, patientAuth } from "../../lib/api";
 import { cn, rupees } from "../../lib/utils";
 import { Badge, Card, CardBody } from "../../components/ui/ui";
 import { EmptyState, ErrorBox, Loading } from "../../components/shared";
+import VoiceAssistant from "../../components/VoiceAssistant";
 import { MoneySplit, headline } from "../PatientView";
 
 const BUCKET = {
@@ -171,6 +172,8 @@ export default function PatientDashboard() {
         </div>
       </section>
       <ErrorBox error={error} />
+
+      <VoiceAssistant claims={claims} policies={me.policies} />
 
       <section className="space-y-3" aria-labelledby="policies-h">
         <h2 id="policies-h" className="text-sm font-semibold uppercase tracking-wide text-slate-600">My policies</h2>
