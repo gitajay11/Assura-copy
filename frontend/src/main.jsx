@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import "./index.css";
 import { LangProvider } from "./lib/i18n";
+import PortalMeta from "./components/PortalMeta";
 import Layout from "./components/Layout";
 import Landing from "./pages/Landing";
 import Dashboard from "./pages/Dashboard";
@@ -24,6 +25,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
       <LangProvider>
+      <PortalMeta />
       <Routes>
         <Route path="/" element={<Landing />} />
         {/* Insurer console: one login per insurance provider */}

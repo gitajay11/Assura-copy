@@ -43,6 +43,7 @@ patients hold active policies with the two insurers and show different claim sta
 | Manoj Gupta | `manoj.gupta@example.com` | `9000000111` | `Manoj#2026` | `ASR-HLT-23-0111` (Arogya Shield) | 1 active claim: approved, settlement being prepared |
 | Nila | `nila@example.com` | `9000000130` | `Nila#2026` | `ASR-HLT-26-0130` (Arogya Shield), `ASR-HLT-26-0131` (Jeevan Care), `ASR-HLT-26-0132` (Arogya Shield) | three new policies, one per plan (Gold, Silver, Platinum) and no claims yet: raise one from the hospital portal |
 | Sakthi Barathan | `sakthi.barathan@example.com` | `8825866402` | `0987654321` | `ASR-HLT-26-0140` (Arogya Shield), `ASR-HLT-26-0141` (Jeevan Care) | a Platinum and a Silver policy, no claims yet: upload sample_uploads/sakthi_platinum_clean (settles cleanly) and sakthi_silver_flawed (raises errors) |
+| AJAYKUMAR A | `ajaystark01@gmail.com` | `9000000150` | `0987654321` | `ASR-HLT-26-0150` to `0155`: Gold, Silver and Platinum, each with Arogya Shield and Jeevan Care | six policies, no claims yet: upload the sets in sample_uploads (a01 to a08: a clean and a flawed claim per plan, plus two pre-authorizations, see below); status emails go to this address |
 
 ## Claim tracking without signing in (no password)
 
@@ -58,9 +59,30 @@ Open `/track` and enter the policy number and the policy holder's date of birth.
 | `ASR-HLT-26-0132` | `1993-09-17` | Nila | Arogya Shield |
 | `ASR-HLT-26-0140` | `1994-01-15` | Sakthi Barathan | Arogya Shield |
 | `ASR-HLT-26-0141` | `1994-01-15` | Sakthi Barathan | Jeevan Care |
+| `ASR-HLT-26-0150` | `1995-03-12` | AJAYKUMAR A | Arogya Shield |
+| `ASR-HLT-26-0151` | `1995-03-12` | AJAYKUMAR A | Jeevan Care |
+| `ASR-HLT-26-0152` | `1995-03-12` | AJAYKUMAR A | Arogya Shield |
+| `ASR-HLT-26-0153` | `1995-03-12` | AJAYKUMAR A | Jeevan Care |
+| `ASR-HLT-26-0154` | `1995-03-12` | AJAYKUMAR A | Arogya Shield |
+| `ASR-HLT-26-0155` | `1995-03-12` | AJAYKUMAR A | Jeevan Care |
 
 ## Other secrets (not in this file)
 
 - `GROQ_API_KEY` lives only in `backend/.env` and must never be committed or pasted anywhere.
 - `AUTH_SECRET` (in `backend/.env`) signs session tokens. The built-in default is for demos only; set your own for
   anything beyond that.
+
+## Upload sets for AJAYKUMAR A (`sample_uploads/`)
+
+Raise each from the hospital portal with the insurer and policy shown (Sunrise for the clean sets, MedPlus for the flawed ones).
+
+| Folder | Insurer | Policy | Plan | What it shows |
+|---|---|---|---|---|
+| `a01_ajay_gold_clean` | Arogya Shield | `ASR-HLT-26-0150` | Gold | clean, approve recommended |
+| `a02_ajay_gold_flawed` | Jeevan Care | `ASR-HLT-26-0151` | Gold | room over the Rs. 5,000 cap, duplicate lines |
+| `a03_ajay_silver_clean` | Jeevan Care | `ASR-HLT-26-0153` | Silver | clean, approve recommended |
+| `a04_ajay_silver_flawed` | Arogya Shield | `ASR-HLT-26-0152` | Silver | room over the Rs. 3,000 cap, duplicate lines |
+| `a05_ajay_platinum_clean` | Arogya Shield | `ASR-HLT-26-0154` | Platinum | clean, approve recommended |
+| `a06_ajay_platinum_flawed` | Jeevan Care | `ASR-HLT-26-0155` | Platinum | room over the Rs. 15,000 cap, duplicate and billing flags |
+| `a07_ajay_preauth_clean` | Arogya Shield | `ASR-HLT-26-0150` | Gold | pre-authorization (raise as a pre-authorization), clean, approve recommended |
+| `a08_ajay_preauth_waiting_period` | Jeevan Care | `ASR-HLT-26-0151` | Gold | pre-authorization for cataract inside the waiting period, reject recommended |

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { HeartPulse, LayoutDashboard, LogOut, Search } from "lucide-react";
+import PortalMark from "../../components/PortalMark";
+import { LayoutDashboard, LogOut, Search } from "lucide-react";
 import { patientAuth } from "../../lib/api";
 import ThemeToggle from "../../components/ThemeToggle";
 import { cn } from "../../lib/utils";
@@ -32,7 +33,7 @@ export default function PatientLayout() {
       <a href="#main" className="skip-link">{t("Skip to content")}</a>
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 shadow-[0_1px_0_rgba(15,42,67,0.03)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4">
-          <Link to="/patient" className="flex items-center gap-2 font-bold text-teal-700"><HeartPulse />{t(" Assura ")}<span className="hidden text-xs font-normal text-slate-500 sm:inline">{t("Patient portal")}</span></Link>
+          <Link to="/patient" className="flex items-center gap-2 font-bold text-teal-700"><PortalMark portal="patient" />{t(" Assura ")}<span className="hidden text-xs font-normal text-slate-500 sm:inline">{t("Patient portal")}</span></Link>
           <nav aria-label={t("Primary")} className="flex items-center gap-1">
             <NavLink to="/patient" end className={link}><LayoutDashboard size={15} /> <span className="hidden sm:inline">{t("Dashboard")}</span></NavLink>
             {/* the existing track-a-claim page (policy number + date of birth) */}

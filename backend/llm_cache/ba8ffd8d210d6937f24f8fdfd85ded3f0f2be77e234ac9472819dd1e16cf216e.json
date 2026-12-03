@@ -1,0 +1,49 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "primed_from": "scripts/generate_ajay_sets.py: ground truth of the generated document, not a model call",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "AJAYKUMAR A",
+    "confidence": 0.99,
+    "snippet": "Patient AJAYKUMAR A DOB 1995-03-12"
+   },
+   "patient_dob": {
+    "value": "1995-03-12",
+    "confidence": 0.99,
+    "snippet": "Patient AJAYKUMAR A DOB 1995-03-12"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-26-0151",
+    "confidence": 0.99,
+    "snippet": "Policy No ASR-HLT-26-0151 Sex M"
+   },
+   "hospital": {
+    "value": "MedPlus City Hospital, Hyderabad",
+    "confidence": 0.99,
+    "snippet": "MedPlus City Hospital, Hyderabad"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 0.99,
+    "snippet": "Diagnosis Acute appendicitis Planned procedureLaparoscopic appendectomy"
+   },
+   "procedure": {
+    "value": "Laparoscopic appendectomy",
+    "confidence": 0.99,
+    "snippet": "Diagnosis Acute appendicitis Planned procedureLaparoscopic appendectomy"
+   },
+   "admission_date": {
+    "value": "2026-11-09",
+    "confidence": 0.99,
+    "snippet": "Hospital MedPlus City Hospital, Hyderabad Planned admission2026-11-09"
+   },
+   "estimated_cost": {
+    "value": 95000,
+    "confidence": 0.99,
+    "snippet": "Estimated cost Rs. 95,000 Room type semi-private"
+   }
+  }
+ }
+}

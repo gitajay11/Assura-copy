@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutList, Landmark, LogOut, Repeat } from "lucide-react";
+import PortalMark from "./PortalMark";
+import { LayoutList, LogOut, Repeat } from "lucide-react";
 import { insurerAuth } from "../lib/api";
 import ThemeToggle from "./ThemeToggle";
 import { cn } from "../lib/utils";
@@ -35,7 +36,7 @@ export default function Layout() {
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 shadow-[0_1px_0_rgba(15,42,67,0.03)] backdrop-blur">
         <div className={cn("mx-auto flex h-14 items-center justify-between gap-3 px-4", wide ? "max-w-[110rem]" : "max-w-6xl")}>
           <Link to="/console" className="flex min-w-0 items-center gap-2 font-bold text-teal-700">
-            <Landmark className="shrink-0" />
+            <PortalMark portal="insurer" />
             <span className="truncate">{a.provider_name}</span>
             <span className="hidden text-xs font-normal text-slate-500 sm:inline">{t("Insurer console")}</span>
           </Link>

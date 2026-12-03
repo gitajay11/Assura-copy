@@ -27,10 +27,12 @@ export default function RejectionCard({ rej, audience = "patient", provider }) {
                 <div className="min-w-0 text-sm">
                   <div className="font-semibold text-slate-800">{t(r.title)}</div>
                   <p className="text-slate-600">{r.detail}</p>
-                  <details className="mt-1 text-xs text-slate-500">
-                    <summary className="cursor-pointer text-teal-700 hover:underline">{t("Policy clause {clause_id}", { clause_id: r.clause_id })}</summary>
-                    <blockquote className="mt-1 border-l-4 border-teal-200 bg-teal-50/50 px-3 py-2 italic">“{r.clause_text}”</blockquote>
-                  </details>
+                  {r.clause_text && (
+                    <details className="mt-1 text-xs text-slate-500">
+                      <summary className="cursor-pointer text-teal-700 hover:underline">{t("Policy clause {clause_id}", { clause_id: r.clause_id })}</summary>
+                      <blockquote className="mt-1 border-l-4 border-teal-200 bg-teal-50/50 px-3 py-2 italic">“{r.clause_text}”</blockquote>
+                    </details>
+                  )}
                 </div>
               </li>
             ))}

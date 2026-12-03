@@ -1,0 +1,24 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "primed_from": "scripts/generate_ajay_sets.py: ground truth of the generated document, not a model call",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "AJAYKUMAR A",
+    "confidence": 0.99,
+    "snippet": "Name AJAYKUMAR A ID No SYN-7068-7150"
+   },
+   "patient_dob": {
+    "value": "1995-03-12",
+    "confidence": 0.99,
+    "snippet": "Date of birth 1995-03-12 Sex M"
+   },
+   "id_number": {
+    "value": "SYN-7068-7150",
+    "confidence": 0.99,
+    "snippet": "Name AJAYKUMAR A ID No SYN-7068-7150"
+   }
+  }
+ }
+}

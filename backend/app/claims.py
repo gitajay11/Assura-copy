@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
+from sqlalchemy import func
 from sqlmodel import Session, delete, select
 
 from . import audit
@@ -62,6 +63,8 @@ def create_claim(s: Session, files: dict[str, bytes], claim_type: ClaimType = Cl
     names = _save_files(row.id, files)
     audit.record(s, row.id, actor, "claim_submitted", after=", ".join(names),
                  reason=f"provider {provider}, policy {declared_policy_no}" if provider else "")
+    from . import notify
+    notify.note(s, row.id, S.SUBMITTED)      # the patient hears about it as soon as it is created
     s.commit()
     return row
 
@@ -238,6 +241,17 @@ def provider_info(provider_id: str) -> dict:
     return dict(provider=provider_id, provider_name=p["name"] if p else "", provider_short=p["short"] if p else "")
 
 
+def owner_policy(row: ClaimRow) -> str:
+    """The policy a claim belongs to for the patient: the one the hospital declared when raising it (checked against
+    the policy master at entry), else the one read from the documents. Documents that name somebody else's policy are
+    flagged as a mismatch; they must never move the claim into another patient's portal or inbox."""
+    return row.declared_policy_no or row.policy_no
+
+
+# the same rule as owner_policy, for database queries
+OWNER = func.coalesce(func.nullif(ClaimRow.declared_policy_no, ""), ClaimRow.policy_no)
+
+
 def high_risk(row: ClaimRow) -> bool:
     """Risk above the rule-pack threshold: approving then needs an explicit second confirmation."""
     return (row.risk_score or 0) > load().rules["routing"]["high_risk_confirm"]
@@ -325,7 +339,7 @@ def patient_card(row: ClaimRow) -> dict:
     c = json.loads(row.claim_json or "{}")
     bd = _decided_breakdown(row)
     return dict(
-        **provider_info(row.provider), id=row.id, policy_no=row.policy_no, hospital=row.hospital, state=row.state,
+        **provider_info(row.provider), id=row.id, policy_no=owner_policy(row), hospital=row.hospital, state=row.state,
         bucket=bucket(row.state, row.claim_type), claim_type=row.claim_type, estimate=estimate(row),
         owner=row.owner, pending_action=row.pending_action,
         admission_date=c.get("admission_date"), discharge_date=c.get("discharge_date"),
@@ -337,7 +351,7 @@ def patient_card(row: ClaimRow) -> dict:
 
 
 def patient_claims(s: Session, policy_nos: list[str]) -> list[dict]:
-    rows = s.exec(select(ClaimRow).where(ClaimRow.policy_no.in_(policy_nos)).order_by(ClaimRow.updated_at.desc()))
+    rows = s.exec(select(ClaimRow).where(OWNER.in_(policy_nos)).order_by(ClaimRow.updated_at.desc()))
     return [patient_card(r) for r in rows]
 
 
@@ -350,7 +364,7 @@ def patient_policies(s: Session, policy_nos: list[str], today: Optional[str] = N
         p = ref.policies.get(no)
         if not p:
             continue
-        rows = list(s.exec(select(ClaimRow).where(ClaimRow.policy_no == no)))
+        rows = list(s.exec(select(ClaimRow).where(OWNER == no)))
         paid = sum((_decided_breakdown(r) or {}).get("payable", 0) for r in rows if r.claim_type != "preauth")   # a pre-auth limit is not money paid
         out.append(dict(
             **provider_info(p["provider"]), policy_no=no, plan=p["plan"], holder_name=p["holder_name"],
@@ -407,7 +421,7 @@ def patient_policy_detail(s: Session, policy_no: str, today: Optional[str] = Non
                     text=ref.clause_text(c["clause_id"], p)) for c in meta["clauses"]]
     network = sorted((dict(name=h["name"], address=h["address"]) for h in ref.hospitals.values() if h["network"]),
                      key=lambda h: h["name"])
-    rows = s.exec(select(ClaimRow).where(ClaimRow.policy_no == policy_no).order_by(ClaimRow.updated_at.desc()))
+    rows = s.exec(select(ClaimRow).where(OWNER == policy_no).order_by(ClaimRow.updated_at.desc()))
     return dict(**base, dob=p["dob"], gender=p["gender"], inception_date=p["inception_date"],
                 declared_ped=p.get("declared_ped", []), benefits=benefits, waiting_periods=waiting,
                 exclusions=exclusions, clauses=clauses, network=network, claim_list=[patient_card(x) for x in rows])
@@ -437,6 +451,11 @@ def rejection_summary(row: ClaimRow) -> Optional[dict]:
         if f["kind"] == "DUPLICATE" and "earlier claim" in f["message"]:
             reasons.append(dict(title="Duplicate claim", detail=f["message"], clause_id="8.2",
                                 clause_text=load().clause_text("8.2")))
+    bad = [f["message"] for f in dec.get("flags", []) if f["kind"] == "MISMATCH"]
+    if bad:
+        reasons.append(dict(title="The documents do not match", clause_id="", clause_text="",
+                            detail="The documents sent by the hospital do not agree with each other or with your policy: "
+                                   + "; ".join(dict.fromkeys(bad)) + "."))
     return dict(reasons=reasons, reviewer_note=(dec.get("final") or {}).get("patient_note", ""))
 
 
@@ -465,7 +484,7 @@ def patient_lookup(s: Session, policy_no: str, dob: str) -> list[dict]:
     pol = load().policies.get(policy_no.strip().upper())
     if not pol or pol["dob"] != dob.strip():
         raise LookupError("No claim found for these details")
-    rows = s.exec(select(ClaimRow).where(ClaimRow.policy_no == pol["policy_no"]).order_by(ClaimRow.id.desc()))
+    rows = s.exec(select(ClaimRow).where(OWNER == pol["policy_no"]).order_by(ClaimRow.id.desc()))
     return [dict(id=r.id, hospital=r.hospital, admission_date=json.loads(r.claim_json).get("admission_date"),
                  state=r.state, pending_action=r.pending_action, updated_at=r.updated_at.isoformat()) for r in rows]
 

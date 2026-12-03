@@ -12,7 +12,7 @@ from . import audit, auth, claims, explain
 from .config import settings
 from .engine import refdata
 from .llm import LLMUnavailable
-from .models import ClaimRow, Document, get_session
+from .models import ClaimRow, Document, EmailLog, get_session
 from .schemas import ClaimType
 from .tracker import IllegalTransition
 
@@ -316,7 +316,7 @@ def patient_my_claim(claim_id: int, user: dict = Depends(auth.current_patient), 
 
 def _patient_claim(s: Session, claim_id: int, user: dict) -> ClaimRow:
     row = _get(s, claim_id)
-    if row.policy_no not in user["policies"]:
+    if claims.owner_policy(row) not in user["policies"]:
         raise HTTPException(403, "This claim is not on one of your policies")
     return row
 
@@ -357,6 +357,15 @@ def patient_message(claim_id: int, lang: str = "en", s: Session = Depends(get_se
     facts = explain.patient_facts(row, claims._load(row))
     facts["delay_reason"] = claims.track(row)["delay_reason"]
     return explain.patient_message(facts, lang)
+
+
+@router.get("/claims/{claim_id}/emails")
+def get_emails(claim_id: int, ins: dict = Depends(auth.current_insurer), s: Session = Depends(get_session)):
+    """The updates e-mailed to the patient about this claim, and whether each one was sent."""
+    _insurer_claim(s, claim_id, ins)
+    rows = s.exec(select(EmailLog).where(EmailLog.claim_id == claim_id).order_by(EmailLog.id))
+    return [dict(id=m.id, ts=m.created_at.isoformat(), state=m.state, to=m.to_addr, subject=m.subject, status=m.status,
+                 error=m.error, text=m.body_text) for m in rows]
 
 
 @router.get("/claims/{claim_id}/audit")

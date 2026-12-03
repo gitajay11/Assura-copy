@@ -23,6 +23,8 @@ def transition(s: Session, row: ClaimRow, new: ClaimState, actor: str, reason: s
     record(s, row.id, actor, "state_change", cur.value, new.value, reason)
     row.state, row.owner, row.sla_due_at, row.updated_at = new.value, OWNER[new].value, sla_due(new, now), now
     s.add(row)
+    from . import notify      # imported here: notify itself uses this module
+    notify.note(s, row.id, new)
 
 
 def trail(s: Session, claim_id: int) -> list[AuditEvent]:

@@ -83,6 +83,20 @@ class Message(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_now)
 
 
+class EmailLog(SQLModel, table=True):
+    """Every patient e-mail Assura tried to send: what it said, to whom, and whether the mail server took it."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    claim_id: int = Field(index=True)
+    state: str = ""          # the claim state this update was about
+    to_addr: str = ""
+    subject: str = ""
+    body_text: str = ""
+    body_html: str = ""
+    status: str = "pending"  # sent | failed | skipped
+    error: str = ""
+    created_at: datetime = Field(default_factory=_now)
+
+
 engine = create_engine(settings.database_url, connect_args={"check_same_thread": False})
 
 

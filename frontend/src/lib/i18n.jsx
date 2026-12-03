@@ -3,13 +3,14 @@
 //   t("Hello, {name}", { name: "Nila" })  -> placeholders are filled after translating
 import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
+// Order here is the order of the language menu. English stays the default.
 export const LANGUAGES = {
-  en: { label: "English", locale: "en-IN", speech: "en-IN" },
-  hi: { label: "हिन्दी", locale: "hi-IN", speech: "hi-IN" },
-  ta: { label: "தமிழ்", locale: "ta-IN", speech: "ta-IN" },
-  te: { label: "తెలుగు", locale: "te-IN", speech: "te-IN" },
-  ml: { label: "മലയാളം", locale: "ml-IN", speech: "ml-IN" },
-  kn: { label: "ಕನ್ನಡ", locale: "kn-IN", speech: "kn-IN" },
+  ta: { label: "தமிழ்", name: "Tamil", locale: "ta-IN", speech: "ta-IN" },
+  en: { label: "English", name: "English", locale: "en-IN", speech: "en-IN" },
+  ml: { label: "മലയാളം", name: "Malayalam", locale: "ml-IN", speech: "ml-IN" },
+  te: { label: "తెలుగు", name: "Telugu", locale: "te-IN", speech: "te-IN" },
+  kn: { label: "ಕನ್ನಡ", name: "Kannada", locale: "kn-IN", speech: "kn-IN" },
+  hi: { label: "हिन्दी", name: "Hindi", locale: "hi-IN", speech: "hi-IN" },
 };
 const KEY = "assura_lang";
 const loaders = {

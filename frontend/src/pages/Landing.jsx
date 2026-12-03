@@ -1,13 +1,14 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Building2, ClipboardCheck, FileSearch, HeartPulse, Scale, ShieldCheck, UserCheck } from "lucide-react";
+import PortalMark from "../components/PortalMark";
+import { ArrowRight, FileSearch, Scale, ShieldCheck, UserCheck } from "lucide-react";
 import { Card, CardBody } from "../components/ui/ui";
 import ThemeToggle from "../components/ThemeToggle";
 import { t } from "../lib/i18n";
 
 const PORTALS = [
-  { to: "/hospital", icon: Building2, who: "For hospital billing desks", title: "Hospital portal", text: "Raise a cashless claim, upload missing documents and answer insurer queries.", cta: "Hospital sign-in" },
-  { to: "/patient", icon: HeartPulse, who: "For patients", title: "Patient portal", text: "See your policies and follow every claim, with plain-language reasons if something is not covered.", cta: "Patient sign-in" },
-  { to: "/console", icon: ClipboardCheck, who: "For insurance reviewers", title: "Insurer console", text: "Review AI recommendations with the policy clause quoted, then approve, query or reject.", cta: "Insurer sign-in" },
+  { to: "/hospital", portal: "hospital", who: "For hospital billing desks", title: "Hospital portal", text: "Raise a cashless claim, upload missing documents and answer insurer queries.", cta: "Hospital sign-in" },
+  { to: "/patient", portal: "patient", who: "For patients", title: "Patient portal", text: "See your policies and follow every claim, with plain-language reasons if something is not covered.", cta: "Patient sign-in" },
+  { to: "/console", portal: "insurer", who: "For insurance reviewers", title: "Insurer console", text: "Review AI recommendations with the policy clause quoted, then approve, query or reject.", cta: "Insurer sign-in" },
 ];
 
 const PRINCIPLES = [
@@ -21,7 +22,7 @@ export default function Landing() {
     <div className="min-h-screen bg-gradient-to-b from-teal-50 via-white to-slate-50">
       <a href="#portals" className="skip-link">{t("Skip to portals")}</a>
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
-        <span className="flex items-center gap-2 text-xl font-bold text-teal-700"><ShieldCheck size={26} aria-hidden="true" />{t(" Assura")}</span>
+        <span className="flex items-center gap-2 text-xl font-bold text-teal-700"><PortalMark portal="assura" size={34} />{t(" Assura")}</span>
         <div className="flex items-center gap-1"><Link to="/track" className="rounded-lg px-3 py-2 text-sm font-medium text-teal-700 hover:bg-teal-50">{t("Track a claim")}</Link><ThemeToggle /></div>
       </header>
 
@@ -34,13 +35,11 @@ export default function Landing() {
         </section>
 
         <section id="portals" aria-label={t("Choose your portal")} className="grid gap-5 md:grid-cols-3">
-          {PORTALS.map(({ to, icon: Icon, who, title, text, cta }, i) => (
+          {PORTALS.map(({ to, portal, who, title, text, cta }, i) => (
             <Link key={to} to={to} className="fade-up group block rounded-xl" style={{ animationDelay: `${i * 60}ms` }}>
               <Card className="h-full transition duration-200 group-hover:-translate-y-0.5 group-hover:border-teal-300 group-hover:shadow-lg group-hover:shadow-sky-900/5">
                 <CardBody className="flex h-full flex-col gap-3 p-6">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-600 transition group-hover:bg-teal-600 group-hover:text-white">
-                    <Icon size={26} aria-hidden="true" />
-                  </span>
+                  <PortalMark portal={portal} size={48} className="transition duration-200 group-hover:scale-105" />
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t(who)}</p>
                   <h2 className="-mt-2 text-lg font-semibold">{t(title)}</h2>
                   <p className="flex-1 text-sm text-slate-600">{t(text)}</p>

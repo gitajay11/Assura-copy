@@ -14,5 +14,7 @@ def client(tmp_path, monkeypatch):
                                                         connect_args={"check_same_thread": False}))
     monkeypatch.setattr(settings, "uploads_dir", str(tmp_path / "up"))
     monkeypatch.setattr(settings, "llm_offline", True)
+    monkeypatch.setattr(settings, "smtp_async", False)   # mail is sent inline so tests can read it straight away
+    monkeypatch.setattr(settings, "smtp_host", "")        # never touch a real mail server
     with TestClient(app) as c:
         yield c

@@ -1,0 +1,29 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "primed_from": "scripts/generate_ajay_sets.py: ground truth of the generated document, not a model call",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "AJAYKUMAR A",
+    "confidence": 0.99,
+    "snippet": "Patient AJAYKUMAR A Date 2026-12-08"
+   },
+   "doctor_name": {
+    "value": "Dr. A. Kapoor",
+    "confidence": 0.99,
+    "snippet": "Doctor Dr. A. Kapoor Policy No ASR-HLT-26-0151"
+   },
+   "date": {
+    "value": "2026-12-08",
+    "confidence": 0.99,
+    "snippet": "Patient AJAYKUMAR A Date 2026-12-08"
+   },
+   "diagnosis": {
+    "value": "Senile cataract right eye - gradual diminution of vision",
+    "confidence": 0.99,
+    "snippet": "Senile cataract right eye - gradual diminution of vision"
+   }
+  }
+ }
+}

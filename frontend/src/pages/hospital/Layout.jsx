@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Building2, FilePlus2, LayoutDashboard, LogOut } from "lucide-react";
+import PortalMark from "../../components/PortalMark";
+import { FilePlus2, LayoutDashboard, LogOut } from "lucide-react";
 import { auth } from "../../lib/api";
 import ThemeToggle from "../../components/ThemeToggle";
 import { cn } from "../../lib/utils";
@@ -33,7 +34,7 @@ export default function HospitalLayout() {
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 shadow-[0_1px_0_rgba(15,42,67,0.03)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
           <Link to="/hospital" className="flex min-w-0 items-center gap-2 font-bold text-teal-700">
-            <Building2 className="shrink-0" />
+            <PortalMark portal="hospital" />
             <span className="truncate">{a.hospital}</span>
           </Link>
           <nav aria-label={t("Primary")} className="flex shrink-0 items-center gap-1">

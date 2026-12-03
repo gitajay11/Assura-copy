@@ -73,6 +73,21 @@
         "ASR-HLT-26-0141"
       ],
       "password_hash": "pbkdf2$120000$b12364edbe8fdff5fb9f562f11e4dcfc$298d14335177877617bbaabc491f66ad7d9cbfd7c3f8d5bc8f0a6368a982b7f4"
+    },
+    {
+      "login_id": "ajaystark01@gmail.com",
+      "mobile": "9000000150",
+      "patient_id": "ajaykumar-a",
+      "name": "AJAYKUMAR A",
+      "policies": [
+        "ASR-HLT-26-0150",
+        "ASR-HLT-26-0151",
+        "ASR-HLT-26-0152",
+        "ASR-HLT-26-0153",
+        "ASR-HLT-26-0154",
+        "ASR-HLT-26-0155"
+      ],
+      "password_hash": "pbkdf2$120000$20b0f16854ae2cb9ff9b8c49705f4cd6$dff3b38f4370e56671dc5d2d69f516f051caa6c029a88d358a245a292c016219"
     }
   ]
 }

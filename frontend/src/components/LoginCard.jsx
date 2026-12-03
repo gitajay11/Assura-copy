@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
+import PortalMark from "./PortalMark";
 import { ArrowLeft, Eye, EyeOff, Lock, User } from "lucide-react";
 import { Button, Card, CardBody } from "./ui/ui";
 import { ErrorBox } from "./shared";
@@ -14,7 +15,7 @@ import { t } from "../lib/i18n";
  * Fields are validated in the browser first (clear, specific messages); the server validates again.
  */
 export default function LoginCard({
-  icon: Icon, heading, subtitle, placeholder, login, footer,
+  portal, heading, subtitle, placeholder, login, footer,
   idLabel = "Login id (email)", idType = "email", validateId = validateEmail, inputMode,
 }) {
   const uid = useId();
@@ -61,7 +62,7 @@ export default function LoginCard({
         <Card className="shadow-lg shadow-sky-900/5">
           <CardBody className="space-y-6 p-7 sm:p-8">
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white"><Icon size={22} aria-hidden="true" /></span>
+              <PortalMark portal={portal} size={44} />
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">{heading}</p>
                 <h1 className="text-xl font-semibold leading-tight">{t("Sign in")}</h1>

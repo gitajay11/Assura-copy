@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from . import notify  # noqa: F401  (registers the e-mail hook on session commits)
 from .api import router
 from .config import settings
 from .models import init_db
