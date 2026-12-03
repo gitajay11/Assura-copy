@@ -12,7 +12,8 @@ from .config import settings
 from .engine.aggregate import evaluate
 from .engine.refdata import load
 from .extract.pipeline import process_packet
-from .models import ClaimRow, Document, FlagRow, Message, RuleResultRow
+from . import models
+from .models import ClaimRow, Document, FlagRow, Message, RuleResultRow, StoredFile
 from .schemas import ClaimState as S, ClaimType, Evaluation, Recommendation as Rec
 from .tracker import pending_action, tracker
 
@@ -27,14 +28,28 @@ class BadRequest(ValueError):
 
 
 def claim_dir(claim_id: int) -> Path:
-    return Path(settings.uploads_dir) / str(claim_id)
+    """The claim's working folder. Files that are in the database but missing on disk (after a restart on a host with a
+    temporary disk) are written back first, so every reader sees the full set."""
+    d = Path(settings.uploads_dir) / str(claim_id)
+    try:
+        with Session(models.engine) as s:
+            have = {p.name for p in d.iterdir()} if d.exists() else set()
+            missing = [n for n in s.exec(select(StoredFile.name).where(StoredFile.claim_id == claim_id)) if n not in have]
+            for n in missing:
+                row = s.exec(select(StoredFile).where(StoredFile.claim_id == claim_id, StoredFile.name == n)).first()
+                d.mkdir(parents=True, exist_ok=True)
+                (d / n).write_bytes(row.data)
+    except Exception:       # the folder still works for files that are there; never fail a request over a restore
+        pass
+    return d
 
 
 def _load(row: ClaimRow) -> dict:
     return json.loads(row.decision_json or "{}")
 
 
-def _save_files(claim_id: int, files: dict[str, bytes]) -> list[str]:
+def _save_files(s: Session, claim_id: int, files: dict[str, bytes]) -> list[str]:
+    """Write the uploads to the working folder and keep a copy in the database (the caller commits)."""
     d = claim_dir(claim_id)
     d.mkdir(parents=True, exist_ok=True)
     saved = []
@@ -43,6 +58,8 @@ def _save_files(claim_id: int, files: dict[str, bytes]) -> list[str]:
         if Path(name).suffix.lower() not in ALLOWED_EXT:
             raise BadRequest(f"Unsupported file type: {name} (use PDF, JPG or PNG)")
         (d / name).write_bytes(data)
+        s.exec(delete(StoredFile).where(StoredFile.claim_id == claim_id, StoredFile.name == name))   # a re-upload replaces the old file
+        s.add(StoredFile(claim_id=claim_id, name=name, data=data))
         saved.append(name)
     return saved
 
@@ -60,7 +77,7 @@ def create_claim(s: Session, files: dict[str, bytes], claim_type: ClaimType = Cl
     s.add(row)
     s.commit()
     s.refresh(row)
-    names = _save_files(row.id, files)
+    names = _save_files(s, row.id, files)
     audit.record(s, row.id, actor, "claim_submitted", after=", ".join(names),
                  reason=f"provider {provider}, policy {declared_policy_no}" if provider else "")
     from . import notify
@@ -72,7 +89,7 @@ def create_claim(s: Session, files: dict[str, bytes], claim_type: ClaimType = Cl
 def add_documents(s: Session, row: ClaimRow, files: dict[str, bytes], actor: str = "hospital") -> None:
     if S(row.state) != S.AWAITING_HOSPITAL:
         raise BadRequest(f"Claim is {row.state}; documents can only be added while it awaits the hospital")
-    names = _save_files(row.id, files)
+    names = _save_files(s, row.id, files)
     audit.record(s, row.id, actor, "documents_added", after=", ".join(names))
     s.commit()
 

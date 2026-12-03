@@ -1,6 +1,7 @@
 # Render blueprint for the Assura backend (FastAPI). The frontend is deployed separately on Vercel.
-# Free plan: the filesystem is wiped on every restart/redeploy, so the SQLite database (claims) starts empty each time.
-# The cached sample claims still work offline. For data that survives restarts, use a paid plan and uncomment the disk.
+# Free plan: the filesystem is wiped on every restart/redeploy. Claims, audit events, e-mail log and uploaded documents
+# are therefore kept in a Neon Postgres database: set DATABASE_URL (below) and they survive restarts.
+# Without DATABASE_URL the app falls back to a local SQLite file, which starts empty after each restart.
 services:
   - type: web
     name: assura-api
@@ -16,7 +17,9 @@ services:
         generateValue: true
       - key: ALLOWED_ORIGINS      # set to your Vercel URL, e.g. https://assura.vercel.app
         sync: false
-      - key: GROQ_API_KEY         # optional: only needed for documents that are not already in backend/llm_cache
+      - key: DATABASE_URL         # Neon connection string (postgresql://...neon.tech/neondb?sslmode=require)
+        sync: false
+      - key: GROQ_API_KEY        # optional: only needed for documents that are not already in backend/llm_cache
         sync: false
     # disk:                       # paid plans only; keeps the database, uploads and new cache entries
     #   name: assura-data

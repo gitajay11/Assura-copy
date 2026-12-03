@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
+from sqlalchemy import Column, LargeBinary
 from sqlmodel import Field, SQLModel, create_engine
 
 from .config import settings
@@ -97,7 +98,28 @@ class EmailLog(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_now)
 
 
-engine = create_engine(settings.database_url, connect_args={"check_same_thread": False})
+class StoredFile(SQLModel, table=True):
+    """An uploaded document kept in the database. The uploads folder is only a working copy: on hosts with a temporary disk
+    (Render's free plan) it is wiped on every restart, so the folder is rebuilt from these rows when a claim is opened."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    claim_id: int = Field(index=True)
+    name: str
+    data: bytes = Field(sa_column=Column(LargeBinary, nullable=False))
+
+
+def make_engine(url: str):
+    """SQLite for local work, or Postgres (for example Neon) when DATABASE_URL points at one."""
+    if url.startswith("sqlite"):
+        return create_engine(url, connect_args={"check_same_thread": False})
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url[len("postgresql://"):]
+    # pre-ping + recycle: serverless Postgres closes idle connections, so test one before using it
+    return create_engine(url, pool_pre_ping=True, pool_recycle=300, pool_size=5, max_overflow=5)
+
+
+engine = make_engine(settings.database_url)
 
 
 def init_db() -> None:
