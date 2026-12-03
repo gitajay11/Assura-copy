@@ -5,9 +5,12 @@ commits, `_after_commit` hands each note to `deliver`, which builds the message 
 stores an `EmailLog` row. Mail never blocks or breaks the claim itself: failures are logged, not raised.
 The AI recommends, a human decides: these mails only report what the rules engine and the reviewer already decided."""
 import html as H
+import json
 import re
 import smtplib
 import ssl
+import urllib.error
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -184,7 +187,29 @@ def build(s: Session, row: ClaimRow, state: S) -> tuple[str, str, str]:
 
 # ------------------------------------------------------------------ sending
 def smtp_ready() -> bool:
-    return bool(settings.smtp_host.strip())
+    """True when some way of sending mail is configured: the HTTPS API (BREVO_API_KEY) or an SMTP server."""
+    return bool(settings.brevo_api_key.strip() or settings.smtp_host.strip())
+
+
+def send_api(to: str, subject: str, text: str, html: str) -> None:
+    """One message through Brevo's HTTPS API. Render's free tier blocks the SMTP ports but allows HTTPS."""
+    sender = settings.smtp_from or settings.smtp_user
+    if not sender:
+        raise RuntimeError("Set SMTP_FROM (a sender address verified in Brevo)")
+    body = json.dumps({"sender": {"name": settings.smtp_from_name, "email": sender}, "to": [{"email": to}],
+                       "subject": subject, "htmlContent": html, "textContent": text}).encode()
+    req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", data=body, method="POST",
+                                 headers={"api-key": settings.brevo_api_key.strip(), "content-type": "application/json",
+                                          "accept": "application/json"})
+    try:
+        urllib.request.urlopen(req, timeout=settings.smtp_timeout).read()
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"Brevo HTTP {exc.code}: {exc.read().decode(errors='replace')[:300]}") from None
+
+
+def send_mail(to: str, subject: str, text: str, html: str) -> None:
+    """HTTPS API when BREVO_API_KEY is set, otherwise SMTP."""
+    (send_api if settings.brevo_api_key.strip() else send_smtp)(to, subject, text, html)
 
 
 def send_smtp(to: str, subject: str, text: str, html: str) -> None:
@@ -221,10 +246,10 @@ def deliver(claim_id: int, state_value: str) -> Optional[int]:
             if not to:
                 log.status, log.error = "skipped", "No patient e-mail address is on file for this policy"
             elif not smtp_ready():
-                log.status, log.error = "skipped", "SMTP is not configured (set SMTP_HOST in backend/.env)"
+                log.status, log.error = "skipped", "E-mail is not configured (set BREVO_API_KEY or SMTP_HOST)"
             else:
                 try:
-                    send_smtp(target, subject, text, page)
+                    send_mail(target, subject, text, page)
                     log.status = "sent"
                     if target != to:
                         log.error = f"Redirected to {target} (SMTP_REDIRECT_TO)"
@@ -266,7 +291,7 @@ if __name__ == "__main__":     # python -m app.notify you@example.com  -> checks
     import sys
     dest = sys.argv[1] if len(sys.argv) > 1 else settings.smtp_redirect_to
     if not smtp_ready() or not dest:
-        sys.exit("Set SMTP_HOST (and the other SMTP_* values) in backend/.env and pass a destination address.")
-    send_smtp(dest, "Assura test message", "SMTP is working. Patient claim updates will be sent from this address.",
-              "<p>SMTP is working. Patient claim updates will be sent from this address.</p>")
+        sys.exit("Set BREVO_API_KEY or SMTP_HOST (and the other values) in backend/.env and pass a destination address.")
+    send_mail(dest, "Assura test message", "Mail is working. Patient claim updates will be sent from this address.",
+              "<p>Mail is working. Patient claim updates will be sent from this address.</p>")
     print(f"Test message sent to {dest}")

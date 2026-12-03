@@ -79,7 +79,7 @@ def test_query_to_the_hospital_is_mailed_as_waiting_for_the_hospital(client, hos
 def test_without_smtp_the_claim_still_works_and_mails_are_kept_as_skipped(client, hosp, ins):
     assert raise_claim(client, hosp, "p01").status_code == 201
     rows = log(client, ins)
-    assert len(rows) == 3 and {r["status"] for r in rows} == {"skipped"} and "SMTP is not configured" in rows[0]["error"]
+    assert len(rows) == 3 and {r["status"] for r in rows} == {"skipped"} and "not configured" in rows[0]["error"]
     assert rows[-1]["text"].startswith("Hello Anita Deshmukh")
 
 
@@ -109,3 +109,27 @@ def test_only_insurers_can_read_the_mail_log(client, hosp, ins, outbox):
 
 def test_recipient_is_the_policy_holders_account_and_html_is_escaped():
     assert notify.patient_email("ASR-HLT-24-0101") == ANITA and notify.patient_email("NOPE") == ""
+
+
+def test_http_api_is_used_when_brevo_key_is_set(monkeypatch):
+    """Render's free tier blocks SMTP, so with BREVO_API_KEY the mail goes over HTTPS instead."""
+    import json
+    from app import notify
+    sent = {}
+
+    class Resp:
+        def read(self):
+            return b"{}"
+
+    def fake_open(req, timeout=0):
+        sent["url"], sent["key"], sent["body"] = req.full_url, req.get_header("Api-key"), json.loads(req.data)
+        return Resp()
+
+    monkeypatch.setattr(notify.settings, "brevo_api_key", "k-123")
+    monkeypatch.setattr(notify.settings, "smtp_from", "from@example.com")
+    monkeypatch.setattr(notify.urllib.request, "urlopen", fake_open)
+    monkeypatch.setattr(notify, "send_smtp", lambda *a: (_ for _ in ()).throw(AssertionError("SMTP must not be used")))
+    assert notify.smtp_ready()
+    notify.send_mail("pat@example.com", "Subj", "plain", "<p>html</p>")
+    assert sent["url"] == "https://api.brevo.com/v3/smtp/email" and sent["key"] == "k-123"
+    assert sent["body"]["to"] == [{"email": "pat@example.com"}] and sent["body"]["sender"]["email"] == "from@example.com"

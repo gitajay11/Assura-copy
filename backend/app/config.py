@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     allowed_origins: str = ""  # hosted frontend origin(s), comma separated, e.g. https://assura.vercel.app
 
     # Patient e-mail updates over SMTP. Leave SMTP_HOST empty to keep mail off (each message is still stored as "skipped").
+    brevo_api_key: str = ""              # e-mail over HTTPS (port 443) for hosts that block SMTP, e.g. Render free tier
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_user: str = ""
