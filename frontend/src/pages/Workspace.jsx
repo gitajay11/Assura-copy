@@ -338,7 +338,7 @@ export default function Workspace() {
       <ErrorBox error={error} />
       {d?.tracker?.delay_reason && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{tx(d.tracker.delay_reason)}</p>}
 
-      <div className="grid gap-3 lg:h-[calc(100vh-9.5rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[16.5rem_minmax(0,1fr)_25rem]">
+      <div className="grid gap-3 lg:h-[calc(100vh-10.5rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[16.5rem_minmax(0,1fr)_25rem]">
         <QueueRail list={list && queue} activeId={+id} q={q} setQ={setQ} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} pendingCount={pendingCount} />
         {d ? <>
           <Viewer key={d.id} d={d} focus={focus} clearFocus={() => setFocus(null)} />

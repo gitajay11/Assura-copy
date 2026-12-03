@@ -223,7 +223,7 @@ export default function HospitalSubmit() {
           </CardBody>
         </Card>
 
-        <aside aria-label={t("Claim summary")} className="space-y-3 lg:sticky lg:top-20">
+        <aside aria-label={t("Claim summary")} className="space-y-3 lg:sticky lg:top-24">
           <Card>
             <CardBody className="space-y-4">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t("Summary")}</h2>

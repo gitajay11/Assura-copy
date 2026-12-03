@@ -213,14 +213,16 @@ export default function PatientDashboard() {
           )}
         </section>
 
-        <aside className="space-y-6 lg:sticky lg:top-24 lg:col-span-5 xl:col-span-4">
+        <aside className="lg:sticky lg:top-24 lg:col-span-5 xl:col-span-4">
           <VoiceAssistant claims={claims} policies={me.policies} />
-          <section className="space-y-3" aria-labelledby="policies-h">
-            <h2 id="policies-h" className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t("My policies")}</h2>
-            <div className="grid gap-4">{me.policies.map((p) => <PolicyCard key={p.policy_no} p={p} />)}</div>
-          </section>
         </aside>
       </div>
+
+      {/* all policies side by side, so a long list spreads across the page instead of down it */}
+      <section className="space-y-3" aria-labelledby="policies-h">
+        <h2 id="policies-h" className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t("My policies")} <span className="ml-1 rounded-full bg-slate-200/70 px-1.5 text-xs tabular">{me.policies.length}</span></h2>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{me.policies.map((p) => <PolicyCard key={p.policy_no} p={p} />)}</div>
+      </section>
     </div>
   );
 }
