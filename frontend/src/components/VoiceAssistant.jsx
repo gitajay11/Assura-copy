@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Send, Square, Volume2 } from "lucide-react";
 import { cn } from "../lib/utils";
-import { LANGUAGES, t, useLang } from "../lib/i18n";
+import { LANGUAGES, ensureLang, t, tFor, useLang } from "../lib/i18n";
 import { answer } from "../lib/voiceStatus";
 import { Button, Card, CardBody, Input } from "./ui/ui";
 
@@ -30,7 +30,8 @@ function speak(text, lang, onEnd) {
 
 /** Ask about your claims by voice (or by typing). Answers come only from the signed-in patient's own data. */
 export default function VoiceAssistant({ claims, policies }) {
-  const { lang } = useLang();   // the portal language: questions are understood and answers spoken in it
+  const { lang: portal } = useLang();
+  const [lang, setLang] = useState(portal);      // the language you speak and are answered in: starts as the portal language, can be changed here
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [typed, setTyped] = useState("");
@@ -52,9 +53,17 @@ export default function VoiceAssistant({ claims, policies }) {
     if (!text) return;
     const a = answer(text, { claims, policies }, lang);
     setNote("");
-    setTurn({ q: text, a });
+    setTurn({ q: text, a, lang });
     setSpeaking(canSpeak);
     speak(a, lang, () => setSpeaking(false));
+  };
+
+  const pick = async (code) => {      // the answers need that language's dictionary, which is only loaded for the portal language
+    stopAll();
+    await ensureLang(code);
+    setLang(code);
+    setTurn(null);
+    setNote("");
   };
 
   const listen = () => {
@@ -80,7 +89,15 @@ export default function VoiceAssistant({ claims, policies }) {
             <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t("Ask about your claim")}</h2>
             <p className="mt-1 text-sm text-slate-600">{t("Say or type a question, like \"What is my claim status?\" Replies use only your own claims.")}</p>
           </div>
-          <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700" title={t("Change the language from the header")}>{LANGUAGES[lang].label}</span>
+        </div>
+
+        <div role="radiogroup" aria-label={t("Voice language")} className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs font-medium text-slate-600">{t("Voice language")}</span>
+          {Object.entries(LANGUAGES).map(([code, l]) => (
+            <button key={code} type="button" role="radio" aria-checked={code === lang} onClick={() => pick(code)}
+              className={cn("min-h-9 rounded-full px-3 text-sm font-medium ring-1 ring-inset transition",
+                code === lang ? "bg-sky-600 text-white ring-sky-600" : "bg-slate-50 text-slate-700 ring-slate-300 hover:bg-slate-100")}>{l.label}</button>
+          ))}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -100,7 +117,7 @@ export default function VoiceAssistant({ claims, policies }) {
         {!Recognition && <p className="text-xs text-slate-600">{t("Voice input is not supported in this browser. Use Chrome or Edge for the microphone, or type your question.")}</p>}
 
         <div className="flex flex-wrap gap-2" aria-label={t("Suggested questions")}>
-          {SUGGEST.map((sq) => t(sq)).map((s) => (
+          {SUGGEST.map((sq) => tFor(lang)(sq)).map((s) => (
             <button key={s} type="button" onClick={() => ask(s)}
               className="min-h-9 rounded-full bg-slate-50 px-3 text-xs font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-100">{s}</button>
           ))}
@@ -113,13 +130,13 @@ export default function VoiceAssistant({ claims, policies }) {
               <p className="text-xs text-slate-600">{t("You asked:")} <span className="font-medium text-slate-800">“{turn.q}”</span></p>
               <p className="flex gap-2 text-base leading-relaxed text-slate-900">
                 <Volume2 size={18} className={cn("mt-1 shrink-0", speaking ? "text-teal-600" : "text-slate-400")} aria-hidden="true" />
-                <span lang={lang}>{turn.a}</span>
+                <span lang={turn.lang}>{turn.a}</span>
               </p>
               {canSpeak && (
                 <div className="flex gap-2 pl-7">
                   {speaking
                     ? <Button type="button" size="sm" variant="outline" onClick={stopAll}><Square size={12} aria-hidden="true" /> {t("Stop")}</Button>
-                    : <Button type="button" size="sm" variant="outline" onClick={() => { setSpeaking(true); speak(turn.a, lang, () => setSpeaking(false)); }}><Volume2 size={12} aria-hidden="true" /> {t("Play again")}</Button>}
+                    : <Button type="button" size="sm" variant="outline" onClick={() => { setSpeaking(true); speak(turn.a, turn.lang, () => setSpeaking(false)); }}><Volume2 size={12} aria-hidden="true" /> {t("Play again")}</Button>}
                 </div>
               )}
             </div>

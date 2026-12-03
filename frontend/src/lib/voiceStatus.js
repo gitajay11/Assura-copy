@@ -27,7 +27,7 @@ export function describeClaim(c, lang = "en") {
   const pre = c.claim_type === "preauth";
   const stop = full(lang);
   const parts = [t(pre ? "Pre-authorization {id}." : "Claim {id}.", { id: c.id })];
-  parts.push(`${headline(c.state, c.claim_type).replace(/[.।]$/, "")}${stop}`);
+  parts.push(`${headline(c.state, c.claim_type, lang).replace(/[.।]$/, "")}${stop}`);
   const owner = OWNER[c.owner];
   if (owner && !DONE.has(c.state) && c.state !== "APPROVED") parts.push(t("It is with {owner} right now.", { owner: t(owner) }));
   if (c.pending_action && !DONE.has(c.state) && c.state !== "APPROVED") parts.push(`${tx(c.pending_action, lang).replace(/[.।]$/, "")}${stop}`);

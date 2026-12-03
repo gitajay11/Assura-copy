@@ -32,6 +32,9 @@ async function load(lang) {
   if (lang !== "en" && !cache[lang]) cache[lang] = (await loaders[lang]()).default;
 }
 
+/** Load a language's dictionary without switching the portal to it (the voice assistant can answer in another language). */
+export const ensureLang = (lang) => load(lang);
+
 const fill = (s, vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] === undefined || vars[k] === null ? m : String(vars[k]))) : s);
 
 /** Translate `key` (English) for `lang`, defaulting to the current language. Outer whitespace is preserved. */

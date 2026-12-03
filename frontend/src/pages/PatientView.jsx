@@ -16,7 +16,7 @@ export const PRE_HEADLINE = {
   REVIEWER_QUEUE: "An insurance reviewer will look at your pre-authorization next",
   AI_REVIEW: "Your pre-authorization is being reviewed",
 };
-export const headline = (state, kind) => t((kind === "preauth" && PRE_HEADLINE[state]) || HEADLINE[state]);
+export const headline = (state, kind, lang) => t((kind === "preauth" && PRE_HEADLINE[state]) || HEADLINE[state], undefined, lang);
 
 export const HEADLINE = {
   SUBMITTED: "We have received your claim",

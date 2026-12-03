@@ -600,6 +600,7 @@
  "View policy details": "पॉलिसी का विवरण देखें",
  "View {v0}": "{v0} देखें",
  "Voice input is not supported in this browser. Use Chrome or Edge for the microphone, or type your question.": "इस ब्राउज़र में आवाज़ से इनपुट समर्थित नहीं है। माइक्रोफ़ोन के लिए Chrome या Edge इस्तेमाल करें, या सवाल लिखें।",
+ "Voice language": "आवाज़ की भाषा",
  "Waiting Periods": "प्रतीक्षा अवधि",
  "Waiting for a reviewer to decide": "समीक्षक के निर्णय की प्रतीक्षा",
  "Waiting on hospital": "अस्पताल का इंतज़ार",
