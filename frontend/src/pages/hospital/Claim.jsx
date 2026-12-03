@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertCircle, ArrowLeft, CheckCircle2, Clock, FileText, FileUp, MessageSquareText, X } from "lucide-react";
+import { BackLink } from "../../components/GlassNav";
+import { AlertCircle, CheckCircle2, Clock, FileText, FileUp, MessageSquareText, X } from "lucide-react";
 import { api } from "../../lib/api";
 import { cn, dueLabel, kindLabel, label, rupees, stageStamps } from "../../lib/utils";
 import { Badge, Button, Card, CardBody, CardHeader } from "../../components/ui/ui";
@@ -43,7 +44,7 @@ export default function HospitalClaim() {
   return (
     <div className="space-y-5">
       <div>
-        <Link to="/hospital" className="inline-flex min-h-10 items-center gap-1 rounded-lg pr-2 text-sm font-medium text-slate-600 hover:text-teal-700"><ArrowLeft size={15} aria-hidden="true" />{t(" Dashboard")}</Link>
+        <BackLink to="/hospital">{t(" Dashboard")}</BackLink>
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold">{kindLabel(d)} #{d.id} · {d.patient}</h1>
           <StateBadge state={d.state} />

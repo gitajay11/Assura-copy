@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertCircle, ArrowLeft, CheckCircle2, Clock, Eye, FileText, Hourglass, ListChecks, ShieldCheck, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Eye, FileText, Hourglass, ListChecks, ShieldCheck, XCircle } from "lucide-react";
 import { api } from "../lib/api";
 import { cn, label, rupees } from "../lib/utils";
 import { Button, Card, CardBody, CardHeader } from "../components/ui/ui";
 import { ErrorBox, Loading, Timeline } from "../components/shared";
 import RejectionCard from "../components/RejectionCard";
 import ThemeToggle from "../components/ThemeToggle";
-import { GlassBackdrop, GlassHeader } from "../components/GlassNav";
+import { BackLink, GlassBackdrop, GlassHeader } from "../components/GlassNav";
 import { locale, t } from "../lib/i18n";
 
 // Plain-language status for the patient. No jargon, no internal scores.
@@ -234,7 +234,7 @@ export default function PatientView({ portal = false }) {
   if (portal) {
     return (
       <div className="space-y-4">
-        <Link to="/patient" className="inline-flex min-h-10 items-center gap-1 rounded-lg pr-2 text-sm font-medium text-slate-600 hover:text-teal-700"><ArrowLeft size={14} aria-hidden="true" />{t(" My dashboard")}</Link>
+        <BackLink to="/patient">{t(" My dashboard")}</BackLink>
         {content}
       </div>
     );
@@ -247,6 +247,7 @@ export default function PatientView({ portal = false }) {
         <ThemeToggle />
       </GlassHeader>
       <div className="mx-auto max-w-[1440px] space-y-4 px-4 pb-10 pt-28 sm:px-6 lg:px-8">
+        <BackLink to="/track">{t("Track my claim")}</BackLink>
         {content}
       </div>
     </div>

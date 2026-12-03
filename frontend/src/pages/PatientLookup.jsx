@@ -1,6 +1,6 @@
 import { useState } from "react";
 import ThemeToggle from "../components/ThemeToggle";
-import { GlassBackdrop, GlassHeader } from "../components/GlassNav";
+import { BackLink, GlassBackdrop, GlassHeader } from "../components/GlassNav";
 import { Link } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import { api } from "../lib/api";
@@ -38,6 +38,7 @@ export default function PatientLookup() {
       </GlassHeader>
       <div className="mx-auto grid max-w-[1440px] items-start gap-6 px-4 pb-12 pt-28 sm:px-6 lg:grid-cols-[26rem_minmax(0,1fr)] lg:gap-8 lg:px-8">
        <div className="space-y-4 lg:sticky lg:top-28">
+        <BackLink to="/">{t(" All portals")}</BackLink>
         <Card className="bg-white/75 backdrop-blur-md">
           <CardBody>
             <form onSubmit={go} className="space-y-3">

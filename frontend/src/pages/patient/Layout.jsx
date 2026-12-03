@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { GlassBackdrop, GlassHeader, glassLink as link } from "../../components/GlassNav";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import PortalMark from "../../components/PortalMark";
-import { LayoutDashboard, LogOut, Search } from "lucide-react";
+import { LayoutDashboard, LogOut, Repeat, Search } from "lucide-react";
 import { patientAuth } from "../../lib/api";
 import ThemeToggle from "../../components/ThemeToggle";
 import { t } from "../../lib/i18n";
@@ -35,6 +35,7 @@ export default function PatientLayout() {
           <NavLink to="/patient" end className={link}><LayoutDashboard size={15} /> <span className="hidden sm:inline">{t("Dashboard")}</span></NavLink>
           {/* the existing track-a-claim page (policy number + date of birth) */}
           <NavLink to="/track" className={link}><Search size={15} /> <span className="hidden sm:inline">{t("Track my claim")}</span></NavLink>
+          <NavLink to="/" end className={link}><Repeat size={15} /> <span className="hidden sm:inline">{t("Switch portal")}</span></NavLink>
           <span className="mx-2 hidden h-5 w-px bg-slate-300/70 sm:block" />
           <span className="hidden max-w-40 truncate text-xs text-slate-700 md:inline">{a.name}</span>
           <ThemeToggle />

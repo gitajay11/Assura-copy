@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Building2, CalendarDays, FileText, Hourglass, ShieldCheck, Stethoscope } from "lucide-react";
+import { BackLink } from "../../components/GlassNav";
+import { Building2, CalendarDays, FileText, Hourglass, ShieldCheck, Stethoscope } from "lucide-react";
 import { api } from "../../lib/api";
 import { rupees } from "../../lib/utils";
 import { Badge, Card, CardBody, CardHeader } from "../../components/ui/ui";
@@ -49,8 +50,7 @@ export default function PatientPolicy() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
-      <Link to="/patient" className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-teal-700 hover:underline">
-        <ArrowLeft size={16} aria-hidden="true" />{t(" Back to my policies")}</Link>
+      <BackLink to="/patient">{t(" Back to my policies")}</BackLink>
 
       <section className="fade-up rounded-2xl bg-gradient-to-br from-[#0c4a6e] via-[#075985] to-[#0369a1] p-6 text-white shadow-lg shadow-sky-900/10 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-3">

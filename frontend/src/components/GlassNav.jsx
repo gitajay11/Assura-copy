@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { cn } from "../lib/utils";
 
 /** Link style for the floating glass bar (use as a NavLink className). */
@@ -33,5 +35,14 @@ export function GlassHeader({ max = "max-w-[1440px]", children }) {
         {children}
       </div>
     </header>
+  );
+}
+
+/** The "back" button used on every inner page: a small frosted pill with an arrow, pointing at the parent page. */
+export function BackLink({ to, children, className }) {
+  return (
+    <Link to={to} className={cn("inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/60 bg-white/55 px-3.5 text-sm font-medium text-slate-700 shadow-sm backdrop-blur-md transition hover:bg-white/80 hover:text-teal-700", className)}>
+      <ArrowLeft size={15} aria-hidden="true" />{children}
+    </Link>
   );
 }

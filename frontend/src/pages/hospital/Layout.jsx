@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import PortalMark from "../../components/PortalMark";
-import { FilePlus2, LayoutDashboard, LogOut } from "lucide-react";
+import { FilePlus2, LayoutDashboard, LogOut, Repeat } from "lucide-react";
 import { auth } from "../../lib/api";
 import ThemeToggle from "../../components/ThemeToggle";
 import { GlassBackdrop, GlassHeader, glassLink as link } from "../../components/GlassNav";
@@ -37,7 +37,8 @@ export default function HospitalLayout() {
         <nav aria-label={t("Primary")} className="flex shrink-0 items-center gap-1">
           <NavLink to="/hospital" end className={link}><LayoutDashboard size={15} /> <span className="hidden sm:inline">{t("Dashboard")}</span></NavLink>
           <NavLink to="/hospital/submit" className={link}><FilePlus2 size={15} /> <span className="hidden sm:inline">{t("New claim")}</span></NavLink>
-          <span className="mx-2 hidden h-5 w-px bg-slate-200 sm:block" />
+          <NavLink to="/" end className={link}><Repeat size={15} /> <span className="hidden sm:inline">{t("Switch portal")}</span></NavLink>
+          <span className="mx-2 hidden h-5 w-px bg-slate-300/70 sm:block" />
           <span className="hidden text-xs text-slate-500 md:inline">{a.login_id}</span>
           <ThemeToggle />
           <button title={t("Sign out")} aria-label={t("Sign out")} onClick={signOut} className="ml-1 rounded-lg p-2.5 text-slate-600 hover:bg-red-50/80 hover:text-red-600"><LogOut size={17} aria-hidden="true" /></button>

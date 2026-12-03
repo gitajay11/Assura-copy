@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, BadgeCheck, Check, CircleAlert, FilePlus2, FileText, Loader2, Paperclip, Plus, X } from "lucide-react";
+import { BackLink } from "../../components/GlassNav";
+import { BadgeCheck, Check, CircleAlert, FilePlus2, FileText, Loader2, Paperclip, Plus, X } from "lucide-react";
 import { api } from "../../lib/api";
 import { cn, guessDoc } from "../../lib/utils";
 import { Button, Card, CardBody } from "../../components/ui/ui";
@@ -131,7 +132,7 @@ export default function HospitalSubmit() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <Link to="/hospital" className="inline-flex min-h-10 items-center gap-1 rounded-lg pr-2 text-sm font-medium text-slate-600 hover:text-teal-700"><ArrowLeft size={15} aria-hidden="true" />{t(" Dashboard")}</Link>
+      <BackLink to="/hospital">{t(" Dashboard")}</BackLink>
       <div>
         <h1 className="text-2xl font-bold">{kind === "preauth" ? t("Request a pre-authorization") : t("Raise a discharge claim")}</h1>
         <p className="text-sm text-slate-600">{t("Three short steps. Anything you forget is asked for afterwards, so nothing is lost.")}</p>
