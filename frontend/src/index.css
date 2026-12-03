@@ -85,6 +85,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
   --color-slate-800: #dce6f0;
   --color-slate-900: #eef4fa;
   --color-slate-950: #f7fafd;
+  --color-emerald-950: #ecfdf5; --color-red-950: #fef2f2; --color-sky-950: #f0f9ff; --color-teal-950: #f0f9ff;
 
   --color-teal-50: #0c2236;  --color-teal-100: #0f2e48;  --color-teal-200: #164565;  --color-teal-300: #1f5f8a;
   --color-teal-700: #7dd3fc; --color-teal-800: #bae6fd;  --color-teal-900: #e0f2fe;

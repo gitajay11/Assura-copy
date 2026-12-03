@@ -3,6 +3,7 @@ import PortalMark from "../components/PortalMark";
 import { ArrowRight, FileSearch, Scale, ShieldCheck, UserCheck } from "lucide-react";
 import { Card, CardBody } from "../components/ui/ui";
 import ThemeToggle from "../components/ThemeToggle";
+import { GlassBackdrop, GlassHeader } from "../components/GlassNav";
 import { t } from "../lib/i18n";
 
 const PORTALS = [
@@ -19,26 +20,27 @@ const PRINCIPLES = [
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-teal-50 via-white to-slate-50">
+    <div className="relative min-h-screen overflow-x-clip">
+      <GlassBackdrop />
       <a href="#portals" className="skip-link">{t("Skip to portals")}</a>
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
+      <GlassHeader>
         <span className="flex items-center gap-2 text-xl font-bold text-teal-700"><PortalMark portal="assura" size={34} />{t(" Assura")}</span>
-        <div className="flex items-center gap-1"><Link to="/track" className="rounded-lg px-3 py-2 text-sm font-medium text-teal-700 hover:bg-teal-50">{t("Track a claim")}</Link><ThemeToggle /></div>
-      </header>
+        <div className="flex items-center gap-1"><Link to="/track" className="rounded-xl px-3.5 py-2 text-sm font-medium text-teal-700 hover:bg-white/60">{t("Track a claim")}</Link><ThemeToggle /></div>
+      </GlassHeader>
 
-      <main className="mx-auto max-w-5xl px-4 pb-16">
-        <section className="fade-up py-10 text-center sm:py-14">
-          <p className="mx-auto mb-4 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium text-teal-700 ring-1 ring-teal-200">
+      <main className="mx-auto max-w-[1440px] px-4 pb-16 pt-24 sm:px-6 lg:px-8">
+        <section className="fade-up py-12 text-center sm:py-16 lg:py-20">
+          <p className="mx-auto mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-xs font-medium text-teal-700 ring-1 ring-teal-200 backdrop-blur">
             <ShieldCheck size={14} aria-hidden="true" />{t(" Decision support. A human always decides.")}</p>
-          <h1 className="mx-auto max-w-2xl text-balance text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">{t("Cashless claims, settled with clarity")}</h1>
-          <p className="mx-auto mt-4 max-w-xl text-pretty text-base text-slate-600 sm:text-lg">{t("Assura helps hospitals, patients and insurers move a claim from admission to payment, and shows exactly why every decision was made.")}</p>
+          <h1 className="mx-auto max-w-4xl text-balance text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">{t("Cashless claims, settled with clarity")}</h1>
+          <p className="mx-auto mt-5 max-w-2xl text-pretty text-base text-slate-600 sm:text-lg lg:text-xl">{t("Assura helps hospitals, patients and insurers move a claim from admission to payment, and shows exactly why every decision was made.")}</p>
         </section>
 
         <section id="portals" aria-label={t("Choose your portal")} className="grid gap-5 md:grid-cols-3">
           {PORTALS.map(({ to, portal, who, title, text, cta }, i) => (
             <Link key={to} to={to} className="fade-up group block rounded-xl" style={{ animationDelay: `${i * 60}ms` }}>
-              <Card className="h-full transition duration-200 group-hover:-translate-y-0.5 group-hover:border-teal-300 group-hover:shadow-lg group-hover:shadow-sky-900/5">
-                <CardBody className="flex h-full flex-col gap-3 p-6">
+              <Card className="h-full bg-white/75 backdrop-blur-md transition duration-200 group-hover:-translate-y-0.5 group-hover:border-teal-300 group-hover:shadow-lg group-hover:shadow-sky-900/5">
+                <CardBody className="flex h-full flex-col gap-3 p-6 lg:p-8">
                   <PortalMark portal={portal} size={48} className="transition duration-200 group-hover:scale-105" />
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t(who)}</p>
                   <h2 className="-mt-2 text-lg font-semibold">{t(title)}</h2>
@@ -56,7 +58,7 @@ export default function Landing() {
           <Link to="/track" className="font-semibold text-teal-700 underline-offset-2 hover:underline">{t("Track it with your policy number")}</Link>
         </p>
 
-        <section aria-label={t("How Assura works")} className="mt-14 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+        <section aria-label={t("How Assura works")} className="mt-14 rounded-2xl border border-white/60 bg-white/70 p-6 backdrop-blur-md sm:p-8 lg:p-10">
           <h2 className="mb-6 text-center text-sm font-semibold uppercase tracking-wide text-slate-600">{t("How Assura works")}</h2>
           <ul className="grid gap-6 sm:grid-cols-3">
             {PRINCIPLES.map(({ icon: Icon, title, text }) => (
