@@ -7,6 +7,7 @@ import { Button, Card, CardBody, CardHeader } from "../components/ui/ui";
 import { ErrorBox, Loading, Timeline } from "../components/shared";
 import RejectionCard from "../components/RejectionCard";
 import ThemeToggle from "../components/ThemeToggle";
+import { GlassBackdrop, GlassHeader } from "../components/GlassNav";
 import { locale, t } from "../lib/i18n";
 
 // Plain-language status for the patient. No jargon, no internal scores.
@@ -176,7 +177,7 @@ export default function PatientView({ portal = false }) {
   const pre = d.claim_type === "preauth";
 
   const content = (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="space-y-4">
       <section aria-live="polite" className={cn("fade-up rounded-2xl border p-5 sm:p-6", look.box)}>
         <div className="flex items-start gap-4">
           <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-full", look.icon)}><look.Icon size={26} aria-hidden="true" /></span>
@@ -196,6 +197,8 @@ export default function PatientView({ portal = false }) {
         </div>
       </section>
 
+      {/* on a wide screen the detail cards sit in two columns under the status banner */}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
       <Card><CardHeader title={t("Where your claim is")} /><CardBody><Timeline stages={d.tracker.stages} owner={owner} /></CardBody></Card>
 
       {steps && (
@@ -224,6 +227,7 @@ export default function PatientView({ portal = false }) {
       {portal && d.rejection && <RejectionCard rej={d.rejection} provider={d.provider_name} />}
       {!portal && d.state === "REJECTED" && <p className="px-1 text-sm text-slate-700">{t("You can ask your hospital or insurer to review this decision.")}</p>}
       {portal && <Documents claimId={d.id} docs={d.documents || []} provider={d.provider_short} />}
+      </div>
     </div>
   );
 
@@ -236,9 +240,13 @@ export default function PatientView({ portal = false }) {
     );
   }
   return (
-    <div className="min-h-screen bg-gradient-to-b from-teal-50 to-slate-50">
-      <div className="mx-auto max-w-2xl space-y-4 px-4 py-8">
-        <div className="flex items-center justify-between"><Link to="/track" className="flex items-center gap-2 text-lg font-bold text-teal-700"><ShieldCheck aria-hidden="true" />{t(" Assura · Claim status")}</Link><ThemeToggle /></div>
+    <div className="relative min-h-screen overflow-x-clip">
+      <GlassBackdrop />
+      <GlassHeader>
+        <Link to="/track" className="flex items-center gap-2 text-lg font-bold text-teal-700"><ShieldCheck aria-hidden="true" />{t(" Assura · Claim status")}</Link>
+        <ThemeToggle />
+      </GlassHeader>
+      <div className="mx-auto max-w-[1440px] space-y-4 px-4 pb-10 pt-28 sm:px-6 lg:px-8">
         {content}
       </div>
     </div>

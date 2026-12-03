@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ThemeToggle from "../components/ThemeToggle";
+import { GlassBackdrop, GlassHeader } from "../components/GlassNav";
 import { Link } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import { api } from "../lib/api";
@@ -29,10 +30,15 @@ export default function PatientLookup() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-teal-50 to-slate-50">
-      <div className="mx-auto max-w-xl space-y-4 px-4 py-10">
-        <div className="flex items-center justify-between"><Link to="/" className="flex items-center gap-2 text-lg font-bold text-teal-700"><ShieldCheck />{t(" Assura · Track my claim")}</Link><ThemeToggle /></div>
-        <Card>
+    <div className="relative min-h-screen overflow-x-clip">
+      <GlassBackdrop />
+      <GlassHeader>
+        <Link to="/" className="flex items-center gap-2 text-lg font-bold text-teal-700"><ShieldCheck />{t(" Assura · Track my claim")}</Link>
+        <ThemeToggle />
+      </GlassHeader>
+      <div className="mx-auto grid max-w-[1440px] items-start gap-6 px-4 pb-12 pt-28 sm:px-6 lg:grid-cols-[26rem_minmax(0,1fr)] lg:gap-8 lg:px-8">
+       <div className="space-y-4 lg:sticky lg:top-28">
+        <Card className="bg-white/75 backdrop-blur-md">
           <CardBody>
             <form onSubmit={go} className="space-y-3">
               <p className="text-sm text-slate-600">{t("Enter your policy number and date of birth to see your claims.")}</p>
@@ -48,9 +54,19 @@ export default function PatientLookup() {
             </form>
           </CardBody>
         </Card>
+        <p className="text-center text-xs text-slate-600">{t("Demo tip: try policy ASR-HLT-22-0107 with date of birth 1990-03-08.")}</p>
+        <p className="text-center text-sm text-slate-600">{t("Want all your policies and claims in one place? ")}<Link to="/patient" className="font-medium text-teal-700 hover:underline">{t("Sign in to the patient portal")}</Link></p>
+       </div>
+       <div className="space-y-4">
         <ErrorBox error={error} />
+        {!claims && !error && (
+          <Card className="bg-white/60 backdrop-blur-md">
+            <CardHeader title={t("Your claims")} />
+            <p className="p-5 text-sm text-slate-600">{t("Enter your policy number and date of birth to see your claims.")}</p>
+          </Card>
+        )}
         {claims && (
-          <Card>
+          <Card className="bg-white/80 backdrop-blur-md">
             <CardHeader title={t("Your claims")} />
             {claims.length === 0 ? (
               <p className="p-5 text-sm text-slate-500">{t("No claims have been raised on this policy yet.")}</p>
@@ -71,8 +87,7 @@ export default function PatientLookup() {
             )}
           </Card>
         )}
-        <p className="text-center text-xs text-slate-500">{t("Demo tip: try policy ASR-HLT-22-0107 with date of birth 1990-03-08.")}</p>
-        <p className="text-center text-sm text-slate-500">{t("Want all your policies and claims in one place? ")}<Link to="/patient" className="font-medium text-teal-700 hover:underline">{t("Sign in to the patient portal")}</Link></p>
+       </div>
       </div>
     </div>
   );
