@@ -7,6 +7,7 @@ import { Button, Card, CardBody, CardHeader } from "../components/ui/ui";
 import { ErrorBox, Loading, Timeline } from "../components/shared";
 import RejectionCard from "../components/RejectionCard";
 import ThemeToggle from "../components/ThemeToggle";
+import { locale, t } from "../lib/i18n";
 
 // Plain-language status for the patient. No jargon, no internal scores.
 export const PRE_HEADLINE = {
@@ -15,7 +16,7 @@ export const PRE_HEADLINE = {
   REVIEWER_QUEUE: "An insurance reviewer will look at your pre-authorization next",
   AI_REVIEW: "Your pre-authorization is being reviewed",
 };
-export const headline = (state, kind) => (kind === "preauth" && PRE_HEADLINE[state]) || HEADLINE[state];
+export const headline = (state, kind) => t((kind === "preauth" && PRE_HEADLINE[state]) || HEADLINE[state]);
 
 export const HEADLINE = {
   SUBMITTED: "We have received your claim",
@@ -45,20 +46,20 @@ const lookFor = (state) =>
 const nextSteps = (d, bd) => {
   const pre = d.claim_type === "preauth";
   if (["INCOMPLETE", "AWAITING_HOSPITAL", "QUERY_RAISED"].includes(d.state))
-    return ["Nothing for you to do. We have asked your hospital to reply.", "If this takes long, call the hospital's insurance desk and mention the claim number."];
+    return [t("Nothing for you to do. We have asked your hospital to reply."), t("If this takes long, call the hospital's insurance desk and mention the claim number.")];
   if (["SUBMITTED", "DOCS_CHECK", "AI_REVIEW", "REVIEWER_QUEUE"].includes(d.state))
-    return ["Nothing for you to do right now.", "This page refreshes by itself. A person at the insurance company makes the final decision."];
+    return [t("Nothing for you to do right now."), t("This page refreshes by itself. A person at the insurance company makes the final decision.")];
   if (d.state === "APPROVED")
     return pre
-      ? ["Your hospital can treat you without upfront payment, up to the approved limit.", bd ? `Charges above that limit, about ${rupees(bd.patient_owes)}, are paid by you to the hospital.` : "Anything above the limit is paid by you to the hospital."]
-      : ["The insurer will pay its share to the hospital directly.", bd ? `You pay ${rupees(bd.patient_owes)} to the hospital's billing desk.` : "You pay your share to the hospital's billing desk."];
+      ? [t("Your hospital can treat you without upfront payment, up to the approved limit."), bd ? t("Charges above that limit, about {amt}, are paid by you to the hospital.", { amt: rupees(bd.patient_owes) }) : t("Anything above the limit is paid by you to the hospital.")]
+      : [t("The insurer will pay its share to the hospital directly."), bd ? t("You pay {amt} to the hospital's billing desk.", { amt: rupees(bd.patient_owes) }) : t("You pay your share to the hospital's billing desk.")];
   if (d.state === "SETTLEMENT")
-    return ["The insurer's payment has been released to the hospital.", bd ? `If you have not already, pay your share of ${rupees(bd.patient_owes)} at the hospital's billing desk.` : "If you have not already, pay your share at the hospital's billing desk."];
+    return [t("The insurer's payment has been released to the hospital."), bd ? t("If you have not already, pay your share of {amt} at the hospital's billing desk.", { amt: rupees(bd.patient_owes) }) : t("If you have not already, pay your share at the hospital's billing desk.")];
   return null;   // a rejected claim gets the dedicated "why" card instead
 };
 
 const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
-const when = (iso) => new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+const when = (iso) => new Date(iso).toLocaleDateString(locale(), { day: "2-digit", month: "short", year: "numeric" });
 
 /** One bar showing how a bill is shared: the insurer's part and the patient's part. */
 export function MoneySplit({ pays, owes, compact = false, paysLabel = "Insurer pays", owesLabel = "You pay" }) {
@@ -66,13 +67,13 @@ export function MoneySplit({ pays, owes, compact = false, paysLabel = "Insurer p
   const pct = total > 0 ? Math.round(((pays || 0) / total) * 100) : 0;
   return (
     <div>
-      <div className="flex h-2.5 overflow-hidden rounded-full bg-slate-200" role="img" aria-label={`${paysLabel} ${pct} percent, ${owesLabel} ${100 - pct} percent`}>
+      <div className="flex h-2.5 overflow-hidden rounded-full bg-slate-200" role="img" aria-label={t("{paysLabel} {pct} percent, {owesLabel} {v3} percent", { paysLabel: t(paysLabel), pct, owesLabel: t(owesLabel), v3: 100 - pct })}>
         <div className="bg-emerald-500 transition-[width] duration-500" style={{ width: `${pct}%` }} />
         <div className="bg-slate-400" style={{ width: `${100 - pct}%` }} />
       </div>
       <dl className={cn("mt-2 flex justify-between gap-4", compact ? "text-xs" : "text-sm")}>
-        <div><dt className="inline text-slate-600"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />{paysLabel} </dt><dd className="tabular inline font-semibold text-emerald-800">{rupees(pays)}</dd></div>
-        <div className="text-right"><dt className="inline text-slate-600"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-slate-400" aria-hidden="true" />{owesLabel} </dt><dd className="tabular inline font-semibold text-slate-800">{rupees(owes)}</dd></div>
+        <div><dt className="inline text-slate-600"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />{t(paysLabel)} </dt><dd className="tabular inline font-semibold text-emerald-800">{rupees(pays)}</dd></div>
+        <div className="text-right"><dt className="inline text-slate-600"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-slate-400" aria-hidden="true" />{t(owesLabel)} </dt><dd className="tabular inline font-semibold text-slate-800">{rupees(owes)}</dd></div>
       </dl>
     </div>
   );
@@ -82,15 +83,15 @@ export function MoneySplit({ pays, owes, compact = false, paysLabel = "Insurer p
 function Estimate({ est, pre }) {
   return (
     <Card className="border-sky-200">
-      <CardHeader title={pre ? "Expected cashless limit (estimate)" : "What this might mean for you (estimate)"} className="bg-sky-50/60" />
+      <CardHeader title={pre ? t("Expected cashless limit (estimate)") : t("What this might mean for you (estimate)")} className="bg-sky-50/60" />
       <CardBody className="space-y-4 text-sm">
         <MoneySplit pays={est.payable} owes={est.patient_owes} />
         <p className="text-slate-700">
-          {pre ? "The insurer may authorise up to " : "The insurer may pay about "}<b className="text-emerald-800">{rupees(est.payable)}</b>
-          {pre ? ". The hospital would collect the rest from you." : " to the hospital. You may pay about "}{!pre && <b>{rupees(est.patient_owes)}</b>}{!pre && "."}
+          {pre ? t("The insurer may authorise up to ") : t("The insurer may pay about ")}<b className="text-emerald-800">{rupees(est.payable)}</b>
+          {pre ? t(". The hospital would collect the rest from you.") : t(" to the hospital. You may pay about ")}{!pre && <b>{rupees(est.patient_owes)}</b>}{!pre && "."}
         </p>
-        {est.disallowed.length > 0 && <Uncovered items={est.disallowed} title="Charges that may not be covered" />}
-        <p className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">This is an estimate, not a decision. The amounts become final only when the insurer's reviewer approves the {pre ? "pre-authorization" : "claim"}.</p>
+        {est.disallowed.length > 0 && <Uncovered items={est.disallowed} title={t("Charges that may not be covered")} />}
+        <p className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">{t("This is an estimate, not a decision. The amounts become final only when the insurer's reviewer approves the ")}{pre ? t("pre-authorization") : t("claim")}.</p>
       </CardBody>
     </Card>
   );
@@ -100,19 +101,19 @@ function Estimate({ est, pre }) {
 function Uncovered({ items, title = "Why some charges are not covered" }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-semibold text-slate-800">{title}</p>
+      <p className="text-sm font-semibold text-slate-800">{t(title)}</p>
       <ul className="space-y-2">
         {items.map((x, i) => (
           <li key={i} className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3">
             <div className="min-w-0">
               <p className="text-sm font-medium text-slate-900">{x.item}</p>
-              <p className="text-xs text-slate-600">{label(x.reason)} · policy clause {x.clause_id}</p>
+              <p className="text-xs text-slate-600">{t("{label} · policy clause {clause_id}", { label: label(x.reason), clause_id: x.clause_id })}</p>
             </div>
             <span className="tabular shrink-0 text-sm font-semibold text-slate-800">{rupees(x.amount)}</span>
           </li>
         ))}
       </ul>
-      <p className="text-xs text-slate-600">These amounts are paid by you to the hospital. If you think a charge should be covered, ask the hospital's insurance desk to raise it with the insurer.</p>
+      <p className="text-xs text-slate-600">{t("These amounts are paid by you to the hospital. If you think a charge should be covered, ask the hospital's insurance desk to raise it with the insurer.")}</p>
     </div>
   );
 }
@@ -122,21 +123,21 @@ function Documents({ claimId, docs, provider }) {
   const [error, setError] = useState(null);
   return (
     <Card>
-      <CardHeader title={`Documents submitted (${docs.length})`} />
+      <CardHeader title={t("Documents submitted ({length})", { length: docs.length })} />
       <CardBody className="space-y-3">
-        <p className="text-sm text-slate-600">These are the documents your hospital sent{provider ? ` to ${provider}` : ""} for this claim.</p>
+        <p className="text-sm text-slate-600">{t("These are the documents your hospital sent")}{provider ? t(" to {provider}", { provider }) : ""}{t(" for this claim.")}</p>
         {docs.length === 0 ? (
-          <p className="text-sm text-slate-600">No documents have been received yet.</p>
+          <p className="text-sm text-slate-600">{t("No documents have been received yet.")}</p>
         ) : (
           <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
             {docs.map((x) => (
               <li key={x.name} className="flex items-center gap-3 px-3 py-2.5">
                 <FileText size={18} className="shrink-0 text-teal-600" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium">{DOC_LABEL[x.type] || label(x.type)}</div>
-                  <div className="truncate text-xs text-slate-600">{x.name} · {kb(x.size)} · received {when(x.uploaded_at)}</div>
+                  <div className="text-sm font-medium">{DOC_LABEL[x.type] ? t(DOC_LABEL[x.type]) : label(x.type)}</div>
+                  <div className="truncate text-xs text-slate-600">{t("{name} · {kb} · received {when}", { name: x.name, kb: kb(x.size), when: when(x.uploaded_at) })}</div>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => api.openPatientDocument(claimId, x.name).catch(setError)} aria-label={`View ${DOC_LABEL[x.type] || label(x.type)}`}><Eye size={14} aria-hidden="true" /> View</Button>
+                <Button variant="outline" size="sm" onClick={() => api.openPatientDocument(claimId, x.name).catch(setError)} aria-label={t("View {v0}", { v0: DOC_LABEL[x.type] ? t(DOC_LABEL[x.type]) : label(x.type) })}><Eye size={14} aria-hidden="true" />{t(" View")}</Button>
               </li>
             ))}
           </ul>
@@ -181,25 +182,25 @@ export default function PatientView({ portal = false }) {
           <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-full", look.icon)}><look.Icon size={26} aria-hidden="true" /></span>
           <div className="min-w-0 space-y-2">
             <p className="text-sm text-slate-600">
-              {pre ? "Pre-authorization" : "Claim"} #{d.id} · {d.patient} · {d.hospital}
+              {pre ? t("Pre-authorization") : t("Claim")} #{d.id} · {d.patient} · {d.hospital}
               {portal && d.provider_short && <> · {d.provider_short}</>}
             </p>
             <h1 className="text-balance text-2xl font-bold leading-tight text-slate-900 sm:text-3xl">{headline(d.state, d.claim_type)}</h1>
-            <p className="text-slate-700">Right now: {d.pending_action.toLowerCase()}.</p>
-            <p className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium", look.chip)}><Clock size={14} aria-hidden="true" /> {d.state === "REJECTED" ? "Decision made" : d.state === "SETTLEMENT" || (d.state === "APPROVED" && d.claim_type === "preauth") ? "Completed" : `Waiting on ${owner}`}</p>
+            <p className="text-slate-700">{t("Right now: {v1}.", { v1: d.pending_action.toLowerCase() })}</p>
+            <p className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium", look.chip)}><Clock size={14} aria-hidden="true" /> {d.state === "REJECTED" ? t("Decision made") : d.state === "SETTLEMENT" || (d.state === "APPROVED" && d.claim_type === "preauth") ? t("Completed") : t("Waiting on {owner}", { owner })}</p>
             {portal && (d.procedure || d.admission_date) && (
               <p className="text-sm text-slate-600">{[d.procedure, d.admission_date && `admitted ${d.admission_date}`, d.billed != null && `billed ${rupees(d.billed)}`].filter(Boolean).join(" · ")}</p>
             )}
-            {d.tracker.delay_reason && <p role="status" className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-950">This is taking longer than usual. {d.tracker.delay_reason}.</p>}
+            {d.tracker.delay_reason && <p role="status" className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-950">{t("This is taking longer than usual. {delay_reason}.", { delay_reason: d.tracker.delay_reason })}</p>}
           </div>
         </div>
       </section>
 
-      <Card><CardHeader title="Where your claim is" /><CardBody><Timeline stages={d.tracker.stages} owner={owner} /></CardBody></Card>
+      <Card><CardHeader title={t("Where your claim is")} /><CardBody><Timeline stages={d.tracker.stages} owner={owner} /></CardBody></Card>
 
       {steps && (
         <Card>
-          <CardHeader title="What happens next" right={<ListChecks size={18} className="text-teal-600" aria-hidden="true" />} />
+          <CardHeader title={t("What happens next")} right={<ListChecks size={18} className="text-teal-600" aria-hidden="true" />} />
           <CardBody>
             <ul className="space-y-2 text-sm text-slate-700">
               {steps.map((s, i) => (
@@ -213,7 +214,7 @@ export default function PatientView({ portal = false }) {
       {portal && d.estimate && !decided && <Estimate est={d.estimate} pre={pre} />}
       {decided && bd && (
         <Card>
-          <CardHeader title="What this means for you" />
+          <CardHeader title={t("What this means for you")} />
           <CardBody className="space-y-4">
             <MoneySplit pays={bd.payable} owes={bd.patient_owes} />
             {bd.disallowed.length > 0 && <Uncovered items={bd.disallowed} />}
@@ -221,7 +222,7 @@ export default function PatientView({ portal = false }) {
         </Card>
       )}
       {portal && d.rejection && <RejectionCard rej={d.rejection} provider={d.provider_name} />}
-      {!portal && d.state === "REJECTED" && <p className="px-1 text-sm text-slate-700">You can ask your hospital or insurer to review this decision.</p>}
+      {!portal && d.state === "REJECTED" && <p className="px-1 text-sm text-slate-700">{t("You can ask your hospital or insurer to review this decision.")}</p>}
       {portal && <Documents claimId={d.id} docs={d.documents || []} provider={d.provider_short} />}
     </div>
   );
@@ -229,7 +230,7 @@ export default function PatientView({ portal = false }) {
   if (portal) {
     return (
       <div className="space-y-4">
-        <Link to="/patient" className="inline-flex min-h-10 items-center gap-1 rounded-lg pr-2 text-sm font-medium text-slate-600 hover:text-teal-700"><ArrowLeft size={14} aria-hidden="true" /> My dashboard</Link>
+        <Link to="/patient" className="inline-flex min-h-10 items-center gap-1 rounded-lg pr-2 text-sm font-medium text-slate-600 hover:text-teal-700"><ArrowLeft size={14} aria-hidden="true" />{t(" My dashboard")}</Link>
         {content}
       </div>
     );
@@ -237,7 +238,7 @@ export default function PatientView({ portal = false }) {
   return (
     <div className="min-h-screen bg-gradient-to-b from-teal-50 to-slate-50">
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-8">
-        <div className="flex items-center justify-between"><Link to="/track" className="flex items-center gap-2 text-lg font-bold text-teal-700"><ShieldCheck aria-hidden="true" /> Assura · Claim status</Link><ThemeToggle /></div>
+        <div className="flex items-center justify-between"><Link to="/track" className="flex items-center gap-2 text-lg font-bold text-teal-700"><ShieldCheck aria-hidden="true" />{t(" Assura · Claim status")}</Link><ThemeToggle /></div>
         {content}
       </div>
     </div>

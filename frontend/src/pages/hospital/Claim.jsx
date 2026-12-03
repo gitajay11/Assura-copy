@@ -8,6 +8,7 @@ import { ErrorBox, Loading, StateBadge, Timeline } from "../../components/shared
 import DropZone from "../../components/DropZone";
 import RejectionCard from "../../components/RejectionCard";
 import { MoneySplit } from "../PatientView";
+import { t, tx } from "../../lib/i18n";
 
 const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
@@ -42,7 +43,7 @@ export default function HospitalClaim() {
   return (
     <div className="space-y-5">
       <div>
-        <Link to="/hospital" className="inline-flex min-h-10 items-center gap-1 rounded-lg pr-2 text-sm font-medium text-slate-600 hover:text-teal-700"><ArrowLeft size={15} aria-hidden="true" /> Dashboard</Link>
+        <Link to="/hospital" className="inline-flex min-h-10 items-center gap-1 rounded-lg pr-2 text-sm font-medium text-slate-600 hover:text-teal-700"><ArrowLeft size={15} aria-hidden="true" />{t(" Dashboard")}</Link>
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold">{kindLabel(d)} #{d.id} · {d.patient}</h1>
           <StateBadge state={d.state} />
@@ -50,7 +51,7 @@ export default function HospitalClaim() {
         </div>
         <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
           {[["Policy", d.policy_no], ["Procedure", d.procedure || d.diagnosis || "-"], ["Admitted", d.admission_date || "-"], [pre ? "Estimated" : "Billed", amount != null ? rupees(amount) : "-"]].map(([k, v]) => (
-            <div key={k} className="flex gap-1.5"><dt>{k}</dt><dd className="font-medium text-slate-900">{v}</dd></div>
+            <div key={k} className="flex gap-1.5"><dt>{t(k)}</dt><dd className="font-medium text-slate-900">{v}</dd></div>
           ))}
         </dl>
       </div>
@@ -59,24 +60,24 @@ export default function HospitalClaim() {
       <Card>
         <CardBody className="py-6"><Timeline stages={d.tracker.stages} stamps={stageStamps(d.history)} owner={d.owner} /></CardBody>
       </Card>
-      {d.tracker?.delay_reason && <p role="alert" className="flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800"><AlertCircle size={16} aria-hidden="true" /> {d.tracker.delay_reason}</p>}
+      {d.tracker?.delay_reason && <p role="alert" className="flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800"><AlertCircle size={16} aria-hidden="true" /> {tx(d.tracker.delay_reason)}</p>}
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           {d.action_required ? (
             <Card className="border-orange-300 ring-2 ring-orange-100">
-              <CardHeader title="Action required" right={due && <Badge tone={due.overdue ? "red" : due.soon ? "amber" : "slate"}><Clock size={11} aria-hidden="true" /> {due.text}</Badge>} className="bg-orange-50/60" />
+              <CardHeader title={t("Action required")} right={due && <Badge tone={due.overdue ? "red" : due.soon ? "amber" : "slate"}><Clock size={11} aria-hidden="true" /> {due.text}</Badge>} className="bg-orange-50/60" />
               <CardBody className="space-y-4">
-                <p className="font-medium text-orange-950">{d.pending_action}</p>
+                <p className="font-medium text-orange-950">{tx(d.pending_action)}</p>
                 {d.query_text && (
                   <blockquote className="flex gap-2 rounded-lg border-l-4 border-orange-400 bg-orange-50 px-3 py-2.5 text-sm text-slate-800">
                     <MessageSquareText size={16} className="mt-0.5 shrink-0 text-orange-600" aria-hidden="true" />
-                    <span><span className="block text-xs font-semibold uppercase tracking-wide text-orange-800">Question from the insurer</span>{d.query_text}</span>
+                    <span><span className="block text-xs font-semibold uppercase tracking-wide text-orange-800">{t("Question from the insurer")}</span>{d.query_text}</span>
                   </blockquote>
                 )}
                 {missing.length > 0 && (
                   <div>
-                    <p className="mb-1.5 text-sm font-medium text-slate-800">Still needed</p>
+                    <p className="mb-1.5 text-sm font-medium text-slate-800">{t("Still needed")}</p>
                     <ul className="space-y-1.5">
                       {missing.map((m) => (
                         <li key={m} className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-inset ring-slate-200">
@@ -86,20 +87,20 @@ export default function HospitalClaim() {
                     </ul>
                   </div>
                 )}
-                <DropZone onFiles={(f) => setFiles((cur) => [...cur, ...f])} title="Drop the documents here or click to browse" />
+                <DropZone onFiles={(f) => setFiles((cur) => [...cur, ...f])} title={t("Drop the documents here or click to browse")} />
                 {files.length > 0 && (
                   <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-sm">
                     {files.map((f, i) => (
                       <li key={i} className="flex items-center gap-2 px-3 py-1.5">
                         <FileText size={15} className="shrink-0 text-slate-500" aria-hidden="true" />
                         <span className="min-w-0 flex-1 truncate">{f.name} <span className="text-xs text-slate-600">{kb(f.size)}</span></span>
-                        <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))} className="flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-600"><X size={16} aria-hidden="true" /></button>
+                        <button type="button" aria-label={t("Remove {name}", { name: f.name })} onClick={() => setFiles(files.filter((_, j) => j !== i))} className="flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-600"><X size={16} aria-hidden="true" /></button>
                       </li>
                     ))}
                   </ul>
                 )}
                 <Button disabled={!files.length} loading={busy} onClick={upload} size="lg" className="w-full sm:w-auto">
-                  <FileUp size={16} aria-hidden="true" /> {busy ? "Re-reviewing..." : "Upload and re-review"}
+                  <FileUp size={16} aria-hidden="true" /> {busy ? t("Re-reviewing...") : t("Upload and re-review")}
                 </Button>
               </CardBody>
             </Card>
@@ -107,7 +108,7 @@ export default function HospitalClaim() {
             <Card>
               <CardBody className="flex items-center gap-3 text-sm text-slate-700">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><CheckCircle2 size={20} aria-hidden="true" /></span>
-                <span><b className="text-slate-900">Nothing is needed from you right now.</b> {d.pending_action}.</span>
+                <span><b className="text-slate-900">{t("Nothing is needed from you right now.")}</b> {tx(d.pending_action)}.</span>
               </CardBody>
             </Card>
           )}
@@ -116,13 +117,13 @@ export default function HospitalClaim() {
 
           {bd && (
             <Card>
-              <CardHeader title={pre ? "Cashless limit" : "Settlement"} />
+              <CardHeader title={pre ? t("Cashless limit") : t("Settlement")} />
               <CardBody className="space-y-4">
                 <dl className="grid grid-cols-3 gap-3 text-center">
                   {[[pre ? "Estimated cost" : "Billed", bd.claimed, "text-slate-900"], [pre ? "Limit approved" : "Insurer pays", bd.payable, "text-emerald-700"], ["Collect from patient", bd.patient_owes, "text-slate-900"]].map(([k, v, c]) => (
                     <div key={k} className="rounded-lg bg-slate-50 p-3">
                       <dd className={cn("tabular text-lg font-bold", c)}>{rupees(v)}</dd>
-                      <dt className="text-xs text-slate-600">{k}</dt>
+                      <dt className="text-xs text-slate-600">{t(k)}</dt>
                     </div>
                   ))}
                 </dl>
@@ -131,7 +132,7 @@ export default function HospitalClaim() {
                   <ul className="space-y-2 border-t border-slate-100 pt-3">
                     {bd.disallowed.map((x, i) => (
                       <li key={i} className="flex items-start justify-between gap-3 text-sm">
-                        <span className="min-w-0"><span className="font-medium text-slate-900">{x.item}</span><span className="block text-xs text-slate-600">{label(x.reason)} · clause {x.clause_id}</span></span>
+                        <span className="min-w-0"><span className="font-medium text-slate-900">{x.item}</span><span className="block text-xs text-slate-600">{t("{label} · clause {clause_id}", { label: label(x.reason), clause_id: x.clause_id })}</span></span>
                         <span className="tabular shrink-0 font-medium">{rupees(x.amount)}</span>
                       </li>
                     ))}
@@ -144,9 +145,9 @@ export default function HospitalClaim() {
 
         <div className="space-y-5">
           <Card>
-            <CardHeader title={`Documents (${d.documents.length})`} />
+            <CardHeader title={t("Documents ({length})", { length: d.documents.length })} />
             <ul className="divide-y divide-slate-100 text-sm">
-              {d.documents.length === 0 && <li className="px-5 py-4 text-slate-600">No documents yet.</li>}
+              {d.documents.length === 0 && <li className="px-5 py-4 text-slate-600">{t("No documents yet.")}</li>}
               {d.documents.map((x) => (
                 <li key={x.id}>
                   <button onClick={() => api.openHospitalDocument(d.id, x.id).catch(setError)} className="flex w-full items-center gap-2.5 px-5 py-3 text-left hover:bg-slate-50">
@@ -159,7 +160,7 @@ export default function HospitalClaim() {
           </Card>
           {d.messages.length > 0 && (
             <Card>
-              <CardHeader title="Messages from the insurer" />
+              <CardHeader title={t("Messages from the insurer")} />
               <CardBody className="space-y-2">{d.messages.map((m, i) => <p key={i} className="rounded-lg bg-slate-50 p-3 text-sm">{m.text}</p>)}</CardBody>
             </Card>
           )}

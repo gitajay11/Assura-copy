@@ -6,6 +6,7 @@ import { ErrorBox } from "./shared";
 import ThemeToggle from "./ThemeToggle";
 import { validateEmail, validatePassword } from "../lib/validate";
 import { cn } from "../lib/utils";
+import { t } from "../lib/i18n";
 
 /**
  * Shared sign-in screen for the hospital portal, the insurer console and the patient portal.
@@ -54,8 +55,7 @@ export default function LoginCard({
       <main className="fade-up w-full max-w-md space-y-4">
         <div className="flex items-center justify-between">
           <Link to="/" className="inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-medium text-slate-600 hover:text-teal-700">
-            <ArrowLeft size={16} aria-hidden="true" /> All portals
-          </Link>
+            <ArrowLeft size={16} aria-hidden="true" />{t(" All portals")}</Link>
           <ThemeToggle />
         </div>
         <Card className="shadow-lg shadow-sky-900/5">
@@ -64,13 +64,13 @@ export default function LoginCard({
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white"><Icon size={22} aria-hidden="true" /></span>
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">{heading}</p>
-                <h1 className="text-xl font-semibold leading-tight">Sign in</h1>
+                <h1 className="text-xl font-semibold leading-tight">{t("Sign in")}</h1>
               </div>
             </div>
             <p className="-mt-2 text-sm text-slate-600">{subtitle}</p>
             <form onSubmit={submit} noValidate className="space-y-4">
               <div>
-                <label htmlFor={`${uid}-id`} className="mb-1.5 block text-sm font-medium text-slate-700">{idLabel}</label>
+                <label htmlFor={`${uid}-id`} className="mb-1.5 block text-sm font-medium text-slate-700">{t(idLabel)}</label>
                 <div className="relative">
                   <User size={16} className="absolute left-3.5 top-3.5 text-slate-500" aria-hidden="true" />
                   <input id={`${uid}-id`} type={idType} inputMode={inputMode} value={id} autoComplete="username" autoFocus
@@ -81,14 +81,14 @@ export default function LoginCard({
                 {showIdErr && <p id={idErrId} className="mt-1.5 text-sm text-red-700">{idErr}</p>}
               </div>
               <div>
-                <label htmlFor={`${uid}-pw`} className="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
+                <label htmlFor={`${uid}-pw`} className="mb-1.5 block text-sm font-medium text-slate-700">{t("Password")}</label>
                 <div className="relative">
                   <Lock size={16} className="absolute left-3.5 top-3.5 text-slate-500" aria-hidden="true" />
                   <input id={`${uid}-pw`} type={show ? "text" : "password"} value={pw} autoComplete="current-password"
                     onChange={(e) => { setPw(e.target.value); setError(null); }} onBlur={() => setTouched((t) => ({ ...t, pw: true }))}
                     aria-invalid={!!showPwErr} aria-describedby={showPwErr ? pwErrId : undefined}
                     className={cn(field(showPwErr), "pr-12")} />
-                  <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}
+                  <button type="button" onClick={() => setShow(!show)} aria-label={show ? t("Hide password") : t("Show password")} aria-pressed={show}
                     className="absolute right-1 top-1 flex h-9 w-10 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800">
                     {show ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
                   </button>
@@ -96,12 +96,12 @@ export default function LoginCard({
                 {showPwErr && <p id={pwErrId} className="mt-1.5 text-sm text-red-700">{pwErr}</p>}
               </div>
               <ErrorBox error={error} />
-              <Button size="lg" className="w-full" loading={busy}>{busy ? "Signing in..." : "Sign in"}</Button>
+              <Button size="lg" className="w-full" loading={busy}>{busy ? t("Signing in...") : t("Sign in")}</Button>
             </form>
             {footer}
           </CardBody>
         </Card>
-        <p className="text-center text-xs text-slate-500">Demo with synthetic data. Logins are listed in CREDENTIALS.md.</p>
+        <p className="text-center text-xs text-slate-500">{t("Demo with synthetic data. Logins are listed in CREDENTIALS.md.")}</p>
       </main>
     </div>
   );

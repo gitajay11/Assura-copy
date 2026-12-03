@@ -1,5 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 import { Card, CardBody, CardHeader } from "./ui/ui";
+import { t } from "../lib/i18n";
 
 /**
  * Why a claim was rejected: the policy rules that applied (with the clause quoted) and the reviewer's optional
@@ -10,11 +11,11 @@ export default function RejectionCard({ rej, audience = "patient", provider }) {
   const hospital = audience === "hospital";
   return (
     <Card className="border-red-200">
-      <CardHeader title={hospital ? "Why this claim was rejected" : "Why your claim could not be approved"} className="bg-red-50/60" />
+      <CardHeader title={hospital ? t("Why this claim was rejected") : t("Why your claim could not be approved")} className="bg-red-50/60" />
       <CardBody className="space-y-4">
         {rej.reviewer_note && (
           <div className="rounded-lg border-l-4 border-red-300 bg-red-50/50 px-4 py-3">
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-red-800">A note from the insurer's reviewer</div>
+            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-red-800">{t("A note from the insurer's reviewer")}</div>
             <p className="whitespace-pre-line text-sm text-slate-700">{rej.reviewer_note}</p>
           </div>
         )}
@@ -24,10 +25,10 @@ export default function RejectionCard({ rej, audience = "patient", provider }) {
               <li key={i} className="flex gap-3">
                 <AlertTriangle size={18} className="mt-0.5 shrink-0 text-red-500" />
                 <div className="min-w-0 text-sm">
-                  <div className="font-semibold text-slate-800">{r.title}</div>
+                  <div className="font-semibold text-slate-800">{t(r.title)}</div>
                   <p className="text-slate-600">{r.detail}</p>
                   <details className="mt-1 text-xs text-slate-500">
-                    <summary className="cursor-pointer text-teal-700 hover:underline">Policy clause {r.clause_id}</summary>
+                    <summary className="cursor-pointer text-teal-700 hover:underline">{t("Policy clause {clause_id}", { clause_id: r.clause_id })}</summary>
                     <blockquote className="mt-1 border-l-4 border-teal-200 bg-teal-50/50 px-3 py-2 italic">“{r.clause_text}”</blockquote>
                   </details>
                 </div>
@@ -35,12 +36,12 @@ export default function RejectionCard({ rej, audience = "patient", provider }) {
             ))}
           </ul>
         ) : !rej.reviewer_note ? (
-          <p className="text-sm text-slate-600">The insurer reviewed this claim and could not approve it.</p>
+          <p className="text-sm text-slate-600">{t("The insurer reviewed this claim and could not approve it.")}</p>
         ) : null}
         <p className="border-t border-slate-100 pt-3 text-sm text-slate-600">
           {hospital
-            ? `If you believe the decision is wrong, you can send corrected or additional documents to ${provider || "the insurer"} and ask for the claim to be looked at again. Please also tell the patient the outcome.`
-            : `If you think this is a mistake, talk to your hospital's insurance desk${provider ? ` or contact ${provider}` : ""}. They can resubmit documents or ask for the decision to be looked at again.`}
+            ? t("If you believe the decision is wrong, you can send corrected or additional documents to {v0} and ask for the claim to be looked at again. Please also tell the patient the outcome.", { v0: provider || "the insurer" })
+            : t("If you think this is a mistake, talk to your hospital's insurance desk{v0}. They can resubmit documents or ask for the decision to be looked at again.", { v0: provider ? ` or contact ${provider}` : "" })}
         </p>
       </CardBody>
     </Card>

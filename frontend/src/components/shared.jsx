@@ -1,6 +1,7 @@
 import { AlertCircle, Check, CircleDot, Inbox, Loader2, X } from "lucide-react";
 import { Badge } from "./ui/ui";
 import { cn, confTone, label, shortStamp } from "../lib/utils";
+import { t } from "../lib/i18n";
 
 const TILE_TONES = {
   slate: { text: "text-slate-900", chip: "bg-slate-100 text-slate-600", bar: "bg-slate-400" },
@@ -16,7 +17,7 @@ const TILE_TONES = {
  * `pulse` draws attention to something waiting on the user.
  */
 export const StatTile = ({ value, label: text, sub, icon: Icon, tone = "slate", active, onClick, share, pulse }) => {
-  const t = TILE_TONES[tone] || TILE_TONES.slate;
+  const tn = TILE_TONES[tone] || TILE_TONES.slate;
   const pct = share == null ? null : Math.round(share * 100);
   return (
     <button onClick={onClick} aria-pressed={!!active}
@@ -24,17 +25,17 @@ export const StatTile = ({ value, label: text, sub, icon: Icon, tone = "slate", 
         active ? "border-teal-500 ring-2 ring-teal-100" : "border-slate-200 hover:border-slate-300")}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-slate-600">{text}</span>
-        {Icon && <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", t.chip)}><Icon size={15} aria-hidden="true" /></span>}
+        {Icon && <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", tn.chip)}><Icon size={15} aria-hidden="true" /></span>}
       </div>
-      <div className={cn("tabular mt-1 flex items-center gap-2 text-3xl font-bold leading-tight", t.text)}>
+      <div className={cn("tabular mt-1 flex items-center gap-2 text-3xl font-bold leading-tight", tn.text)}>
         {value}
         {pulse && <span className="relative flex h-2.5 w-2.5" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-60" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-orange-500" /></span>}
       </div>
       <div className="mt-0.5 h-4 truncate text-xs text-slate-600">{sub}</div>
       <div className="mt-2 h-1.5 rounded-full bg-slate-100" aria-hidden={pct == null}>
-        {pct != null && <div className={cn("h-1.5 rounded-full transition-[width] duration-500", t.bar)} style={{ width: `${Math.max(pct, value ? 4 : 0)}%` }} />}
+        {pct != null && <div className={cn("h-1.5 rounded-full transition-[width] duration-500", tn.bar)} style={{ width: `${Math.max(pct, value ? 4 : 0)}%` }} />}
       </div>
-      {pct != null && <span className="sr-only">{pct}% of all claims</span>}
+      {pct != null && <span className="sr-only">{t("{pct}% of all claims", { pct })}</span>}
     </button>
   );
 };
@@ -55,7 +56,7 @@ const STEP_WORD = { done: "completed", current: "in progress", rejected: "reject
  */
 const OWNER_WORD = { "TPA-AI": "Assura AI", Reviewer: "an insurance reviewer", Hospital: "the hospital", Insurer: "the insurer", Patient: "the patient" };
 export const Timeline = ({ stages, stamps = {}, owner: rawOwner, orientation = "auto" }) => {
-  const owner = OWNER_WORD[rawOwner] || rawOwner;
+  const owner = t(OWNER_WORD[rawOwner] || rawOwner);
   const stamp = (s) => (s.status === "todo" ? "" : shortStamp(stamps[s.label]));
   const horizontal = (
     <ol className={cn("w-full", orientation === "vertical" ? "hidden" : orientation === "auto" ? "hidden md:flex" : "flex")}>
@@ -64,10 +65,10 @@ export const Timeline = ({ stages, stamps = {}, owner: rawOwner, orientation = "
           {i < stages.length - 1 && <span aria-hidden="true" className={cn("absolute left-1/2 top-3 h-0.5 w-full -translate-y-1/2", s.status === "done" ? "bg-emerald-400" : "bg-slate-200")} />}
           <span className={cn("relative z-10 mx-auto flex h-6 w-6 items-center justify-center rounded-full", STEP_DOT[s.status])}>{stepIcon(s, i)}</span>
           <p className={cn("mt-2 text-sm leading-tight", s.status === "todo" ? "text-slate-500" : "font-semibold text-slate-900")}>
-            {s.label}<span className="sr-only"> ({STEP_WORD[s.status]})</span>
+            {t(s.label)}<span className="sr-only"> ({t(STEP_WORD[s.status])})</span>
           </p>
           {stamp(s) && <p className="mt-0.5 text-xs text-slate-600">{stamp(s)}</p>}
-          {s.status === "current" && owner && <p className="mx-auto mt-1.5 w-fit rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-800 ring-1 ring-inset ring-teal-200">With {owner}</p>}
+          {s.status === "current" && owner && <p className="mx-auto mt-1.5 w-fit rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-800 ring-1 ring-inset ring-teal-200">{t("With {owner}", { owner })}</p>}
         </li>
       ))}
     </ol>
@@ -80,16 +81,16 @@ export const Timeline = ({ stages, stamps = {}, owner: rawOwner, orientation = "
           <span className={cn("relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full", STEP_DOT[s.status])}>{stepIcon(s, i)}</span>
           <div className="min-w-0 pt-0.5">
             <p className={cn("text-sm leading-tight", s.status === "todo" ? "text-slate-500" : "font-semibold text-slate-900")}>
-              {s.label}<span className="sr-only"> ({STEP_WORD[s.status]})</span>
+              {t(s.label)}<span className="sr-only"> ({t(STEP_WORD[s.status])})</span>
             </p>
             {stamp(s) && <p className="text-xs text-slate-600">{stamp(s)}</p>}
-            {s.status === "current" && owner && <p className="mt-1 w-fit rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-800 ring-1 ring-inset ring-teal-200">With {owner}</p>}
+            {s.status === "current" && owner && <p className="mt-1 w-fit rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-800 ring-1 ring-inset ring-teal-200">{t("With {owner}", { owner })}</p>}
           </div>
         </li>
       ))}
     </ol>
   );
-  return <nav aria-label="Claim progress">{horizontal}{vertical}</nav>;
+  return <nav aria-label={t("Claim progress")}>{horizontal}{vertical}</nav>;
 };
 
 const STATE_TONE = {
@@ -104,12 +105,12 @@ export const REC = {
   QUERY: ["Query hospital", "orange"], REJECT: ["Reject", "red"], REIMBURSEMENT: ["Reimbursement route", "blue"],
 };
 export const RecBadge = ({ rec }) => {
-  const [t, tone] = REC[rec] || [rec || "-", "slate"];
-  return <Badge tone={tone}>{t}</Badge>;
+  const [name, tone] = REC[rec] || [rec || "-", "slate"];
+  return <Badge tone={tone}>{t(name)}</Badge>;
 };
 
 export const ConfChip = ({ value }) => (
-  <Badge tone={confTone(value)} title="AI confidence">{Math.round(value * 100)}%</Badge>
+  <Badge tone={confTone(value)} title={t("AI confidence")}>{Math.round(value * 100)}%</Badge>
 );
 
 export const Meter = ({ value, invert = false }) => {
@@ -143,8 +144,8 @@ export const Stages = ({ stages }) => (
           {s.status === "done" ? <Check size={14} /> : s.status === "rejected" ? <X size={14} /> : s.status === "current" ? <CircleDot size={14} /> : <span className="text-xs text-slate-500">{i + 1}</span>}
         </span>
         <span className={cn("pt-0.5 text-sm", s.status === "todo" ? "text-slate-500" : "font-medium text-slate-900")}>
-          {s.label}
-          <span className="sr-only"> ({s.status === "done" ? "completed" : s.status === "current" ? "in progress" : s.status === "rejected" ? "rejected" : "not started"})</span>
+          {t(s.label)}
+          <span className="sr-only"> ({s.status === "done" ? t("completed") : s.status === "current" ? t("in progress") : s.status === "rejected" ? t("rejected") : t("not started")})</span>
         </span>
       </li>
     ))}
@@ -153,7 +154,7 @@ export const Stages = ({ stages }) => (
 
 export const Loading = ({ text = "Loading..." }) => (
   <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 p-10 text-sm text-slate-600">
-    <Loader2 size={18} className="animate-spin text-teal-600" aria-hidden="true" /> {text}
+    <Loader2 size={18} className="animate-spin text-teal-600" aria-hidden="true" /> {t(text)}
   </div>
 );
 

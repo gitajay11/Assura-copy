@@ -1,0 +1,106 @@
+// Tiny i18n: the English text is the key, so screens read naturally and anything not translated falls back to English.
+//   t("Sign in")                          -> translated text
+//   t("Hello, {name}", { name: "Nila" })  -> placeholders are filled after translating
+import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+
+export const LANGUAGES = {
+  en: { label: "English", locale: "en-IN", speech: "en-IN" },
+  hi: { label: "हिन्दी", locale: "hi-IN", speech: "hi-IN" },
+  ta: { label: "தமிழ்", locale: "ta-IN", speech: "ta-IN" },
+  te: { label: "తెలుగు", locale: "te-IN", speech: "te-IN" },
+  ml: { label: "മലയാളം", locale: "ml-IN", speech: "ml-IN" },
+  kn: { label: "ಕನ್ನಡ", locale: "kn-IN", speech: "kn-IN" },
+};
+const KEY = "assura_lang";
+const loaders = {
+  hi: () => import("../locales/hi.json"),
+  ta: () => import("../locales/ta.json"),
+  te: () => import("../locales/te.json"),
+  ml: () => import("../locales/ml.json"),
+  kn: () => import("../locales/kn.json"),
+};
+const cache = {};          // loaded dictionaries by language code
+
+let current = "en";
+export const missing = new Set();   // English strings with no translation in the current language (handy when testing)
+if (import.meta.env.DEV) window.__i18nMissing = missing;
+
+const read = () => { try { const v = localStorage.getItem(KEY); return v in LANGUAGES ? v : "en"; } catch { return "en"; } };
+
+async function load(lang) {
+  if (lang !== "en" && !cache[lang]) cache[lang] = (await loaders[lang]()).default;
+}
+
+const fill = (s, vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] === undefined || vars[k] === null ? m : String(vars[k]))) : s);
+
+/** Translate `key` (English) for `lang`, defaulting to the current language. Outer whitespace is preserved. */
+export function t(key, vars, lang = current) {
+  if (typeof key !== "string") return key;
+  const m = key.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  const core = m[2];
+  let out = core;
+  if (lang !== "en") {
+    const hit = cache[lang]?.[core];
+    if (hit) out = hit;
+    else if (/[A-Za-z]{2,}/.test(core)) missing.add(core);
+  }
+  return m[1] + fill(out, vars) + m[3];
+}
+
+const cap = (x) => x.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+// Backend text that carries numbers or names: matched by pattern, then translated as a template.
+const PATTERNS = [
+  [/^Hospital to upload: (.+)$/, "Hospital to upload: {names}", (m) => ({ names: m[1].split(", ").map((n) => t(cap(n))).join(", ") })],
+  [/^Hospital to answer query: ([\s\S]+)$/, "Hospital to answer query: {q}", (m) => ({ q: m[1] })],
+  [/^Overdue by (\d+) day\(s\) while: ([\s\S]+)$/, "Overdue by {n} day(s) while: {what}", (m) => ({ n: m[1], what: tx(m[2]) })],
+  [/^Pre-authorization approved: cashless limit ([\d,]+) rupees\. Raise the discharge claim after treatment\.$/, "Pre-authorization approved: cashless limit {n} rupees. Raise the discharge claim after treatment.", (m) => ({ n: m[1] })],
+  [/^Up to (Rs\. [\d,]+) per day$/, "Up to {amt} per day", (m) => ({ amt: m[1] })],
+  [/^Up to (Rs\. [\d,]+) per eye$/, "Up to {amt} per eye", (m) => ({ amt: m[1] })],
+  [/^([\d.]+)% of the sum insured, including boarding and nursing\.$/, "{pct}% of the sum insured, including boarding and nursing.", (m) => ({ pct: m[1] })],
+  [/^([\d.]+)% of the sum insured\.$/, "{pct}% of the sum insured.", (m) => ({ pct: m[1] })],
+  [/^(\d+)% from age (\d+)$/, "{pct}% from age {age}", (m) => ({ pct: m[1], age: m[2] })],
+  [/^(\d+) days$/, "{n} days", (m) => ({ n: m[1] })],
+  [/^(\d+) months$/, "{n} months", (m) => ({ n: m[1] })],
+];
+/** Like t(), but also understands the backend's sentences that contain numbers or names. */
+export function tx(text, lang = current) {
+  if (typeof text !== "string" || !text || lang === "en") return text;
+  if (cache[lang]?.[text]) return cache[lang][text];
+  for (const [re, key, vars] of PATTERNS) {
+    const m = text.match(re);
+    if (m) return t(key, vars(m), lang);
+  }
+  return t(text, undefined, lang);
+}
+export const tFor = (lang) => (key, vars) => t(key, vars, lang);
+export const locale = () => LANGUAGES[current].locale;
+export const currentLang = () => current;
+
+const Ctx = createContext({ lang: "en", setLang: () => {} });
+export const useLang = () => useContext(Ctx);
+
+/** Wraps the router's routes. Changing the language re-mounts the screens so every t() call runs again. */
+export function LangProvider({ children }) {
+  const [lang, setLangState] = useState("en");
+  const [ready, setReady] = useState(false);
+
+  const apply = useCallback(async (next) => {
+    await load(next);
+    current = next;
+    missing.clear();
+    document.documentElement.lang = next;
+    setLangState(next);
+  }, []);
+
+  useEffect(() => { apply(read()).finally(() => setReady(true)); }, [apply]);
+
+  const setLang = useCallback((next) => {
+    if (!(next in LANGUAGES)) return;
+    try { localStorage.setItem(KEY, next); } catch { /* storage unavailable */ }
+    return apply(next);
+  }, [apply]);
+
+  const value = useMemo(() => ({ lang, setLang }), [lang, setLang]);
+  if (!ready) return null;
+  return <Ctx.Provider value={value}><Fragment key={lang}>{children}</Fragment></Ctx.Provider>;
+}

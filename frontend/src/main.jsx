@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import "./index.css";
+import { LangProvider } from "./lib/i18n";
 import Layout from "./components/Layout";
 import Landing from "./pages/Landing";
 import Dashboard from "./pages/Dashboard";
@@ -22,6 +23,7 @@ import HospitalClaim from "./pages/hospital/Claim";
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
+      <LangProvider>
       <Routes>
         <Route path="/" element={<Landing />} />
         {/* Insurer console: one login per insurance provider */}
@@ -48,6 +50,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Route path="/track" element={<PatientLookup />} />
         <Route path="/track/:id" element={<PatientView />} />
       </Routes>
+      </LangProvider>
     </BrowserRouter>
   </React.StrictMode>
 );

@@ -1,3 +1,4 @@
+import { t } from "../lib/i18n";
 import { useRef, useState } from "react";
 import { FileUp } from "lucide-react";
 import { cn } from "../lib/utils";
@@ -8,7 +9,7 @@ export default function DropZone({ onFiles, disabled, title = "Drop files here o
   const [over, setOver] = useState(false);
   const open = () => !disabled && input.current.click();
   return (
-    <div role="button" tabIndex={disabled ? -1 : 0} aria-disabled={disabled || undefined} aria-label={`${title}. ${hint}`}
+    <div role="button" tabIndex={disabled ? -1 : 0} aria-disabled={disabled || undefined} aria-label={`${t(title)}. ${t(hint)}`}
       onClick={open} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}
       onDragOver={(e) => { e.preventDefault(); if (!disabled) setOver(true); }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); if (!disabled) onFiles([...e.dataTransfer.files]); }}
@@ -16,8 +17,8 @@ export default function DropZone({ onFiles, disabled, title = "Drop files here o
         over ? "border-teal-500 bg-teal-50" : "border-slate-300 hover:border-teal-400 hover:bg-teal-50/40",
         disabled && "pointer-events-none opacity-50", className)}>
       <span className="flex h-11 w-11 items-center justify-center rounded-full bg-teal-50 text-teal-600"><FileUp size={22} aria-hidden="true" /></span>
-      <span className="text-sm font-medium text-slate-800">{title}</span>
-      <span className="text-xs text-slate-600">{hint}</span>
+      <span className="text-sm font-medium text-slate-800">{t(title)}</span>
+      <span className="text-xs text-slate-600">{t(hint)}</span>
       <input ref={input} type="file" multiple accept=".pdf,.jpg,.jpeg,.png" hidden tabIndex={-1}
         onChange={(e) => { onFiles([...e.target.files]); e.target.value = ""; }} />
     </div>

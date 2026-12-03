@@ -6,6 +6,7 @@ import { cn, isPre, kindLabel, label, rupees, stageStamps, timeAgo } from "../li
 import { Badge, Button, Card } from "../components/ui/ui";
 import { ConfChip, ErrorBox, Meter, RecBadge, Skeleton, StateBadge, Timeline } from "../components/shared";
 import { Audit, Breakdown, Extracted, Flags, HospitalPanel, Recommendation, ReviewerPanel, Rules } from "./ClaimDetail";
+import { t, tx } from "../lib/i18n";
 
 const HIGH = 0.4;
 const byPriority = (a, b) =>
@@ -17,12 +18,12 @@ const riskTone = (r) => (r > HIGH ? "text-red-700 bg-red-50 ring-red-200" : r >=
 function Tabs({ tabs, value, onChange, className }) {
   return (
     <div role="tablist" className={cn("flex gap-1 overflow-x-auto", className)}>
-      {tabs.map((t) => (
-        <button key={t.id} role="tab" id={`tab-${t.id}`} aria-selected={value === t.id} aria-controls={`panel-${t.id}`} onClick={() => onChange(t.id)}
+      {tabs.map((tb) => (
+        <button key={tb.id} role="tab" id={`tab-${tb.id}`} aria-selected={value === tb.id} aria-controls={`panel-${tb.id}`} onClick={() => onChange(tb.id)}
           className={cn("flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition",
-            value === t.id ? "bg-teal-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100")}>
-          {t.label}
-          {t.count != null && <span className={cn("rounded-full px-1.5 text-xs", value === t.id ? "bg-white/25" : "bg-slate-200 text-slate-700")}>{t.count}</span>}
+            value === tb.id ? "bg-teal-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100")}>
+          {t(tb.label)}
+          {tb.count != null && <span className={cn("rounded-full px-1.5 text-xs", value === tb.id ? "bg-white/25" : "bg-slate-200 text-slate-700")}>{tb.count}</span>}
         </button>
       ))}
     </div>
@@ -32,36 +33,36 @@ function Tabs({ tabs, value, onChange, className }) {
 // ------------------------------------------------------------------ left: the queue
 function QueueRail({ list, activeId, q, setQ, pendingOnly, setPendingOnly, pendingCount }) {
   return (
-    <aside aria-label="Claims queue" className="hidden min-h-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white xl:flex">
+    <aside aria-label={t("Claims queue")} className="hidden min-h-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white xl:flex">
       <div className="space-y-2 border-b border-slate-100 p-3">
         <div className="relative">
           <Search size={15} className="absolute left-3 top-3 text-slate-500" aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the queue" placeholder="Search claims"
+          <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("Search the queue")} placeholder={t("Search claims")}
             className="h-10 w-full rounded-lg border border-slate-300 pl-9 pr-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100" />
         </div>
         <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-xs font-medium">
-          {[[true, `To decide (${pendingCount})`], [false, "All claims"]].map(([v, t]) => (
+          {[[true, t("To decide ({n})", { n: pendingCount })], [false, t("All claims")]].map(([v, lbl]) => (
             <button key={String(v)} onClick={() => setPendingOnly(v)} aria-pressed={pendingOnly === v}
-              className={cn("rounded-md py-1.5 transition", pendingOnly === v ? "bg-white text-teal-700 shadow-sm" : "text-slate-600 hover:text-slate-900")}>{t}</button>
+              className={cn("rounded-md py-1.5 transition", pendingOnly === v ? "bg-white text-teal-700 shadow-sm" : "text-slate-600 hover:text-slate-900")}>{lbl}</button>
           ))}
         </div>
       </div>
       <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto">
         {list === null && [0, 1, 2, 3].map((i) => <li key={i} className="p-3"><Skeleton className="h-12" /></li>)}
-        {list?.length === 0 && <li className="p-6 text-center text-sm text-slate-600">Nothing here. {pendingOnly ? "Your queue is clear." : "No claims match."}</li>}
+        {list?.length === 0 && <li className="p-6 text-center text-sm text-slate-600">{t("Nothing here. ")}{pendingOnly ? t("Your queue is clear.") : t("No claims match.")}</li>}
         {list?.map((c) => (
           <li key={c.id}>
             <Link to={`/claims/${c.id}`} aria-current={c.id === activeId ? "true" : undefined}
               className={cn("block px-3 py-3 transition hover:bg-slate-50", c.id === activeId && "bg-teal-50 shadow-[inset_3px_0_0_#0369a1]")}>
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-sm font-semibold text-slate-900">{c.patient || "Unknown patient"}</span>
-                <span className={cn("shrink-0 rounded-full px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset", riskTone(c.risk_score))} title="Risk score">
+                <span className="truncate text-sm font-semibold text-slate-900">{c.patient || t("Unknown patient")}</span>
+                <span className={cn("shrink-0 rounded-full px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset", riskTone(c.risk_score))} title={t("Risk score")}>
                   {Math.round(c.risk_score * 100)}%
                 </span>
               </div>
               <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-600">
                 <span className="font-medium">#{c.id}</span>
-                {isPre(c) && <span className="rounded bg-sky-100 px-1 font-medium text-sky-800">Pre-auth</span>}
+                {isPre(c) && <span className="rounded bg-sky-100 px-1 font-medium text-sky-800">{t("Pre-auth")}</span>}
                 <span className="truncate">{c.hospital}</span>
               </div>
               <div className="mt-1.5 flex items-center justify-between gap-2">
@@ -91,8 +92,8 @@ function DocViewer({ cid, doc }) {
   if (err) return <div className="p-4"><ErrorBox error={err} /></div>;
   if (!src) return <div className="p-4"><Skeleton className="h-[55vh]" /></div>;
   return src.type.startsWith("image/")
-    ? <div className="h-full overflow-auto bg-slate-100 p-3"><img src={src.url} alt={`${label(doc.type)} uploaded by the hospital`} className="mx-auto max-w-full rounded shadow" /></div>
-    : <iframe title={`${label(doc.type)} document`} src={src.url} className="h-full w-full bg-white" />;
+    ? <div className="h-full overflow-auto bg-slate-100 p-3"><img src={src.url} alt={t("{label} uploaded by the hospital", { label: label(doc.type) })} className="mx-auto max-w-full rounded shadow" /></div>
+    : <iframe title={t("{label} document", { label: label(doc.type) })} src={src.url} className="h-full w-full bg-white" />;
 }
 
 /** The bill as structured lines. Lines the rules disallowed are tinted; picking a rule brightens its own lines and scrolls to them. */
@@ -113,12 +114,12 @@ function BillView({ d, focus }) {
     el?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
   }, [focus]);
 
-  if (!lines.length) return <p className="p-6 text-sm text-slate-600">No itemised bill was read for this claim.</p>;
+  if (!lines.length) return <p className="p-6 text-sm text-slate-600">{t("No itemised bill was read for this claim.")}</p>;
   return (
     <div ref={root} className="h-full overflow-auto">
       <table className="w-full text-left text-sm">
         <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
-          <tr><th className="px-4 py-2">Bill line</th><th>Category</th><th className="text-right">Qty</th><th className="px-4 text-right">Amount</th></tr>
+          <tr><th className="px-4 py-2">{t("Bill line")}</th><th>{t("Category")}</th><th className="text-right">{t("Qty")}</th><th className="px-4 text-right">{t("Amount")}</th></tr>
         </thead>
         <tbody>
           {lines.map((l, i) => (
@@ -126,7 +127,7 @@ function BillView({ d, focus }) {
               className={cn("border-t border-slate-100 transition-colors", active(l) ? "bg-amber-100 font-medium" : hit[l.description] && "bg-red-50/70")}>
               <td className="px-4 py-2">
                 {l.description}
-                {hit[l.description] && <Badge tone="red" className="ml-2">cl. {hit[l.description].clause_id}</Badge>}
+                {hit[l.description] && <Badge tone="red" className="ml-2">{t("cl. {clause_id}", { clause_id: hit[l.description].clause_id })}</Badge>}
               </td>
               <td className="text-slate-600">{l.category}</td>
               <td className="text-right">{l.qty}</td>
@@ -134,9 +135,9 @@ function BillView({ d, focus }) {
             </tr>
           ))}
         </tbody>
-        <tfoot><tr className="border-t-2 border-slate-200 font-semibold"><td className="px-4 py-2" colSpan={3}>Total of lines</td><td className="px-4 text-right tabular">{rupees(total)}</td></tr></tfoot>
+        <tfoot><tr className="border-t-2 border-slate-200 font-semibold"><td className="px-4 py-2" colSpan={3}>{t("Total of lines")}</td><td className="px-4 text-right tabular">{rupees(total)}</td></tr></tfoot>
       </table>
-      {focus && matched === 0 && <p className="m-4 rounded-lg bg-slate-100 p-3 text-sm text-slate-700">This rule is not tied to a single bill line. Its evidence is quoted above.</p>}
+      {focus && matched === 0 && <p className="m-4 rounded-lg bg-slate-100 p-3 text-sm text-slate-700">{t("This rule is not tied to a single bill line. Its evidence is quoted above.")}</p>}
     </div>
   );
 }
@@ -154,13 +155,12 @@ function Viewer({ d, focus, clearFocus }) {
   const cur = docs.find((x) => `doc-${x.id}` === tab);
 
   return (
-    <section aria-label="Documents" className="flex min-h-[26rem] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <section aria-label={t("Documents")} className="flex min-h-[26rem] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="flex items-center gap-2 border-b border-slate-100 p-2">
         <Tabs tabs={tabs} value={tab} onChange={setTab} className="min-w-0 flex-1" />
         {cur && (
           <button onClick={() => api.openInsurerDocument(d.id, cur.id).catch((e) => alert(e.message))}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-medium text-teal-700 hover:bg-teal-50">
-            Open <ExternalLink size={13} aria-hidden="true" />
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-medium text-teal-700 hover:bg-teal-50">{t("Open ")}<ExternalLink size={13} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -168,14 +168,14 @@ function Viewer({ d, focus, clearFocus }) {
         <div role="status" className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-950">
           <div className="min-w-0 flex-1">
             <span className="font-semibold">{label(focus.rule_id.slice(4).toLowerCase())}</span>
-            <span className="ml-1.5 text-xs font-medium text-amber-800">clause {focus.clause_id}</span>
+            <span className="ml-1.5 text-xs font-medium text-amber-800">{t("clause {clause_id}", { clause_id: focus.clause_id })}</span>
             <p className="mt-0.5">{focus.evidence}</p>
           </div>
-          <button onClick={clearFocus} aria-label="Clear highlight" className="rounded-md p-1.5 text-amber-900 hover:bg-amber-100"><X size={16} aria-hidden="true" /></button>
+          <button onClick={clearFocus} aria-label={t("Clear highlight")} className="rounded-md p-1.5 text-amber-900 hover:bg-amber-100"><X size={16} aria-hidden="true" /></button>
         </div>
       )}
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="min-h-0 flex-1">
-        {!tabs.length ? <p className="p-6 text-sm text-slate-600">No documents have been uploaded for this claim yet.</p>
+        {!tabs.length ? <p className="p-6 text-sm text-slate-600">{t("No documents have been uploaded for this claim yet.")}</p>
           : tab === "bill" ? <BillView d={d} focus={focus ? { ...focus, clause: focus.clause_id } : null} />
           : cur && <DocViewer cid={d.id} doc={cur} />}
       </div>
@@ -200,16 +200,16 @@ function Analysis({ d, busy, run, focus, onShow, tab, setTab }) {
   useEffect(() => { if (!tabs.some((t) => t.id === tab)) setTab("findings"); }, [d.id, d.state]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <section aria-label="Claim analysis" className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <section aria-label={t("Claim analysis")} className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
       {dec && tab !== "findings" && (
         <div className="space-y-3 border-b border-slate-100 p-4">
           <div className="flex items-center justify-between gap-2">
             <RecBadge rec={dec.recommendation} />
-            <span className="text-xs text-slate-600">{dec.needs_reviewer ? "Needs your attention" : "Clean claim"}</span>
+            <span className="text-xs text-slate-600">{dec.needs_reviewer ? t("Needs your attention") : t("Clean claim")}</span>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <div><div className="mb-1 flex justify-between text-xs text-slate-600"><span>Confidence</span><b className="text-slate-900">{Math.round(dec.confidence * 100)}%</b></div><Meter value={dec.confidence} /></div>
-            <div><div className="mb-1 flex justify-between text-xs text-slate-600"><span>Risk</span><b className="text-slate-900">{Math.round(dec.risk_score * 100)}%</b></div><Meter value={dec.risk_score} invert /></div>
+            <div><div className="mb-1 flex justify-between text-xs text-slate-600"><span>{t("Confidence")}</span><b className="text-slate-900">{Math.round(dec.confidence * 100)}%</b></div><Meter value={dec.confidence} /></div>
+            <div><div className="mb-1 flex justify-between text-xs text-slate-600"><span>{t("Risk")}</span><b className="text-slate-900">{Math.round(dec.risk_score * 100)}%</b></div><Meter value={dec.risk_score} invert /></div>
           </div>
         </div>
       )}
@@ -218,14 +218,14 @@ function Analysis({ d, busy, run, focus, onShow, tab, setTab }) {
         {tab === "findings" && <>
           {dec && <Recommendation dec={dec} final={ev.final} />}
           {dec?.breakdown && <Breakdown bd={dec.breakdown} pre={isPre(d)} />}
-          {ev.missing_docs?.length > 0 && <Card><div className="p-4 text-sm text-orange-800"><b>Missing documents:</b> {ev.missing_docs.map(label).join(", ")}. Coverage rules run once these arrive.</div></Card>}
+          {ev.missing_docs?.length > 0 && <Card><div className="p-4 text-sm text-orange-800"><b>{t("Missing documents:")}</b> {ev.missing_docs.map(label).join(", ")}{t(". Coverage rules run once these arrive.")}</div></Card>}
           {d.flags.length > 0 && <Flags flags={d.flags} />}
           {ev.rule_results?.length > 0 && <Rules rules={ev.rule_results} onShow={onShow} activeId={focus?.rule_id} canShow={canShow} />}
         </>}
         {tab === "decision" && <>
           {d.state === "REVIEWER_QUEUE" && <ReviewerPanel d={d} busy={busy} run={run} />}
           {d.state === "AWAITING_HOSPITAL" && <HospitalPanel d={d} busy={busy} run={run} />}
-          {d.state === "APPROVED" && !isPre(d) && <Card><div className="p-4"><Button className="w-full" loading={busy} onClick={() => run(() => api.settle(d.id))}>Release settlement</Button></div></Card>}
+          {d.state === "APPROVED" && !isPre(d) && <Card><div className="p-4"><Button className="w-full" loading={busy} onClick={() => run(() => api.settle(d.id))}>{t("Release settlement")}</Button></div></Card>}
         </>}
         {tab === "data" && <Extracted d={d} />}
         {tab === "history" && <>
@@ -280,7 +280,7 @@ export default function Workspace() {
       if (fresh) setList(fresh);
       if (was === "REVIEWER_QUEUE" && nd.state !== "REVIEWER_QUEUE") {
         const next = (fresh || list || []).filter((c) => c.state === "REVIEWER_QUEUE" && c.id !== nd.id).sort(byPriority)[0];
-        setToast({ text: `Decision recorded: ${label(nd.state.toLowerCase())}.`, next });
+        setToast({ text: t("Decision recorded: {state}.", { state: label(nd.state.toLowerCase()) }), next });
       }
     } catch (e) { setError(e); }
     setBusy(false);
@@ -310,33 +310,33 @@ export default function Workspace() {
   return (
     <div className="space-y-3">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Link to="/console" className="inline-flex items-center gap-1 rounded-lg py-1 pr-2 text-sm font-medium text-slate-600 hover:text-teal-700"><ArrowLeft size={15} aria-hidden="true" /> All claims</Link>
+        <Link to="/console" className="inline-flex items-center gap-1 rounded-lg py-1 pr-2 text-sm font-medium text-slate-600 hover:text-teal-700"><ArrowLeft size={15} aria-hidden="true" />{t(" All claims")}</Link>
         {d && <>
-          <h1 className="text-lg font-bold sm:text-xl">{kindLabel(d)} #{d.id} · {d.patient || "Unknown patient"}</h1>
+          <h1 className="text-lg font-bold sm:text-xl">{kindLabel(d)} #{d.id} · {d.patient || t("Unknown patient")}</h1>
           <StateBadge state={d.state} />
           <span className="hidden text-sm text-slate-600 md:inline">{d.hospital} · {d.policy_no}</span>
         </>}
         <div className="ml-auto flex items-center gap-1">
-          <span className="hidden text-xs text-slate-600 sm:inline">{pos >= 0 ? `${pos + 1} of ${queue.length}` : ""}</span>
-          <Button variant="outline" size="sm" onClick={() => go(-1)} disabled={pos <= 0} aria-label="Previous claim" title="Previous claim (K)"><ChevronUp size={16} aria-hidden="true" /></Button>
-          <Button variant="outline" size="sm" onClick={() => go(1)} disabled={pos < 0 || pos >= queue.length - 1} aria-label="Next claim" title="Next claim (J)"><ChevronDown size={16} aria-hidden="true" /></Button>
-          <Button variant="ghost" size="sm" onClick={() => setHelp((h) => !h)} aria-expanded={help} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><Keyboard size={16} aria-hidden="true" /></Button>
-          {d && <Link to={`/track/${d.id}`} target="_blank" className="hidden items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium text-teal-700 hover:bg-teal-50 sm:inline-flex">Patient view <ExternalLink size={13} aria-hidden="true" /></Link>}
+          <span className="hidden text-xs text-slate-600 sm:inline">{pos >= 0 ? t("{v0} of {length}", { v0: pos + 1, length: queue.length }) : ""}</span>
+          <Button variant="outline" size="sm" onClick={() => go(-1)} disabled={pos <= 0} aria-label={t("Previous claim")} title={t("Previous claim (K)")}><ChevronUp size={16} aria-hidden="true" /></Button>
+          <Button variant="outline" size="sm" onClick={() => go(1)} disabled={pos < 0 || pos >= queue.length - 1} aria-label={t("Next claim")} title={t("Next claim (J)")}><ChevronDown size={16} aria-hidden="true" /></Button>
+          <Button variant="ghost" size="sm" onClick={() => setHelp((h) => !h)} aria-expanded={help} aria-label={t("Keyboard shortcuts")} title={t("Keyboard shortcuts (?)")}><Keyboard size={16} aria-hidden="true" /></Button>
+          {d && <Link to={`/track/${d.id}`} target="_blank" className="hidden items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium text-teal-700 hover:bg-teal-50 sm:inline-flex">{t("Patient view ")}<ExternalLink size={13} aria-hidden="true" /></Link>}
         </div>
       </header>
 
       {help && (
         <Card className="p-4 text-sm">
-          <p className="mb-2 font-semibold">Keyboard shortcuts</p>
+          <p className="mb-2 font-semibold">{t("Keyboard shortcuts")}</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-slate-700">
-            {[["J / K", "Next / previous claim in the queue"], ["D", "Open the decision tab"], ["F", "Open the findings tab"], ["Esc", "Clear the highlighted evidence"], ["?", "Show or hide this list"]].map(([k, t]) => (
-              <div key={k} className="contents"><dt><kbd className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 font-mono text-xs">{k}</kbd></dt><dd>{t}</dd></div>
+            {[["J / K", "Next / previous claim in the queue"], ["D", "Open the decision tab"], ["F", "Open the findings tab"], ["Esc", "Clear the highlighted evidence"], ["?", "Show or hide this list"]].map(([k, desc]) => (
+              <div key={k} className="contents"><dt><kbd className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 font-mono text-xs">{k}</kbd></dt><dd>{t(desc)}</dd></div>
             ))}
           </dl>
         </Card>
       )}
       <ErrorBox error={error} />
-      {d?.tracker?.delay_reason && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{d.tracker.delay_reason}</p>}
+      {d?.tracker?.delay_reason && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{tx(d.tracker.delay_reason)}</p>}
 
       <div className="grid gap-3 lg:h-[calc(100vh-9.5rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[16.5rem_minmax(0,1fr)_25rem]">
         <QueueRail list={list && queue} activeId={+id} q={q} setQ={setQ} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} pendingCount={pendingCount} />
@@ -354,9 +354,9 @@ export default function Workspace() {
         <div role="status" className="fixed bottom-5 left-1/2 z-40 flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-xl bg-[#0f2a43] px-4 py-3 text-sm text-white shadow-xl">
           <span>{toast.text}</span>
           {toast.next
-            ? <button onClick={() => { nav(`/claims/${toast.next.id}`); setToast(null); }} className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1.5 font-medium hover:bg-white/25">Next: #{toast.next.id} <ArrowRight size={14} aria-hidden="true" /></button>
-            : <span className="text-[#cbd5e1]">Your queue is clear.</span>}
-          <button onClick={() => setToast(null)} aria-label="Dismiss" className="rounded p-1 text-[#cbd5e1] hover:text-white"><X size={15} aria-hidden="true" /></button>
+            ? <button onClick={() => { nav(`/claims/${toast.next.id}`); setToast(null); }} className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1.5 font-medium hover:bg-white/25">{t("Next: #{id} ", { id: toast.next.id })}<ArrowRight size={14} aria-hidden="true" /></button>
+            : <span className="text-[#cbd5e1]">{t("Your queue is clear.")}</span>}
+          <button onClick={() => setToast(null)} aria-label={t("Dismiss")} className="rounded p-1 text-[#cbd5e1] hover:text-white"><X size={15} aria-hidden="true" /></button>
         </div>
       )}
     </div>

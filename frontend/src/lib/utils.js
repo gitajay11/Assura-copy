@@ -1,23 +1,27 @@
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { locale, t } from "./i18n";
 
 export const cn = (...a) => twMerge(clsx(a));
 
 export const rupees = (n) =>
-  n === null || n === undefined ? "-" : "Rs. " + Math.round(n).toLocaleString("en-IN");
+  n === null || n === undefined ? "-" : "Rs. " + Math.round(n).toLocaleString("en-IN");   // Indian digit grouping in every language
 
-export const label = (s) => (s || "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+export const label = (s) => {
+  const plain = (s || "").replace(/_/g, " ");
+  return t((/^[A-Z0-9 ]+$/.test(plain) ? plain.toLowerCase() : plain).replace(/^./, (c) => c.toUpperCase()));
+};
 
 export const timeAgo = (iso) => {
   const m = Math.round((Date.now() - new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso + "Z")) / 60000);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m} min ago`;
-  if (m < 1440) return `${Math.round(m / 60)} h ago`;
-  return `${Math.round(m / 1440)} d ago`;
+  if (m < 1) return t("just now");
+  if (m < 60) return t("{n} min ago", { n: m });
+  if (m < 1440) return t("{n} h ago", { n: Math.round(m / 60) });
+  return t("{n} d ago", { n: Math.round(m / 1440) });
 };
 
 export const isPre = (x) => (x?.claim_type || x) === "preauth";
-export const kindLabel = (x) => (isPre(x) ? "Pre-authorization" : "Discharge claim");
+export const kindLabel = (x) => (isPre(x) ? t("Pre-authorization") : t("Discharge claim"));
 
 export const confTone = (c) => (c >= 0.8 ? "green" : c >= 0.6 ? "amber" : "red");
 
@@ -39,15 +43,15 @@ export const stageStamps = (audit = []) => {
 };
 
 export const shortStamp = (iso) =>
-  iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "numeric", minute: "2-digit" }) : "";
+  iso ? new Date(iso).toLocaleString(locale(), { day: "2-digit", month: "short", hour: "numeric", minute: "2-digit" }) : "";
 
 /** Countdown to an SLA deadline: { text, overdue, soon }. */
 export const dueLabel = (iso) => {
   if (!iso) return null;
   const hrs = (new Date(iso) - new Date()) / 3600000;
   const abs = Math.abs(hrs);
-  const span = abs >= 48 ? `${Math.round(abs / 24)} days` : abs >= 1 ? `${Math.round(abs)} h` : "under an hour";
-  return hrs < 0 ? { text: `Overdue by ${span}`, overdue: true } : { text: `Due in ${span}`, overdue: false, soon: hrs < 24 };
+  const span = abs >= 48 ? t("{n} days", { n: Math.round(abs / 24) }) : abs >= 1 ? t("{n} h", { n: Math.round(abs) }) : t("under an hour");
+  return hrs < 0 ? { text: t("Overdue by {span}", { span }), overdue: true } : { text: t("Due in {span}", { span }), overdue: false, soon: hrs < 24 };
 };
 
 /** Best guess at what a file is from its name, so a checklist can tick itself. The server still reads the content. */
