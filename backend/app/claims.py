@@ -392,15 +392,11 @@ def patient_policies(s: Session, policy_nos: list[str], today: Optional[str] = N
     return out
 
 
-def patient_policy_detail(s: Session, policy_no: str, today: Optional[str] = None) -> Optional[dict]:
-    """Everything a patient can look up about one of their policies: schedule, what the plan covers (in rupees and
-    months, from the rule pack for that plan), the policy wording that applies to the plan, the cashless network and
-    the claims raised on it."""
+def policy_terms(p: dict) -> dict:
+    """What a plan covers, for a policy record or a plan being considered (needs `plan` and `sum_insured`): the benefits (in
+    rupees and months, from the rule pack for that plan), waiting periods, exclusions, the wording that applies and the
+    cashless network. Used for a patient's own policy and for the details shown before buying."""
     ref = load()
-    p = ref.policies.get(policy_no)
-    if not p:
-        return None
-    base = next(x for x in patient_policies(s, [policy_no], today))
     si = p["sum_insured"]
     r = lambda rid: ref.rule(rid, p)
     def money(n):   # Indian digit grouping: 10,00,000
@@ -438,10 +434,22 @@ def patient_policy_detail(s: Session, policy_no: str, today: Optional[str] = Non
                     text=ref.clause_text(c["clause_id"], p)) for c in meta["clauses"]]
     network = sorted((dict(name=h["name"], address=h["address"]) for h in ref.hospitals.values() if h["network"]),
                      key=lambda h: h["name"])
+    return dict(benefits=benefits, waiting_periods=waiting, exclusions=exclusions, clauses=clauses, network=network)
+
+
+def patient_policy_detail(s: Session, policy_no: str, today: Optional[str] = None) -> Optional[dict]:
+    """Everything a patient can look up about one of their policies: schedule, what the plan covers (in rupees and
+    months, from the rule pack for that plan), the policy wording that applies to the plan, the cashless network and
+    the claims raised on it."""
+    ref = load()
+    p = ref.policies.get(policy_no)
+    if not p:
+        return None
+    base = next(x for x in patient_policies(s, [policy_no], today))
+    terms = policy_terms(p)
     rows = s.exec(select(ClaimRow).where(OWNER == policy_no).order_by(ClaimRow.updated_at.desc()))
     return dict(**base, dob=p["dob"], gender=p["gender"], inception_date=p["inception_date"],
-                declared_ped=p.get("declared_ped", []), benefits=benefits, waiting_periods=waiting,
-                exclusions=exclusions, clauses=clauses, network=network, claim_list=[patient_card(x) for x in rows])
+                declared_ped=p.get("declared_ped", []), **terms, claim_list=[patient_card(x) for x in rows])
 
 
 RULE_TITLE = {   # plain-language headings for the rules that can end a claim (R01-R05, network)

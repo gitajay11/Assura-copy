@@ -1,0 +1,121 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { BackLink } from "../../components/GlassNav";
+import { CheckCircle2, ShieldCheck } from "lucide-react";
+import PlanDetails from "./PlanDetails";
+import { api } from "../../lib/api";
+import { cn, rupees } from "../../lib/utils";
+import { Button, Card, CardBody } from "../../components/ui/ui";
+import { ErrorBox, Loading } from "../../components/shared";
+import { t } from "../../lib/i18n";
+
+const sel = (on) => cn("rounded-xl border p-4 text-left transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-sky-600",
+  on ? "border-teal-600 bg-teal-50/70 ring-2 ring-teal-600/30" : "border-slate-300 bg-white/70 hover:border-slate-400");
+const yearsAgo = (n) => { const d = new Date(); d.setFullYear(d.getFullYear() - n); return d.toISOString().slice(0, 10); };
+const inp = "h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition hover:border-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-100";
+
+/** Buy a policy: pick an insurer and a plan, give a few details, confirm. Demo only: no payment is taken. */
+export default function Buy() {
+  const [cat, setCat] = useState(null);
+  const [error, setError] = useState(null);
+  const [f, setF] = useState({ provider: "", plan: "", dob: "", gender: "", declared_ped: [], accept_terms: false });
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(null);
+  const [tried, setTried] = useState(false);
+  const [view, setView] = useState(null);          // the plan whose full details are open
+
+  useEffect(() => { api.patientPlans(f.dob).then(setCat).catch(setError); }, [f.dob]);   // the premium depends on age
+  if (!cat && !error) return <Loading />;
+  if (!cat) return <ErrorBox error={error} />;
+
+  const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setError(null); };
+  const plan = cat.plans.find((p) => p.plan === f.plan);
+  const missing = !f.provider ? t("Choose an insurance provider") : !f.plan ? t("Choose a plan") : !f.dob ? t("Enter your date of birth")
+    : !f.gender ? t("Choose a gender") : !f.accept_terms ? t("Please accept the terms to continue") : "";
+
+  const buy = async (e) => {
+    e.preventDefault();
+    setTried(true);
+    if (missing) return;
+    setBusy(true); setError(null);
+    try { setDone(await api.patientBuyPolicy(f)); } catch (err) { setError(err); setBusy(false); }
+  };
+
+  if (done) return (
+    <div className="mx-auto max-w-xl space-y-5 py-6 text-center">
+      <CheckCircle2 size={44} className="mx-auto text-emerald-600" aria-hidden="true" />
+      <h1 className="text-2xl font-semibold">{t("Your policy is active")}</h1>
+      <Card><CardBody className="space-y-1 text-left text-sm">
+        <p><span className="text-slate-600">{t("Policy number")}: </span><strong>{done.policy_no}</strong></p>
+        <p><span className="text-slate-600">{t("Plan")}: </span><strong>{done.policy.plan}</strong> · {done.policy.provider_name}</p>
+        <p><span className="text-slate-600">{t("Valid")}: </span><strong>{done.policy.period_start} → {done.policy.period_end}</strong></p>
+        <p><span className="text-slate-600">{t("Yearly premium")}: </span><strong>{rupees(done.premium)}</strong> <span className="text-xs text-slate-500">{t("(demo: nothing was charged)")}</span></p>
+      </CardBody></Card>
+      <div className="flex justify-center gap-3">
+        <Link to={`/patient/policies/${done.policy_no}`} className="inline-flex h-11 items-center rounded-lg bg-teal-700 px-5 text-sm font-semibold text-white hover:bg-teal-800">{t("View policy details ")}</Link>
+        <Link to="/patient" className="inline-flex h-11 items-center rounded-lg border border-slate-300 bg-white/70 px-5 text-sm font-semibold hover:bg-white">{t("My dashboard")}</Link>
+      </div>
+    </div>
+  );
+
+  return (
+    <form onSubmit={buy} noValidate className="mx-auto max-w-5xl space-y-6">
+      <div className="space-y-3">
+        <BackLink to="/patient">{t(" My dashboard")}</BackLink>
+        <h1 className="text-2xl font-semibold">{t("Buy a policy")}</h1>
+        <p className="text-sm text-slate-600">{t("Choose a plan and tell us a little about the person being covered. This is a demo: no payment is taken.")}</p>
+      </div>
+
+      <section className="space-y-3" aria-labelledby="b1"><h2 id="b1" className="text-sm font-semibold uppercase tracking-wide text-slate-600">1. {t("Insurance provider")}</h2>
+        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="b1">
+          {cat.providers.map((p) => (
+            <button type="button" role="radio" aria-checked={f.provider === p.id} key={p.id} onClick={() => set("provider", p.id)} className={sel(f.provider === p.id)}>
+              <span className="font-semibold">{p.name}</span>
+            </button>))}
+        </div>
+      </section>
+
+      <section className="space-y-3" aria-labelledby="b2"><h2 id="b2" className="text-sm font-semibold uppercase tracking-wide text-slate-600">2. {t("Plan")}</h2>
+        <div className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-labelledby="b2">
+          {cat.plans.map((p) => (
+            <div key={p.plan} className={cn(sel(f.plan === p.plan), "flex flex-col gap-2 p-0")}>
+              <button type="button" role="radio" aria-checked={f.plan === p.plan} onClick={() => set("plan", p.plan)} className="flex-1 space-y-2 rounded-t-xl p-4 text-left focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-sky-600">
+                <span className="flex items-center gap-2 font-semibold"><ShieldCheck size={16} className="text-teal-700" aria-hidden="true" />{p.plan.replace("Assura Shield ", "")}{f.plan === p.plan && <CheckCircle2 size={15} className="ml-auto text-teal-700" aria-label={t("Selected")} />}</span>
+                <span className="block text-xs text-slate-600">{p.tagline}</span>
+                <span className="block text-xl font-bold tabular">{rupees(p.sum_insured)} <span className="text-xs font-normal text-slate-600">{t("cover")}</span></span>
+                <span className="block text-sm"><strong className="tabular">{rupees(p.premium ?? p.base_premium)}</strong> <span className="text-slate-600">{t("per year")}{p.premium == null ? t(" (from)") : ""}</span></span>
+                <ul className="space-y-1 pt-1 text-xs text-slate-700">{p.highlights.map((h) => <li key={h}>• {h}</li>)}</ul>
+              </button>
+              <button type="button" onClick={() => setView(p)} className="mx-4 mb-4 rounded-lg border border-teal-600/40 px-3 py-2 text-sm font-semibold text-teal-700 transition hover:bg-teal-50">{t("View full details")}</button>
+            </div>))}
+        </div>
+      </section>
+
+      <section className="space-y-3" aria-labelledby="b3"><h2 id="b3" className="text-sm font-semibold uppercase tracking-wide text-slate-600">3. {t("About the person covered")}</h2>
+        <Card><CardBody className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div><label htmlFor="b-dob" className="mb-1.5 block text-sm font-medium">{t("Date of birth")}</label>
+              <input id="b-dob" type="date" value={f.dob} min={yearsAgo(cat.max_age + 1)} max={yearsAgo(cat.min_age)} onChange={(e) => set("dob", e.target.value)} className={inp} />
+              <p className="mt-1 text-xs text-slate-500">{t(`Age ${cat.min_age} to ${cat.max_age}. The premium depends on age.`)}</p></div>
+            <div role="group" aria-labelledby="b-g"><span id="b-g" className="mb-1.5 block text-sm font-medium">{t("Gender")}</span>
+              <div className="grid grid-cols-3 gap-2">{[["F", "Female"], ["M", "Male"], ["O", "Other"]].map(([v, l]) => (
+                <button type="button" key={v} aria-pressed={f.gender === v} onClick={() => set("gender", v)}
+                  className={cn("h-11 rounded-lg border text-sm font-medium transition", f.gender === v ? "border-teal-600 bg-teal-50/70 text-teal-800 ring-2 ring-teal-600/30" : "border-slate-300 bg-white/70 hover:border-teal-500")}>{t(l)}</button>))}</div></div>
+          </div>
+          <fieldset><legend className="mb-1.5 text-sm font-medium">{t("Pre-existing conditions (tick any that apply)")}</legend>
+            <div className="flex flex-wrap gap-3">{cat.ped_choices.map((c) => (
+              <label key={c} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white/70 px-3 text-sm">
+                <input type="checkbox" checked={f.declared_ped.includes(c)} onChange={(e) => set("declared_ped", e.target.checked ? [...f.declared_ped, c] : f.declared_ped.filter((x) => x !== c))} />{c}</label>))}</div>
+            <p className="mt-1 text-xs text-slate-500">{t("Be honest: conditions you do not declare can lead to a claim being declined.")}</p></fieldset>
+        </CardBody></Card>
+      </section>
+
+      <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={f.accept_terms} onChange={(e) => set("accept_terms", e.target.checked)} />
+        <span>{t("I confirm the details are correct and accept the policy terms. The policy starts today for one year.")}</span></label>
+      {tried && missing && <p role="alert" className="text-sm text-red-700">{missing}</p>}
+      <ErrorBox error={error} />
+      {view && <PlanDetails plan={view} premium={view.premium ?? view.base_premium} chosen={f.plan === view.plan} onClose={() => setView(null)} onChoose={(name) => set("plan", name)} />}
+      <Button size="lg" loading={busy}>{busy ? t("Buying...") : plan ? `${t("Buy")} ${plan.plan.replace("Assura Shield ", "")} · ${rupees(plan.premium ?? plan.base_premium)}` : t("Buy policy")}</Button>
+    </form>
+  );
+}

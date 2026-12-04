@@ -2,6 +2,14 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import "./index.css";
+
+// Clicking anywhere on a date field opens its calendar (browsers otherwise open it only from the small icon).
+document.addEventListener("click", (e) => {
+  const el = e.target;
+  if (el instanceof HTMLInputElement && el.type === "date" && !el.disabled && !el.readOnly) {
+    try { el.showPicker(); } catch { /* not supported or already open: the field still works by typing */ }
+  }
+});
 import { LangProvider } from "./lib/i18n";
 import PortalMeta from "./components/PortalMeta";
 import Layout from "./components/Layout";
@@ -12,6 +20,7 @@ import PatientLookup from "./pages/PatientLookup";
 import PatientView from "./pages/PatientView";
 import PatientLogin from "./pages/patient/Login";
 import PatientSignup from "./pages/patient/Signup";
+import PatientBuy from "./pages/patient/Buy";
 import PatientLayout from "./pages/patient/Layout";
 import PatientDashboard from "./pages/patient/Dashboard";
 import PatientPolicy from "./pages/patient/PolicyDetail";
@@ -47,6 +56,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Route path="/patient/signup" element={<PatientSignup />} />
         <Route path="/patient" element={<PatientLayout />}>
           <Route index element={<PatientDashboard />} />
+          <Route path="buy" element={<PatientBuy />} />
           <Route path="policies/:policyNo" element={<PatientPolicy />} />
           <Route path="claims/:id" element={<PatientView portal />} />
         </Route>

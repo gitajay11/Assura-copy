@@ -117,3 +117,20 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
 :root[data-theme="dark"] .text-orange-600 { color: #fb923c; }
 :root[data-theme="dark"] .skeleton { background-image: linear-gradient(90deg, #172740 25%, #20344f 37%, #172740 63%); background-size: 200% 100%; }
 :root[data-theme="dark"] .skip-link { background: #0369a1; }
+
+/* Dropdowns and calendars, the same in every portal: a chevron instead of the browser's arrow, a clear hover, and the whole
+   date field opens its calendar (see main.jsx). color-scheme (set per theme above) makes the open list and calendar follow the theme. */
+select {
+  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.6rem center; background-size: 1rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+select:hover:not(:disabled), input[type="date"]:hover:not(:disabled) { border-color: #14b8a6; }
+select:focus, input[type="date"]:focus { border-color: #0d9488; box-shadow: 0 0 0 3px rgb(20 184 166 / 0.18); }
+select:disabled, input[type="date"]:disabled { cursor: not-allowed; opacity: 0.6; }
+input[type="date"] { cursor: pointer; }
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer; opacity: 0.7; border-radius: 6px; padding: 3px; transition: opacity 0.15s, background-color 0.15s;
+}
+input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; background-color: rgb(20 184 166 / 0.18); }

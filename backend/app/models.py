@@ -121,6 +121,26 @@ class PatientAccount(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_now)
 
 
+class PurchasedPolicy(SQLModel, table=True):
+    """A policy a patient bought in the portal. It is a full policy record (same fields as data/policies.json), so the
+    rules engine, hospital claim entry and patient views treat it exactly like a seeded policy (see refdata.PolicyBook)."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    patient_id: str = Field(index=True)
+    policy_no: str = Field(index=True, unique=True)
+    provider: str
+    plan: str
+    holder_name: str
+    dob: str
+    gender: str
+    sum_insured: int
+    premium: int
+    inception_date: str
+    period_start: str
+    period_end: str
+    declared_ped: str = "[]"            # JSON list of declared pre-existing conditions
+    created_at: datetime = Field(default_factory=_now)
+
+
 def make_engine(url: str):
     """SQLite for local work, or Postgres (for example Neon) when DATABASE_URL points at one."""
     if url.startswith("sqlite"):

@@ -5,7 +5,7 @@ import { cn } from "../lib/utils";
 
 /** Link style for the floating glass bar (use as a NavLink className). */
 export const glassLink = ({ isActive }) =>
-  cn("flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition",
+  cn("flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-medium transition",
     isActive ? "bg-white/70 text-teal-700 shadow-sm ring-1 ring-white/60" : "text-slate-700 hover:bg-white/50 hover:text-slate-900");
 
 /** Soft colour behind the page, so the frosted bar has something to blur. Put it first inside a `relative` shell. */

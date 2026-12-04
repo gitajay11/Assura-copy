@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from . import audit, auth, claims, explain
+from . import audit, auth, claims, explain, notify, purchase
 from .config import settings
 from .engine import refdata
 from .llm import LLMUnavailable
@@ -326,6 +326,52 @@ def patient_login(body: PatientLogin):
 def patient_me(user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
     return dict(name=user["name"], email=user["login_id"], mobile=_mask_mobile(user["mobile"]),
                 policies=claims.patient_policies(s, user["policies"]))
+
+
+@router.get("/patient/plans")
+def patient_plans(dob: str = "", user: dict = Depends(auth.current_patient)):
+    """What can be bought: providers, plans (terms come from the rule pack) and, given a date of birth, the premium."""
+    ref = refdata.load()
+    try:
+        plans = purchase.catalogue(dob=dob or None)
+    except ValueError:
+        plans = purchase.catalogue()
+    return dict(providers=[dict(id=p["id"], name=p["name"]) for p in ref.providers.values()], plans=plans,
+                ped_choices=purchase.PED_CHOICES, min_age=purchase.MIN_AGE, max_age=purchase.MAX_AGE)
+
+
+@router.get("/patient/plans/details")
+def patient_plan_details(plan: str, user: dict = Depends(auth.current_patient)):
+    """Everything about a plan before buying it: benefits, waiting periods, exclusions, the policy wording, the network."""
+    spec = next((p for p in purchase.PLANS if p["plan"] == plan), None)
+    if not spec:
+        raise HTTPException(404, "Plan not found")
+    return dict(plan=plan, tagline=spec["tagline"], **claims.policy_terms(dict(plan=plan, sum_insured=spec["sum_insured"])))
+
+
+class PolicyPurchase(BaseModel):
+    provider: str
+    plan: str
+    dob: str                  # YYYY-MM-DD
+    gender: str               # M / F / O
+    declared_ped: list[str] = []
+    accept_terms: bool = False
+
+
+@router.post("/patient/me/policies", status_code=201)
+def patient_buy_policy(body: PolicyPurchase, user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
+    """Buy a policy for yourself (demo: no payment). It starts today and is yours immediately."""
+    if not body.accept_terms:
+        raise HTTPException(400, "Please accept the terms to continue")
+    try:
+        row = purchase.issue(s, user["patient_id"], user["name"], body.provider, body.plan, body.dob, body.gender,
+                             body.declared_ped)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    s.commit()
+    notify.policy_purchased(row.policy_no, user["login_id"], user["name"])      # confirmation e-mail; never blocks or fails the purchase
+    return dict(policy_no=row.policy_no, premium=row.premium,
+                policy=claims.patient_policies(s, [row.policy_no])[0])
 
 
 @router.get("/patient/me/policies/{policy_no}")

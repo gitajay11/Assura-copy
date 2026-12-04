@@ -49,7 +49,7 @@ export default function PatientLookup() {
               </div>
               <div>
                 <label className="mb-1 block text-xs text-slate-500">{t("Date of birth")}</label>
-                <Input type="date" value={dob} onChange={(e) => setDob(e.target.value)} required />
+                <Input type="date" max={new Date().toISOString().slice(0, 10)} value={dob} onChange={(e) => setDob(e.target.value)} required />
               </div>
               <Button disabled={busy} className="w-full">{busy ? t("Searching...") : t("Find my claims")}</Button>
             </form>

@@ -18,7 +18,7 @@ from email.utils import formataddr
 from typing import Optional
 
 from sqlalchemy import event
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from . import audit, auth, claims, models
 from .config import settings
@@ -47,7 +47,17 @@ def patient_email(policy_no: str) -> str:
     for u in auth.users("patient").values():
         if policy_no and policy_no in u.get("policies", []) and "@" in u.get("login_id", ""):
             return u["login_id"]
-    return ""
+    return _bought_by_email(policy_no)
+
+
+def _bought_by_email(policy_no: str) -> str:
+    """The e-mail of the signed-up patient who bought this policy in the portal, if any."""
+    if not policy_no:
+        return ""
+    with Session(models.engine) as s:
+        bought = s.exec(select(models.PurchasedPolicy).where(models.PurchasedPolicy.policy_no == policy_no)).first()
+        acct = s.exec(select(models.PatientAccount).where(models.PatientAccount.patient_id == bought.patient_id)).first() if bought else None
+    return acct.email if acct else ""
 
 
 def _money(n) -> str:
@@ -260,6 +270,86 @@ def deliver(claim_id: int, state_value: str) -> Optional[int]:
             return log.id
     except Exception:
         return None
+
+
+# ------------------------------------------------------------------ policy purchase confirmation
+def build_policy(policy_no: str, name: str) -> Optional[tuple[str, str, str]]:
+    """(subject, plain text, html) confirming a bought policy, or None if it does not exist."""
+    p = load().policies.get(policy_no)
+    if not p:
+        return None
+    prov = load().providers.get(p["provider"], {}).get("name", "")
+    terms = claims.policy_terms(p)
+    with Session(models.engine) as s:
+        row = s.exec(select(models.PurchasedPolicy).where(models.PurchasedPolicy.policy_no == policy_no)).first()
+    premium = row.premium if row else 0
+    ped = ", ".join(p.get("declared_ped") or []) or "None declared"
+    link = f"{settings.public_app_url.rstrip('/')}/patient/policies/{policy_no}"
+    rows = [("Policy number", policy_no), ("Plan", p["plan"]), ("Insurer", prov), ("Policy holder", p["holder_name"]),
+            ("Date of birth", p["dob"]), ("Sum insured", _money(p["sum_insured"])), ("Yearly premium", f"{_money(premium)} (demo: nothing was charged)"),
+            ("Valid", f"{p['period_start']} to {p['period_end']}"), ("Declared pre-existing conditions", ped)]
+    subject = f"Assura · Your policy {policy_no} is active"
+    para = f"Thank you for choosing Assura. Your {p['plan']} policy is active from {p['period_start']}."
+    keep = ("Room rent", "ICU", "Co-payment", "Cashless treatment")
+    benefits = [(b["label"], b["value"]) for b in terms["benefits"] if b["label"] in keep]
+    waits = [(w["label"], w["value"]) for w in terms["waiting_periods"]]
+    t = [f"Hello {name},", "", para, ""] + [f"{k}: {v}" for k, v in rows] + ["", "Key benefits"] + [f"  {k}: {v}" for k, v in benefits] \
+        + ["", "Waiting periods (counted from the start date)"] + [f"  {k}: {v}" for k, v in waits] \
+        + ["", f"See the full policy, wording and cashless hospitals: {link}", "",
+           "This is a demo with synthetic data. Please do not reply to this email."]
+    e = H.escape
+    def table(items):
+        return "<table style='border-collapse:collapse;width:100%'>" + "".join(
+            f"<tr><td style='padding:6px 12px 6px 0;color:#64748b;vertical-align:top;width:42%'>{e(str(k))}</td><td style='padding:6px 0;color:#0f172a;font-weight:600'>{e(str(v))}</td></tr>" for k, v in items) + "</table>"
+    def section(title, inner):
+        return f"<h3 style='margin:22px 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#475569'>{e(title)}</h3>{inner}"
+    body = (f"<p style='font-size:15px;margin:0 0 6px'>Hello {e(name)},</p><p style='font-size:15px;line-height:1.55;margin:0'>{e(para)}</p>"
+            + section("Your policy", table(rows)) + section("Key benefits", table(benefits)) + section("Waiting periods", table(waits))
+            + f"<p style='margin:26px 0 0'><a href='{e(link)}' style='background:#0369a1;color:#fff;text-decoration:none;padding:11px 20px;border-radius:8px;font-weight:600;display:inline-block'>View my policy</a></p>")
+    page = ("<div style='background:#f1f5f9;padding:24px 12px;font-family:Segoe UI,Arial,sans-serif'>"
+            "<div style='max-width:600px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0'>"
+            "<div style='background:linear-gradient(135deg,#0ea5e9,#0369a1);color:#fff;padding:18px 24px'><div style='font-size:20px;font-weight:700'>Assura</div>"
+            f"<div style='font-size:13px;opacity:.9'>Policy confirmation · {e(policy_no)}</div></div>"
+            f"<div style='padding:22px 24px;color:#0f172a'>{body}</div>"
+            "<div style='padding:14px 24px;background:#f8fafc;color:#64748b;font-size:12px;line-height:1.5'>This is a demo with synthetic data. Please do not reply to this email.</div></div></div>")
+    return subject, "\n".join(t), page
+
+
+def deliver_policy(policy_no: str, to: str, name: str) -> Optional[int]:
+    """Build, send and log the purchase confirmation (claim_id 0: it belongs to no claim). Never raises."""
+    try:
+        built = build_policy(policy_no, name)
+        if not built:
+            return None
+        subject, text, page = built
+        log = EmailLog(claim_id=0, state="POLICY_PURCHASED", to_addr=to, subject=subject, body_text=text, body_html=page)
+        target = settings.smtp_redirect_to.strip() or to
+        if "@" not in to:
+            log.status, log.error = "skipped", "No e-mail address is on file for this patient"
+        elif not smtp_ready():
+            log.status, log.error = "skipped", "E-mail is not configured (set BREVO_API_KEY or SMTP_HOST)"
+        else:
+            try:
+                send_mail(target, subject, text, page)
+                log.status = "sent"
+                if target != to:
+                    log.error = f"Redirected to {target} (SMTP_REDIRECT_TO)"
+            except Exception as exc:
+                log.status, log.error = "failed", f"{type(exc).__name__}: {exc}"[:500]
+        with Session(models.engine) as s:
+            s.add(log)
+            s.commit()
+            return log.id
+    except Exception:
+        return None
+
+
+def policy_purchased(policy_no: str, to: str, name: str) -> None:
+    """Mail the buyer their policy confirmation (in the background unless SMTP_ASYNC is off)."""
+    if settings.smtp_async:
+        _pool.submit(deliver_policy, policy_no, to, name)
+    else:
+        deliver_policy(policy_no, to, name)
 
 
 def _run(claim_id: int, state_value: str) -> None:

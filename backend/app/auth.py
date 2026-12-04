@@ -100,6 +100,14 @@ def _account_record(key: Optional[str] = None, patient_id: Optional[str] = None)
                 password_hash=a.password_hash, policies=[])
 
 
+def _with_purchased(u: dict) -> dict:
+    """The account plus any policies the patient bought in the portal (a copy: the cached seed record is never changed)."""
+    from sqlmodel import Session
+    from . import models, purchase
+    with Session(models.engine) as s:
+        return {**u, "policies": list(u["policies"]) + purchase.owned(s, u["patient_id"])}
+
+
 _NAME = re.compile(r"^[A-Za-z][A-Za-z .'\-]{0,49}$")
 
 
@@ -197,12 +205,9 @@ def current_hospital(authorization: str = Header(default="")) -> str:
 def current_patient(authorization: str = Header(default="")) -> dict:
     """FastAPI dependency: the signed-in patient's account record (name, policies...), or 401."""
     p = _verified(authorization, "patient")
-    for u in users("patient").values():
-        if u["patient_id"] == p["sub"]:
-            return u
-    u = _account_record(patient_id=p["sub"])
+    u = next((x for x in users("patient").values() if x["patient_id"] == p["sub"]), None) or _account_record(patient_id=p["sub"])
     if u:
-        return u
+        return _with_purchased(u)
     raise HTTPException(401, "Please sign in again", headers={"WWW-Authenticate": "Bearer"})
 
 

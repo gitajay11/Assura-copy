@@ -11,6 +11,37 @@ import yaml
 APP = Path(__file__).resolve().parents[1]
 
 
+class PolicyBook(dict):
+    """The policy master: the seeded policies, plus policies patients bought in the portal (kept in the database).
+    Lookups by policy number fall through to the database on a miss, so every caller sees purchased policies too."""
+
+    def _bought(self, no):
+        if not isinstance(no, str) or not no:
+            return None
+        import json as _json
+        from sqlmodel import Session, select
+        from .. import models                    # looked up at call time so tests can swap the engine
+        with Session(models.engine) as s:
+            r = s.exec(select(models.PurchasedPolicy).where(models.PurchasedPolicy.policy_no == no)).first()
+        if not r:
+            return None
+        return dict(policy_no=r.policy_no, provider=r.provider, holder_name=r.holder_name, dob=r.dob, gender=r.gender,
+                    plan=r.plan, inception_date=r.inception_date, period_start=r.period_start, period_end=r.period_end,
+                    sum_insured=r.sum_insured, si_utilized=0, declared_ped=_json.loads(r.declared_ped or "[]"))
+
+    def get(self, key, default=None):
+        return dict.get(self, key) or self._bought(key) or default
+
+    def __contains__(self, key):
+        return dict.__contains__(self, key) or self._bought(key) is not None
+
+    def __missing__(self, key):
+        v = self._bought(key)
+        if v is None:
+            raise KeyError(key)
+        return v
+
+
 @dataclass(frozen=True)
 class RefData:
     rules: dict            # parsed rules.yaml
@@ -71,5 +102,5 @@ def load() -> RefData:
     prov = json.loads((APP / "data" / "providers.json").read_text(encoding="utf-8"))["providers"]
     return RefData(rules=rules, rule_by_id={r["id"]: r for r in rules["rules"]},
                    clauses={c["clause_id"]: c for c in clauses},
-                   policies={p["policy_no"]: p for p in pol}, providers={p["id"]: p for p in prov},
+                   policies=PolicyBook({p["policy_no"]: p for p in pol}), providers={p["id"]: p for p in prov},
                    hospitals={h["name"].lower(): h for h in hos}, los=los, benchmarks=bench)
