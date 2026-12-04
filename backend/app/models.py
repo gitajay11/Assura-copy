@@ -107,6 +107,20 @@ class StoredFile(SQLModel, table=True):
     data: bytes = Field(sa_column=Column(LargeBinary, nullable=False))
 
 
+class PatientAccount(SQLModel, table=True):
+    """A patient who signed up in the portal. Kept in the database (not a file) so sign-ups survive a restart on a host
+    with a temporary disk. Only a salted PBKDF2 hash of the password is stored. Email and mobile are stored in their
+    canonical form (lower-case email, bare 10-digit mobile) and are each unique."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    patient_id: str = Field(index=True, unique=True)
+    first_name: str
+    last_name: str
+    email: str = Field(index=True, unique=True)
+    mobile: str = Field(index=True, unique=True)
+    password_hash: str
+    created_at: datetime = Field(default_factory=_now)
+
+
 def make_engine(url: str):
     """SQLite for local work, or Postgres (for example Neon) when DATABASE_URL points at one."""
     if url.startswith("sqlite"):

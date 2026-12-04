@@ -1,18 +1,20 @@
 """HTTP API. Thin: parsing and error mapping only; logic lives in claims.py / audit.py / engine."""
 import json
+import secrets
 from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from . import audit, auth, claims, explain
 from .config import settings
 from .engine import refdata
 from .llm import LLMUnavailable
-from .models import ClaimRow, Document, EmailLog, get_session
+from .models import ClaimRow, Document, EmailLog, PatientAccount, get_session
 from .schemas import ClaimType
 from .tracker import IllegalTransition
 
@@ -270,6 +272,38 @@ class PatientLogin(BaseModel):
 
 def _mask_mobile(m: str) -> str:
     return f"{m[:2]}******{m[-2:]}"
+
+
+class PatientSignup(BaseModel):
+    first_name: str
+    last_name: str
+    mobile: str
+    email: str
+    password: str
+    confirm_password: str
+
+
+@router.post("/patient/signup", status_code=201)
+def patient_signup(body: PatientSignup, s: Session = Depends(get_session)):
+    """Register a new patient (stored in the database). Signs them in straight away."""
+    try:
+        first, last, mobile, email = auth.validate_signup(body.first_name, body.last_name, body.mobile, body.email,
+                                                          body.password, body.confirm_password)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if auth.account_exists(email, mobile):
+        raise HTTPException(409, "An account with this email or mobile number already exists. Please sign in.")
+    acct = PatientAccount(patient_id="PAT-" + secrets.token_hex(5).upper(), first_name=first, last_name=last, email=email,
+                          mobile=mobile, password_hash=auth.hash_password(body.password))
+    s.add(acct)
+    try:
+        s.commit()
+    except IntegrityError:                     # two sign-ups raced for the same email / mobile
+        s.rollback()
+        raise HTTPException(409, "An account with this email or mobile number already exists. Please sign in.")
+    name = f"{first} {last}"
+    return dict(token=auth.make_token(acct.patient_id, email, "patient"), name=name, patient_id=acct.patient_id,
+                login_id=email, expires_in=settings.token_ttl_hours * 3600)
 
 
 @router.post("/patient/login")

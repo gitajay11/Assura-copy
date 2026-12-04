@@ -11,6 +11,7 @@ import Workspace from "./pages/Workspace";
 import PatientLookup from "./pages/PatientLookup";
 import PatientView from "./pages/PatientView";
 import PatientLogin from "./pages/patient/Login";
+import PatientSignup from "./pages/patient/Signup";
 import PatientLayout from "./pages/patient/Layout";
 import PatientDashboard from "./pages/patient/Dashboard";
 import PatientPolicy from "./pages/patient/PolicyDetail";
@@ -43,6 +44,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         </Route>
         {/* Patient portal: email/mobile + password, own policies and claims only */}
         <Route path="/patient/login" element={<PatientLogin />} />
+        <Route path="/patient/signup" element={<PatientSignup />} />
         <Route path="/patient" element={<PatientLayout />}>
           <Route index element={<PatientDashboard />} />
           <Route path="policies/:policyNo" element={<PatientPolicy />} />

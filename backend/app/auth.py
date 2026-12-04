@@ -84,6 +84,57 @@ def users(role: str = "hospital") -> dict[str, dict]:
     return idx
 
 
+# ------------------------------------------------------------------ patient sign-up (accounts kept in the database)
+def _account_record(key: Optional[str] = None, patient_id: Optional[str] = None) -> Optional[dict]:
+    """A database account shaped like a patient_users.json record (new accounts own no policies yet), or None."""
+    from sqlmodel import Session, select
+    from . import models                      # looked up at call time so tests can swap the engine
+    q = select(models.PatientAccount)
+    q = q.where(models.PatientAccount.patient_id == patient_id) if patient_id else \
+        q.where((models.PatientAccount.email == key) | (models.PatientAccount.mobile == key))
+    with Session(models.engine) as s:
+        a = s.exec(q).first()
+    if not a:
+        return None
+    return dict(patient_id=a.patient_id, login_id=a.email, mobile=a.mobile, name=f"{a.first_name} {a.last_name}",
+                password_hash=a.password_hash, policies=[])
+
+
+_NAME = re.compile(r"^[A-Za-z][A-Za-z .'\-]{0,49}$")
+
+
+def validate_signup(first: str, last: str, mobile: str, email: str, password: str, confirm: str) -> tuple[str, str, str, str]:
+    """Returns (first, last, canonical mobile, canonical email) or raises ValueError with a user-facing message."""
+    first, last = (first or "").strip(), (last or "").strip()
+    if not first:
+        raise ValueError("Enter your first name")
+    if not last:
+        raise ValueError("Enter your last name")
+    if not _NAME.match(first) or not _NAME.match(last):
+        raise ValueError("Names can use letters, spaces, dots, hyphens and apostrophes only")
+    if "@" in (mobile or ""):
+        raise ValueError("Enter a valid 10-digit mobile number (it starts with 6, 7, 8 or 9)")
+    if "@" not in (email or ""):
+        raise ValueError("Enter a valid email address, for example name@example.com")
+    try:
+        m, e = normalize_identifier(mobile), normalize_identifier(email)
+    except IdentifierError as err:
+        raise ValueError(str(err))
+    if not password:
+        raise ValueError("Enter a password")
+    if len(password) < 8 or not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
+        raise ValueError("Password must be at least 8 characters with a letter and a number")
+    if len(password) > 128:
+        raise ValueError("Password is too long")
+    if password != confirm:
+        raise ValueError("The two passwords do not match")
+    return first, last, m, e
+
+
+def account_exists(email: str, mobile: str) -> bool:
+    return email in users("patient") or mobile in users("patient") or bool(_account_record(key=email) or _account_record(key=mobile))
+
+
 _DUMMY = hash_password("not-a-real-password", b"\x00" * 16)
 
 
@@ -92,6 +143,8 @@ def authenticate(login_id: str, password: str, role: str = "hospital") -> Option
     For patients a malformed id raises IdentifierError (the caller turns that into a 400 with a helpful message)."""
     key = normalize_identifier(login_id) if role == "patient" else (login_id or "").strip().lower()
     u = users(role).get(key)
+    if u is None and role == "patient":
+        u = _account_record(key=key)
     ok = verify_password(password or "", u["password_hash"] if u else _DUMMY)
     return u if (u and ok) else None
 
@@ -147,6 +200,9 @@ def current_patient(authorization: str = Header(default="")) -> dict:
     for u in users("patient").values():
         if u["patient_id"] == p["sub"]:
             return u
+    u = _account_record(patient_id=p["sub"])
+    if u:
+        return u
     raise HTTPException(401, "Please sign in again", headers={"WWW-Authenticate": "Bearer"})
 
 

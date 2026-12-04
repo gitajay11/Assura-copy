@@ -221,7 +221,12 @@ export default function PatientDashboard() {
       {/* all policies side by side, so a long list spreads across the page instead of down it */}
       <section className="space-y-3" aria-labelledby="policies-h">
         <h2 id="policies-h" className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t("My policies")} <span className="ml-1 rounded-full bg-slate-200/70 px-1.5 text-xs tabular">{me.policies.length}</span></h2>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{me.policies.map((p) => <PolicyCard key={p.policy_no} p={p} />)}</div>
+        {me.policies.length === 0
+          ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center backdrop-blur-sm">
+              <p className="font-semibold">{t("You have no policies yet")}</p>
+              <p className="mx-auto mt-1 max-w-md text-sm text-slate-600">{t("Buying a policy online is coming soon. Once a policy is linked to your account, it appears here with its claims.")}</p>
+            </div>
+          : <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{me.policies.map((p) => <PolicyCard key={p.policy_no} p={p} />)}</div>}
       </section>
     </div>
   );
