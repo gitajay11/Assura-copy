@@ -1,0 +1,7 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "answer": "Your claim was rejected because the treatment falls within the waiting period specified by your policy."
+ }
+}

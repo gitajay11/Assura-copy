@@ -1,0 +1,7 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "answer": "Your Assura Shield Platinum policy has Rs. 1,000,000 cover left, and your Assura Shield Gold policy has Rs. 500,000 cover left."
+ }
+}

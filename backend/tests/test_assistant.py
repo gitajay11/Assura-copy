@@ -102,7 +102,7 @@ def test_transcribe_returns_text_and_caches_by_audio(client, live):
         r = client.post("/patient/me/assistant/transcribe", files={"audio": ("s.webm", b"voice-bytes", "audio/webm")}, data={"lang": "hi"}, headers=h)
         assert r.status_code == 200 and r.json() == {"text": "क्लेम की स्थिति क्या है"}
     assert len(fake.audio_calls) == 1 and fake.audio_calls[0]["language"] == "hi"
-    assert fake.audio_calls[0]["model"] == settings.groq_stt_model
+    assert fake.audio_calls[0]["model"] == settings.groq_stt_model_indic   # Hindi is not English
 
 
 def test_transcribe_rejects_empty_and_huge_and_offline(client, live):
@@ -115,3 +115,12 @@ def test_transcribe_rejects_empty_and_huge_and_offline(client, live):
 def test_transcribe_offline_is_503(client):
     h = patient(client)
     assert client.post("/patient/me/assistant/transcribe", files={"audio": ("s.webm", b"abc")}, headers=h).status_code == 503
+
+
+def test_indian_languages_use_the_full_whisper_model(client, live):
+    h = patient(client)
+    fake = Fake(["வணக்கம்", "hello"])
+    llm.set_client(fake)
+    client.post("/patient/me/assistant/transcribe", files={"audio": ("s.webm", b"ta-audio")}, data={"lang": "ta"}, headers=h)
+    client.post("/patient/me/assistant/transcribe", files={"audio": ("s.webm", b"en-audio")}, data={"lang": "en"}, headers=h)
+    assert [c["model"] for c in fake.audio_calls] == [settings.groq_stt_model_indic, settings.groq_stt_model]

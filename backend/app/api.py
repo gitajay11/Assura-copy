@@ -421,7 +421,9 @@ async def patient_transcribe(audio: UploadFile = File(...), lang: str = Form("en
     if len(data) > MAX_AUDIO:
         raise HTTPException(413, "That recording is too long. Please keep it under a minute.")
     try:
-        text = llm.transcribe(data, audio.filename or "speech.webm", lang if lang in assistant.LANGUAGES else None)
+        code = lang if lang in assistant.LANGUAGES else None
+        text = llm.transcribe(data, audio.filename or "speech.webm", code,
+                              model=settings.groq_stt_model_indic if code and code != "en" else None)
     except LLMUnavailable as e:
         raise HTTPException(503, f"Speech recognition is not available right now: {e}")
     return dict(text=text)

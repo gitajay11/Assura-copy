@@ -1,0 +1,7 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "answer": "Your claim (No. 4) was rejected due to the waiting period for this treatment, so payment cannot be made at this time. You may consider appealing the decision as suggested in the pending action. For further assistance, please contact the insurer or your hospital’s insurance desk."
+ }
+}

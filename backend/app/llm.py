@@ -150,9 +150,10 @@ def chat_json(messages: list[dict], *, vision: bool = False, model: Optional[str
     raise LLMUnavailable(f"LLM failed after {max_attempts} attempts: {last}")
 
 
-def transcribe(audio: bytes, filename: str = "speech.webm", language: Optional[str] = None, max_attempts: int = 3) -> str:
+def transcribe(audio: bytes, filename: str = "speech.webm", language: Optional[str] = None, max_attempts: int = 3,
+               model: Optional[str] = None) -> str:
     """Speech to text with Groq Whisper. Cached by the audio's content hash like every other LLM call."""
-    model = settings.groq_stt_model
+    model = model or settings.groq_stt_model
     key = hashlib.sha256(model.encode() + b"|" + (language or "").encode() + b"|" + audio).hexdigest()
     f = _cache_file(key)
     if f.exists():
