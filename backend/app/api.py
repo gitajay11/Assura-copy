@@ -423,7 +423,8 @@ async def patient_transcribe(audio: UploadFile = File(...), lang: str = Form("en
     try:
         code = lang if lang in assistant.LANGUAGES else None
         text = llm.transcribe(data, audio.filename or "speech.webm", code,
-                              model=settings.groq_stt_model_indic if code and code != "en" else None)
+                              model=settings.groq_stt_model_indic if code and code != "en" else None,
+                              prompt=assistant.STT_HINT.get(code or "", ""))
     except LLMUnavailable as e:
         raise HTTPException(503, f"Speech recognition is not available right now: {e}")
     return dict(text=text)

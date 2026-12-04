@@ -7,6 +7,16 @@ fixed-sentence answers in the browser (frontend/src/lib/voiceStatus.js).
 from . import llm
 
 LANGUAGES = {"en": "English", "hi": "Hindi", "ta": "Tamil", "te": "Telugu", "ml": "Malayalam", "kn": "Kannada"}
+# A short sample sentence in each language's own script. Whisper uses it as a hint, so the transcript stays in that script and
+# the insurance words (claim, policy, hospital, status, cover) are spelled the way the patient says them.
+STT_HINT = {
+    "ta": "என் க்ளெய்ம் நிலை என்ன? எத்தனை க்ளெய்ம்கள் உள்ளன? பாலிசி, மருத்துவமனை, காப்பீடு.",
+    "te": "నా క్లెయిమ్ స్థితి ఏమిటి? ఎన్ని క్లెయిమ్‌లు ఉన్నాయి? పాలసీ, ఆసుపత్రి, కవర్.",
+    "ml": "എന്റെ ക്ലെയിം സ്ഥിതി എന്താണ്? എത്ര ക്ലെയിമുകൾ ഉണ്ട്? പോളിസി, ആശുപത്രി, കവർ.",
+    "kn": "ನನ್ನ ಕ್ಲೈಮ್ ಸ್ಥಿತಿ ಏನು? ಎಷ್ಟು ಕ್ಲೈಮ್‌ಗಳಿವೆ? ಪಾಲಿಸಿ, ಆಸ್ಪತ್ರೆ, ಕವರ್.",
+    "hi": "मेरे क्लेम की स्थिति क्या है? कितने क्लेम हैं? पॉलिसी, अस्पताल, कवर।",
+    "en": "What is my claim status? How many claims do I have? Policy, hospital, cover left.",
+}
 MAX_QUESTION = 400
 MAX_CLAIMS = 8
 
@@ -17,6 +27,8 @@ Answer ONLY from the FACTS JSON given. Rules:
 - You do not decide coverage and you never promise payment. Money is certain only when state is APPROVED or SETTLEMENT and "insurer_pays" is present. Otherwise call any amount an estimate and say a reviewer decides.
 - States: SUBMITTED/DOCS_CHECK/AI_REVIEW = being checked; INCOMPLETE/AWAITING_HOSPITAL/QUERY_RAISED = waiting on the hospital for something (see pending_action); REVIEWER_QUEUE = with an insurance reviewer; APPROVED = approved, payment being arranged; SETTLEMENT = paid out; REJECTED = declined (see rejection_reason).
 - Amounts are in Indian rupees: write them like "Rs. 45,000".
+- A general question such as "what is the status", "how many claims" or "tell me about my claims" is answered from FACTS: give total_claims and a one-line status for each claim (newest first). Never say you lack data when FACTS has claims or policies.
+- If the question is garbled or you cannot tell what is being asked, politely ask the patient to say it again or give an example (for example "What is my claim status?"). Do not claim the data is missing.
 - Translate any English reason or pending_action text into the reply language instead of quoting it in English.
 - Be warm, plain and short: at most 3 sentences, no bullet points, no markdown, no emojis. The answer will be read aloud.
 - Write the answer in the language named in "reply_language", using that language's own script. Keep claim numbers as digits.

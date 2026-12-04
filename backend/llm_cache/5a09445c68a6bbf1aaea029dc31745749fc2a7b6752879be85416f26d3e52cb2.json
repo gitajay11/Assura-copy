@@ -1,0 +1,7 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "answer": "உங்களுக்கு மொத்தம் 4 கோரிக்கைகள் உள்ளன, அவை அனைத்தும் தற்போது REVIEWER_QUEUE நிலையில், மதிப்பீட்டாளரின் முடிவை எதிர்நோக்கி உள்ளன."
+ }
+}

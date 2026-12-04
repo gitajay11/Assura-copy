@@ -1,0 +1,7 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "response": {
+  "answer": "உங்களிடம் மொத்தம் 4 க்ளெய்ம்கள் உள்ளன; எல்லா க்ளெய்ம்களும் தற்போது Reviewer Queue நிலையில், மதிப்பீட்டுக்காக காத்திருக்கின்றன."
+ }
+}
