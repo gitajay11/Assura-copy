@@ -1,4 +1,5 @@
 fastapi>=0.115
+opentelemetry-api>=1.44,<1.46   # 1.46 made get_logger() arguments keyword-only, which breaks FastAPI 0.165 on every request
 uvicorn[standard]>=0.30
 sqlmodel>=0.0.22
 pydantic>=2.8
