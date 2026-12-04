@@ -3,13 +3,6 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import "./index.css";
 
-// Clicking anywhere on a date field opens its calendar (browsers otherwise open it only from the small icon).
-document.addEventListener("click", (e) => {
-  const el = e.target;
-  if (el instanceof HTMLInputElement && el.type === "date" && !el.disabled && !el.readOnly) {
-    try { el.showPicker(); } catch { /* not supported or already open: the field still works by typing */ }
-  }
-});
 import { LangProvider } from "./lib/i18n";
 import PortalMeta from "./components/PortalMeta";
 import Layout from "./components/Layout";

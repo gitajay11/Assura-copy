@@ -10,9 +10,10 @@ from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from . import audit, auth, claims, explain, notify, purchase
+from . import assistant, audit, auth, claims, explain, notify, purchase
 from .config import settings
 from .engine import refdata
+from . import llm
 from .llm import LLMUnavailable
 from .models import ClaimRow, Document, EmailLog, PatientAccount, get_session
 from .schemas import ClaimType
@@ -387,6 +388,43 @@ def patient_my_policy(policy_no: str, user: dict = Depends(auth.current_patient)
 @router.get("/patient/me/claims")
 def patient_my_claims(user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
     return claims.patient_claims(s, user["policies"])
+
+
+class AssistantQuestion(BaseModel):
+    question: str
+    lang: str = "en"
+
+
+@router.post("/patient/me/assistant")
+def patient_assistant(body: AssistantQuestion, user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
+    """Answer a question about the signed-in patient's OWN claims and policies, in their language. Facts come from the
+    database; the model only phrases them. 503 tells the browser to use its built-in answers instead."""
+    if not body.question.strip():
+        raise HTTPException(422, "Ask a question first")
+    try:
+        text = assistant.ask(body.question, body.lang, claims.patient_claims(s, user["policies"]),
+                             claims.patient_policies(s, user["policies"]))
+    except LLMUnavailable as e:
+        raise HTTPException(503, f"The AI assistant is not available right now: {e}")
+    return dict(answer=text, source="ai")
+
+
+MAX_AUDIO = 5 * 1024 * 1024
+
+
+@router.post("/patient/me/assistant/transcribe")
+async def patient_transcribe(audio: UploadFile = File(...), lang: str = Form("en"), user: dict = Depends(auth.current_patient)):
+    """Speech to text (Whisper) for the voice assistant. The clip is not stored, only its transcript is returned."""
+    data = await audio.read(MAX_AUDIO + 1)
+    if not data:
+        raise HTTPException(422, "No audio was received")
+    if len(data) > MAX_AUDIO:
+        raise HTTPException(413, "That recording is too long. Please keep it under a minute.")
+    try:
+        text = llm.transcribe(data, audio.filename or "speech.webm", lang if lang in assistant.LANGUAGES else None)
+    except LLMUnavailable as e:
+        raise HTTPException(503, f"Speech recognition is not available right now: {e}")
+    return dict(text=text)
 
 
 @router.get("/patient/me/claims/{claim_id}")

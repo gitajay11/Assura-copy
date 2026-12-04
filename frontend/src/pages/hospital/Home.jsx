@@ -8,6 +8,7 @@ import { api, auth } from "../../lib/api";
 import { cn, dueLabel, kindLabel, label, rupees, timeAgo } from "../../lib/utils";
 import { Badge, Button, Card } from "../../components/ui/ui";
 import { ErrorBox, StatTile, StateBadge } from "../../components/shared";
+import DatePicker from "../../components/DatePicker";
 import { locale, t, tx } from "../../lib/i18n";
 
 const TILE_ICONS = { action: AlertCircle, review: Hourglass, approved: CheckCircle2, rejected: XCircle };
@@ -254,9 +255,9 @@ export default function HospitalHome() {
                   <select aria-label={t("Date range")} value={f.df} onChange={(e) => set({ df: e.target.value })} className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm">
                     {Object.entries(DATE_FIELDS).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
                   </select>
-                  <input type="date" value={f.from} max={f.to || undefined} onChange={(e) => set({ from: e.target.value })} className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm" />
+                  <div className="w-44"><DatePicker size="sm" label={t("From date")} placeholder={t("From")} value={f.from} max={f.to || undefined} onChange={(v) => set({ from: v })} /></div>
                   <span className="text-slate-500">{t("to")}</span>
-                  <input type="date" value={f.to} min={f.from || undefined} onChange={(e) => set({ to: e.target.value })} className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm" />
+                  <div className="w-44"><DatePicker size="sm" label={t("To date")} placeholder={t("To")} value={f.to} min={f.from || undefined} onChange={(v) => set({ to: v })} /></div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {[["Today", 0], ["Last 7 days", 7], ["Last 30 days", 30], ["Last 90 days", 90]].map(([l, n]) => (

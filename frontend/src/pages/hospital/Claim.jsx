@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BackLink } from "../../components/GlassNav";
-import { AlertCircle, CheckCircle2, Clock, FileText, FileUp, MessageSquareText, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Eye, FileText, FileUp, MessageSquareText, X } from "lucide-react";
 import { api } from "../../lib/api";
 import { cn, dueLabel, kindLabel, label, rupees, stageStamps } from "../../lib/utils";
 import { Badge, Button, Card, CardBody, CardHeader } from "../../components/ui/ui";
 import { ErrorBox, Loading, StateBadge, Timeline } from "../../components/shared";
+import DocumentViewer from "../../components/DocumentViewer";
 import DropZone from "../../components/DropZone";
 import RejectionCard from "../../components/RejectionCard";
 import { MoneySplit } from "../PatientView";
@@ -18,6 +19,7 @@ export default function HospitalClaim() {
   const [d, setD] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [viewing, setViewing] = useState(null);   // the document open in the floating viewer
   const [files, setFiles] = useState([]);
   useEffect(() => { api.hospitalClaim(id).then(setD).catch(setError); }, [id]);
 
@@ -150,15 +152,15 @@ export default function HospitalClaim() {
             <ul className="divide-y divide-slate-100 text-sm">
               {d.documents.length === 0 && <li className="px-5 py-4 text-slate-600">{t("No documents yet.")}</li>}
               {d.documents.map((x) => (
-                <li key={x.id}>
-                  <button onClick={() => api.openHospitalDocument(d.id, x.id).catch(setError)} className="flex w-full items-center gap-2.5 px-5 py-3 text-left hover:bg-slate-50">
-                    <FileText size={16} className="shrink-0 text-teal-600" aria-hidden="true" />
-                    <span className="min-w-0"><span className="block font-medium text-slate-900">{label(x.type)}</span><span className="block truncate text-xs text-slate-600">{x.file}</span></span>
-                  </button>
+                <li key={x.id} className="flex items-center gap-2.5 px-5 py-3">
+                  <FileText size={16} className="shrink-0 text-teal-600" aria-hidden="true" />
+                  <span className="min-w-0 flex-1"><span className="block font-medium text-slate-900">{label(x.type)}</span><span className="block truncate text-xs text-slate-600">{x.file}</span></span>
+                  <Button variant="outline" size="sm" onClick={() => setViewing(x)} aria-label={t("View {v0}", { v0: label(x.type) })}><Eye size={14} aria-hidden="true" />{t(" View")}</Button>
                 </li>
               ))}
             </ul>
           </Card>
+          {viewing && <DocumentViewer title={label(viewing.type)} fileName={viewing.file} load={() => api.hospitalDocumentBlob(d.id, viewing.id)} onClose={() => setViewing(null)} />}
           {d.messages.length > 0 && (
             <Card>
               <CardHeader title={t("Messages from the insurer")} />

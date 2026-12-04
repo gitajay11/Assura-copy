@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Clock, Eye, FileText, Hourglass, ListChecks, ShieldCheck, XCircle } from "lucide-react";
+import DocumentViewer from "../components/DocumentViewer";
 import { api } from "../lib/api";
 import { cn, label, rupees } from "../lib/utils";
 import { Button, Card, CardBody, CardHeader } from "../components/ui/ui";
@@ -121,7 +122,7 @@ function Uncovered({ items, title = "Why some charges are not covered" }) {
 
 /** Every document the hospital submitted for this claim, openable by the patient (their own claim only). */
 function Documents({ claimId, docs, provider }) {
-  const [error, setError] = useState(null);
+  const [viewing, setViewing] = useState(null);
   return (
     <Card>
       <CardHeader title={t("Documents submitted ({length})", { length: docs.length })} />
@@ -138,12 +139,12 @@ function Documents({ claimId, docs, provider }) {
                   <div className="text-sm font-medium">{DOC_LABEL[x.type] ? t(DOC_LABEL[x.type]) : label(x.type)}</div>
                   <div className="truncate text-xs text-slate-600">{t("{name} · {kb} · received {when}", { name: x.name, kb: kb(x.size), when: when(x.uploaded_at) })}</div>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => api.openPatientDocument(claimId, x.name).catch(setError)} aria-label={t("View {v0}", { v0: DOC_LABEL[x.type] ? t(DOC_LABEL[x.type]) : label(x.type) })}><Eye size={14} aria-hidden="true" />{t(" View")}</Button>
+                <Button variant="outline" size="sm" onClick={() => setViewing(x)} aria-label={t("View {v0}", { v0: DOC_LABEL[x.type] ? t(DOC_LABEL[x.type]) : label(x.type) })}><Eye size={14} aria-hidden="true" />{t(" View")}</Button>
               </li>
             ))}
           </ul>
         )}
-        <ErrorBox error={error} />
+        {viewing && <DocumentViewer title={DOC_LABEL[viewing.type] ? t(DOC_LABEL[viewing.type]) : label(viewing.type)} fileName={viewing.name} load={() => api.patientDocumentBlob(claimId, viewing.name)} onClose={() => setViewing(null)} />}
       </CardBody>
     </Card>
   );

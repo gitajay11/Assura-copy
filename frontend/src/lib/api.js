@@ -62,6 +62,15 @@ async function openDocument(role, url) {
   window.open(URL.createObjectURL(await r.blob()), "_blank");
 }
 
+// the same protected file as an object URL for the in-page viewer (the viewer revokes it)
+async function documentBlob(role, url) {
+  const a = STORES[role].get();
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${a?.token}` } });
+  if (!r.ok) throw new Error("Could not open the document");
+  const b = await r.blob();
+  return { url: URL.createObjectURL(b), type: b.type };
+}
+
 const I = { authed: "insurer" };
 const H = { authed: "hospital" };
 const P = { authed: "patient" };
@@ -97,6 +106,7 @@ export const api = {
   hospitalAddDocs: (id, files) => req(`/hospital/claims/${id}/documents`, form(files), H),
   hospitalSamples: () => req("/hospital/samples", {}, H),
   hospitalSubmitSample: (pid) => req(`/hospital/samples/${pid}/submit`, { method: "POST" }, H),
+  hospitalDocumentBlob: (cid, did) => documentBlob("hospital", `${BASE}/hospital/documents/${cid}/${did}`),
   openHospitalDocument: (cid, did) => openDocument("hospital", `${BASE}/hospital/documents/${cid}/${did}`),
 
   // ---- patient portal (email or mobile + password; scoped to the patient's own policies)
@@ -105,10 +115,18 @@ export const api = {
   patientPlans: (dob) => req(`/patient/plans${dob ? `?dob=${encodeURIComponent(dob)}` : ""}`, {}, P),
   patientPlanDetails: (plan) => req(`/patient/plans/details?plan=${encodeURIComponent(plan)}`, {}, P),
   patientBuyPolicy: (body) => req("/patient/me/policies", json(body), P),
+  patientAsk: (question, lang) => req("/patient/me/assistant", json({ question, lang }), P),
+  patientTranscribe: (blob, lang, filename) => {
+    const fd = new FormData();
+    fd.append("audio", blob, filename);
+    fd.append("lang", lang);
+    return req("/patient/me/assistant/transcribe", { method: "POST", body: fd }, P);
+  },
   patientMe: () => req("/patient/me", {}, P),
   patientMyPolicy: (no) => req(`/patient/me/policies/${encodeURIComponent(no)}`, {}, P),
   patientMyClaims: () => req("/patient/me/claims", {}, P),
   patientMyClaim: (id) => req(`/patient/me/claims/${id}`, {}, P),
+  patientDocumentBlob: (cid, name) => documentBlob("patient", `${BASE}/patient/me/claims/${cid}/files/${encodeURIComponent(name)}`),
   openPatientDocument: (cid, name) => openDocument("patient", `${BASE}/patient/me/claims/${cid}/files/${encodeURIComponent(name)}`),
 
   // ---- claim tracking without signing in (policy number + date of birth)

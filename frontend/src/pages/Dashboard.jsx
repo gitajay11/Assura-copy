@@ -5,6 +5,7 @@ import { api, insurerAuth } from "../lib/api";
 import { cn, kindLabel, label, rupees, timeAgo } from "../lib/utils";
 import { Button, Card } from "../components/ui/ui";
 import { ConfChip, ErrorBox, RecBadge, StatTile, StateBadge } from "../components/shared";
+import DatePicker from "../components/DatePicker";
 import { locale, t, tx } from "../lib/i18n";
 
 const TILE_ICONS = { decision: ClipboardCheck, risk: ShieldAlert, hospital: Hourglass, approved: CheckCircle2, rejected: XCircle };
@@ -228,9 +229,9 @@ export default function Dashboard() {
                   {Object.entries(DATE_FIELDS).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
                 </select>
                 <div className="flex items-center gap-2">
-                  <input type="date" value={f.from} max={f.to || undefined} onChange={(e) => set({ from: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm" />
+                  <DatePicker size="sm" label={t("From date")} placeholder={t("From")} value={f.from} max={f.to || undefined} onChange={(v) => set({ from: v })} className="w-full" />
                   <span className="text-slate-500">{t("to")}</span>
-                  <input type="date" value={f.to} min={f.from || undefined} onChange={(e) => set({ to: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm" />
+                  <DatePicker size="sm" label={t("To date")} placeholder={t("To")} value={f.to} min={f.from || undefined} onChange={(v) => set({ to: v })} className="w-full" />
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {[["Today", 0], ["Last 7 days", 7], ["Last 30 days", 30]].map(([l, n]) => (

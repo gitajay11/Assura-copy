@@ -148,3 +148,34 @@ def chat_json(messages: list[dict], *, vision: bool = False, model: Optional[str
             stats["retries"] += 1
             _sleep(backoff_seconds(e, attempt))
     raise LLMUnavailable(f"LLM failed after {max_attempts} attempts: {last}")
+
+
+def transcribe(audio: bytes, filename: str = "speech.webm", language: Optional[str] = None, max_attempts: int = 3) -> str:
+    """Speech to text with Groq Whisper. Cached by the audio's content hash like every other LLM call."""
+    model = settings.groq_stt_model
+    key = hashlib.sha256(model.encode() + b"|" + (language or "").encode() + b"|" + audio).hexdigest()
+    f = _cache_file(key)
+    if f.exists():
+        stats["cache_hits"] += 1
+        return json.loads(f.read_text(encoding="utf-8"))["text"]
+    if settings.llm_offline:
+        raise LLMUnavailable(f"offline and not cached (model={model}, key={key[:12]})")
+    client = _get_client()
+    last: Optional[Exception] = None
+    for attempt in range(max_attempts):
+        try:
+            stats["calls"] += 1
+            kw = {"language": language} if language else {}
+            r = client.audio.transcriptions.create(file=(filename, audio), model=model, response_format="json", temperature=0, **kw)
+            text = (getattr(r, "text", None) or "").strip()
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(json.dumps({"model": model, "text": text}, ensure_ascii=False), encoding="utf-8")
+            return text
+        except Exception as e:  # noqa: BLE001
+            last = e
+            code = _status(e)
+            if code not in (429, 500, 502, 503, 504) and code is not None:
+                raise
+            stats["retries"] += 1
+            _sleep(min(backoff_seconds(e, attempt), 20))
+    raise LLMUnavailable(f"transcription failed after {max_attempts} attempts: {last}")

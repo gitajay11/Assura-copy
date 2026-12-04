@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_text_model: str = "openai/gpt-oss-120b"
     groq_vision_model: str = "qwen/qwen3.8-27b"
+    groq_stt_model: str = "whisper-large-v3-turbo"   # speech to text for the patient voice assistant
     # Used automatically when the primary model's free-tier daily token quota is exhausted.
     groq_fallback_model: str = "openai/gpt-oss-20b"
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'assura.db').as_posix()}"

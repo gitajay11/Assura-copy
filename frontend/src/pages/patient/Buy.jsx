@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { BackLink } from "../../components/GlassNav";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import PlanDetails from "./PlanDetails";
+import DatePicker, { yearsAgoIso } from "../../components/DatePicker";
 import { api } from "../../lib/api";
 import { cn, rupees } from "../../lib/utils";
 import { Button, Card, CardBody } from "../../components/ui/ui";
@@ -11,8 +12,6 @@ import { t } from "../../lib/i18n";
 
 const sel = (on) => cn("rounded-xl border p-4 text-left transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-sky-600",
   on ? "border-teal-600 bg-teal-50/70 ring-2 ring-teal-600/30" : "border-slate-300 bg-white/70 hover:border-slate-400");
-const yearsAgo = (n) => { const d = new Date(); d.setFullYear(d.getFullYear() - n); return d.toISOString().slice(0, 10); };
-const inp = "h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition hover:border-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-100";
 
 /** Buy a policy: pick an insurer and a plan, give a few details, confirm. Demo only: no payment is taken. */
 export default function Buy() {
@@ -59,15 +58,16 @@ export default function Buy() {
   );
 
   return (
-    <form onSubmit={buy} noValidate className="mx-auto max-w-5xl space-y-6">
-      <div className="space-y-3">
+    <form onSubmit={buy} noValidate className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
+      <div className="space-y-3 lg:col-span-2">
         <BackLink to="/patient">{t(" My dashboard")}</BackLink>
         <h1 className="text-2xl font-semibold">{t("Buy a policy")}</h1>
         <p className="text-sm text-slate-600">{t("Choose a plan and tell us a little about the person being covered. This is a demo: no payment is taken.")}</p>
       </div>
 
+      <div className="min-w-0 space-y-6">
       <section className="space-y-3" aria-labelledby="b1"><h2 id="b1" className="text-sm font-semibold uppercase tracking-wide text-slate-600">1. {t("Insurance provider")}</h2>
-        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="b1">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-labelledby="b1">
           {cat.providers.map((p) => (
             <button type="button" role="radio" aria-checked={f.provider === p.id} key={p.id} onClick={() => set("provider", p.id)} className={sel(f.provider === p.id)}>
               <span className="font-semibold">{p.name}</span>
@@ -76,7 +76,7 @@ export default function Buy() {
       </section>
 
       <section className="space-y-3" aria-labelledby="b2"><h2 id="b2" className="text-sm font-semibold uppercase tracking-wide text-slate-600">2. {t("Plan")}</h2>
-        <div className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-labelledby="b2">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-labelledby="b2">
           {cat.plans.map((p) => (
             <div key={p.plan} className={cn(sel(f.plan === p.plan), "flex flex-col gap-2 p-0")}>
               <button type="button" role="radio" aria-checked={f.plan === p.plan} onClick={() => set("plan", p.plan)} className="flex-1 space-y-2 rounded-t-xl p-4 text-left focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-sky-600">
@@ -95,7 +95,7 @@ export default function Buy() {
         <Card><CardBody className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div><label htmlFor="b-dob" className="mb-1.5 block text-sm font-medium">{t("Date of birth")}</label>
-              <input id="b-dob" type="date" value={f.dob} min={yearsAgo(cat.max_age + 1)} max={yearsAgo(cat.min_age)} onChange={(e) => set("dob", e.target.value)} className={inp} />
+              <DatePicker id="b-dob" label={t("Date of birth")} placeholder={t("Select date of birth")} value={f.dob} min={yearsAgoIso(cat.max_age + 1)} max={yearsAgoIso(cat.min_age)} onChange={(v) => set("dob", v)} clearable={false} />
               <p className="mt-1 text-xs text-slate-500">{t(`Age ${cat.min_age} to ${cat.max_age}. The premium depends on age.`)}</p></div>
             <div role="group" aria-labelledby="b-g"><span id="b-g" className="mb-1.5 block text-sm font-medium">{t("Gender")}</span>
               <div className="grid grid-cols-3 gap-2">{[["F", "Female"], ["M", "Male"], ["O", "Other"]].map(([v, l]) => (
@@ -109,13 +109,26 @@ export default function Buy() {
             <p className="mt-1 text-xs text-slate-500">{t("Be honest: conditions you do not declare can lead to a claim being declined.")}</p></fieldset>
         </CardBody></Card>
       </section>
+      </div>
 
-      <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={f.accept_terms} onChange={(e) => set("accept_terms", e.target.checked)} />
-        <span>{t("I confirm the details are correct and accept the policy terms. The policy starts today for one year.")}</span></label>
-      {tried && missing && <p role="alert" className="text-sm text-red-700">{missing}</p>}
-      <ErrorBox error={error} />
+      <aside className="space-y-4 lg:sticky lg:top-28" aria-label={t("Your selection")}>
+        <Card><CardBody className="space-y-3 text-sm">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t("Your selection")}</h2>
+          <dl className="space-y-1.5">
+            <div className="flex justify-between gap-3"><dt className="text-slate-600">{t("Provider")}</dt><dd className="text-right font-medium">{cat.providers.find((p) => p.id === f.provider)?.name || "-"}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-slate-600">{t("Plan")}</dt><dd className="text-right font-medium">{plan ? plan.plan.replace("Assura Shield ", "") : "-"}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-slate-600">{t("Cover")}</dt><dd className="text-right font-medium tabular">{plan ? rupees(plan.sum_insured) : "-"}</dd></div>
+            <div className="flex justify-between gap-3 border-t border-slate-200 pt-2"><dt className="text-slate-600">{t("Yearly premium")}</dt><dd className="text-right text-lg font-bold tabular">{plan ? rupees(plan.premium ?? plan.base_premium) : "-"}</dd></div>
+          </dl>
+          {plan && plan.premium == null && <p className="text-xs text-slate-500">{t("Enter your date of birth to see your exact premium.")}</p>}
+          <label className="flex items-start gap-2 border-t border-slate-200 pt-3 text-sm"><input type="checkbox" className="mt-1" checked={f.accept_terms} onChange={(e) => set("accept_terms", e.target.checked)} />
+            <span>{t("I confirm the details are correct and accept the policy terms. The policy starts today for one year.")}</span></label>
+          {tried && missing && <p role="alert" className="text-sm text-red-700">{missing}</p>}
+          <ErrorBox error={error} />
+          <Button size="lg" className="w-full" loading={busy}>{busy ? t("Buying...") : plan ? `${t("Buy")} ${plan.plan.replace("Assura Shield ", "")} · ${rupees(plan.premium ?? plan.base_premium)}` : t("Buy policy")}</Button>
+        </CardBody></Card>
+      </aside>
       {view && <PlanDetails plan={view} premium={view.premium ?? view.base_premium} chosen={f.plan === view.plan} onClose={() => setView(null)} onChoose={(name) => set("plan", name)} />}
-      <Button size="lg" loading={busy}>{busy ? t("Buying...") : plan ? `${t("Buy")} ${plan.plan.replace("Assura Shield ", "")} · ${rupees(plan.premium ?? plan.base_premium)}` : t("Buy policy")}</Button>
     </form>
   );
 }

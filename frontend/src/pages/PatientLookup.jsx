@@ -3,7 +3,8 @@ import ThemeToggle from "../components/ThemeToggle";
 import { BackLink, GlassBackdrop, GlassHeader } from "../components/GlassNav";
 import { Link } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
-import { api } from "../lib/api";
+import { api, patientAuth } from "../lib/api";
+import DatePicker, { todayIso } from "../components/DatePicker";
 import { timeAgo } from "../lib/utils";
 import { Button, Card, CardBody, CardHeader, Input } from "../components/ui/ui";
 import { ErrorBox, StateBadge } from "../components/shared";
@@ -15,9 +16,11 @@ export default function PatientLookup() {
   const [claims, setClaims] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const signedIn = !!patientAuth.get()?.token;   // a signed-in patient came from their dashboard, so back goes there
 
   const go = async (e) => {
     e.preventDefault();
+    if (!dob) { setError({ message: t("Choose your date of birth") }); return; }
     setBusy(true);
     setError(null);
     setClaims(null);
@@ -38,7 +41,7 @@ export default function PatientLookup() {
       </GlassHeader>
       <div className="mx-auto grid max-w-[1440px] items-start gap-6 px-4 pb-12 pt-28 sm:px-6 lg:grid-cols-[26rem_minmax(0,1fr)] lg:gap-8 lg:px-8">
        <div className="space-y-4 lg:sticky lg:top-28">
-        <BackLink to="/">{t(" All portals")}</BackLink>
+        {signedIn ? <BackLink to="/patient">{t("Back")}</BackLink> : <BackLink to="/">{t(" All portals")}</BackLink>}
         <Card className="bg-white/75 backdrop-blur-md">
           <CardBody>
             <form onSubmit={go} className="space-y-3">
@@ -49,7 +52,7 @@ export default function PatientLookup() {
               </div>
               <div>
                 <label className="mb-1 block text-xs text-slate-500">{t("Date of birth")}</label>
-                <Input type="date" max={new Date().toISOString().slice(0, 10)} value={dob} onChange={(e) => setDob(e.target.value)} required />
+                <DatePicker label={t("Date of birth")} placeholder={t("Select date of birth")} max={todayIso()} value={dob} onChange={setDob} clearable={false} className="bg-white/80" />
               </div>
               <Button disabled={busy} className="w-full">{busy ? t("Searching...") : t("Find my claims")}</Button>
             </form>
