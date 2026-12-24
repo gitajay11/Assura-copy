@@ -203,7 +203,7 @@ function Analysis({ d, busy, run, focus, onShow, tab, setTab }) {
   useEffect(() => { if (!tabs.some((t) => t.id === tab)) setTab("findings"); }, [d.id, d.state]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <section aria-label={t("Claim analysis")} className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <section id="analysis" aria-label={t("Claim analysis")} className="scroll-mt-20 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
       {dec && tab !== "findings" && (
         <div className="space-y-3 border-b border-slate-100 p-4">
           <div className="flex items-center justify-between gap-2">
@@ -338,7 +338,7 @@ export default function Workspace() {
           </dl>
         </Card>
       )}
-      <ErrorBox error={error} />
+      <ErrorBox error={error} retry={!d} />
       {d?.tracker?.delay_reason && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{tx(d.tracker.delay_reason)}</p>}
 
       <div className="grid gap-3 lg:h-[calc(100vh-10.5rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[16.5rem_minmax(0,1fr)_25rem]">
@@ -353,8 +353,13 @@ export default function Workspace() {
         )}
       </div>
 
+      {d?.state === "REVIEWER_QUEUE" && (
+        <div className="fixed inset-x-0 bottom-16 z-20 border-t border-slate-200 bg-white px-4 py-2.5 sm:bottom-0 lg:hidden">
+          <Button className="w-full" onClick={() => { setTab("decision"); document.getElementById("analysis")?.scrollIntoView({ behavior: "smooth" }); }}>{t("Decide this claim")}</Button>
+        </div>
+      )}
       {toast && (
-        <div role="status" className="fixed bottom-5 left-1/2 z-40 flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-xl bg-[#0f2a43] px-4 py-3 text-sm text-white shadow-xl">
+        <div role="status" className="fixed bottom-36 left-1/2 z-40 flex w-max max-w-[92vw] sm:bottom-20 lg:bottom-5 -translate-x-1/2 items-center gap-3 rounded-xl bg-[#0f2a43] px-4 py-3 text-sm text-white shadow-xl">
           <span>{toast.text}</span>
           {toast.next
             ? <button onClick={() => { nav(`/claims/${toast.next.id}`); setToast(null); }} className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1.5 font-medium hover:bg-white/25">{t("Next: #{id} ", { id: toast.next.id })}<ArrowRight size={14} aria-hidden="true" /></button>

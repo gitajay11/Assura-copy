@@ -54,6 +54,14 @@ export function t(key, vars, lang = current) {
 const cap = (x) => x.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 // Backend text that carries numbers or names: matched by pattern, then translated as a template.
 const PATTERNS = [
+  [/^Admission (\S+) is outside the policy period (\S+) to (\S+)\.$/, "Admission {adm} is outside the policy period {start} to {end}.", (m) => ({ adm: m[1], start: m[2], end: m[3] })],
+  [/^Only (\d+) days since inception (\S+); (\d+)-day initial wait applies\.$/, "Only {days} days since the policy started on {date}; a {wait}-day initial waiting period applies.", (m) => ({ days: m[1], date: m[2], wait: m[3] })],
+  [/^Declared pre-existing condition '(.+?)' appears linked to the diagnosis \(matched '.+?'\)\. Only (\d+) months since inception; (\d+)-month wait applies\.$/, "Your declared condition \"{name}\" appears linked to this treatment. Only {months} months have passed; a {wait}-month waiting period applies.", (m) => ({ name: m[1], months: m[2], wait: m[3] })],
+  [/^(.+?) is under a (\d+)-month waiting period; only (\d+) months since inception (\S+)\.$/, "{name} has a {wait}-month waiting period; only {months} months have passed since {date}.", (m) => ({ name: m[1], wait: m[2], months: m[3], date: m[4] })],
+  [/^Diagnosis\/procedure matches the (.+?) exclusion \(term '.+?'\)\.$/, "This treatment falls under the {name} exclusion.", (m) => ({ name: m[1] })],
+  [/^(.+?) is not a network hospital; cashless is not available\. Route to reimbursement\.$/, "{name} is not a network hospital, so cashless is not available. Claim by reimbursement.", (m) => ({ name: m[1] })],
+  [/^Same policy, hospital and admission date as earlier claim (\d+)$/, "Same policy, hospital and admission date as earlier claim {id}", (m) => ({ id: m[1] })],
+  [/^The documents sent by the hospital do not agree with each other or with your policy: ([\s\S]+)\.$/, "The documents sent by the hospital do not agree with each other or with your policy: {list}.", (m) => ({ list: m[1].split("; ").map((x) => t(x)).join("; ") })],
   [/^Hospital to upload: (.+)$/, "Hospital to upload: {names}", (m) => ({ names: m[1].split(", ").map((n) => t(cap(n))).join(", ") })],
   [/^Hospital to answer query: ([\s\S]+)$/, "Hospital to answer query: {q}", (m) => ({ q: m[1] })],
   [/^Overdue by (\d+) day\(s\) while: ([\s\S]+)$/, "Overdue by {n} day(s) while: {what}", (m) => ({ n: m[1], what: tx(m[2]) })],

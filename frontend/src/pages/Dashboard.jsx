@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Download, Hourglass, Inbox, Layers, Search, ShieldAlert, SlidersHorizontal, X, XCircle } from "lucide-react";
 import { api, insurerAuth } from "../lib/api";
 import { cn, kindLabel, label, rupees, timeAgo } from "../lib/utils";
@@ -158,9 +158,9 @@ export default function Dashboard() {
         <h1 className="text-2xl font-bold">{t("Review queue")}</h1>
         <p className="text-sm text-slate-500">{t("Claims insured by ")}<b className="text-slate-700">{me?.provider_name}</b></p>
       </div>
-      <ErrorBox error={error} />
+      <ErrorBox error={error} retry={!claims} />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
         <StatTile icon={Layers} active={f.status === "all"} onClick={() => set({ status: "all" })} value={all.length} label={t("All claims")} />
         {Object.entries(GROUPS).map(([k, g]) => (
           <StatTile key={k} icon={TILE_ICONS[k]} active={f.status === k} tone={g.tone} value={counts[k]} label={t(g.label)}
@@ -178,6 +178,7 @@ export default function Dashboard() {
                 className="h-9 w-full rounded-lg border border-slate-300 pl-9 pr-8 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100" />
               {f.q && <button onClick={() => set({ q: "" })} className="absolute right-2 top-2.5 text-slate-500 hover:text-slate-600"><X size={15} /></button>}
             </div>
+            <div className={cn("flex-wrap gap-3 sm:contents", more ? "flex w-full" : "hidden")}>
             <select aria-label={t("Status")} value={GROUPS[f.status] ? "" : f.status === "all" ? "" : f.status} onChange={(e) => set({ status: e.target.value || "all" })}
               className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm" title={t("Exact status")}>
               <option value="">{GROUPS[f.status] ? t(GROUPS[f.status].label) : t("Any status")}</option>
@@ -190,6 +191,7 @@ export default function Dashboard() {
             <select aria-label={t("Sort by")} value={f.sort} onChange={(e) => set({ sort: e.target.value })} className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm" title={t("Sort")}>
               {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
             </select>
+            </div>
             <Button variant={more ? "default" : "outline"} onClick={() => setMore(!more)}><SlidersHorizontal size={15} />{t(" Filters")}</Button>
           </div>
 
@@ -273,15 +275,15 @@ export default function Dashboard() {
           </Empty>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-xs sm:text-sm">
               <thead className="border-y border-slate-100 bg-slate-50/60 text-xs uppercase text-slate-500">
                 <tr>
                   <Th onClick={() => set({ sort: "id_desc" })}>#</Th>
                   <Th onClick={headSort("patient_asc", "patient_desc")} icon={arrow("patient_asc", "patient_desc")}>{t("Patient")}</Th>
                   <Th className="hidden lg:table-cell">{t("Hospital")}</Th>
                   <Th>{t("Status")}</Th>
-                  <Th>{t("AI says")}</Th>
-                  <Th onClick={headSort("risk_desc", "risk_asc")} icon={arrow("risk_desc", "risk_asc")}>{t("Risk")}</Th>
+                  <Th className="hidden sm:table-cell">{t("AI says")}</Th>
+                  <Th className="hidden sm:table-cell" onClick={headSort("risk_desc", "risk_asc")} icon={arrow("risk_desc", "risk_asc")}>{t("Risk")}</Th>
                   <Th className="hidden md:table-cell" onClick={headSort("conf_asc", "conf_desc")} icon={arrow("conf_asc", "conf_desc")}>{t("Conf.")}</Th>
                   <Th className="hidden sm:table-cell" onClick={headSort("updated_desc", "updated_asc")} icon={arrow("updated_desc", "updated_asc")}>{t("Updated")}</Th>
                 </tr>
@@ -289,12 +291,12 @@ export default function Dashboard() {
               <tbody>
                 {view.map((c) => (
                   <tr key={c.id} onClick={() => nav(`/claims/${c.id}`)} className="cursor-pointer border-b border-slate-100 hover:bg-teal-50/40">
-                    <td className="px-4 py-3 font-medium">{c.id}{c.claim_type === "preauth" && <div className="text-[10px] font-semibold uppercase tracking-wide text-sky-700">{t("Pre-auth")}</div>}</td>
-                    <td className="px-3 py-3"><div className="font-medium">{c.patient || "-"}</div><div className="text-xs text-slate-500">{c.policy_no}</div></td>
+                    <td className="px-2 py-3 font-medium sm:px-4"><Link to={`/claims/${c.id}`} onClick={(e) => e.stopPropagation()} aria-label={t("Open claim {id}", { id: c.id })} className="text-teal-700 underline-offset-2 hover:underline">{c.id}</Link>{c.claim_type === "preauth" && <div className="text-[10px] font-semibold uppercase tracking-wide text-sky-700">{t("Pre-auth")}</div>}</td>
+                    <td className="px-2 py-3 sm:px-3"><div className="font-medium">{c.patient || "-"}</div><div className="text-xs text-slate-500">{c.policy_no}</div>{c.recommendation && <div className="mt-1 flex flex-wrap gap-1 sm:hidden"><RecBadge rec={c.recommendation} /><RiskChip value={c.risk_score} /></div>}</td>
                     <td className="hidden max-w-48 px-3 py-3 xl:max-w-80 text-slate-600 lg:table-cell"><div className="truncate" title={c.hospital}>{c.hospital}</div></td>
-                    <td className="px-3 py-3"><StateBadge state={c.state} /><div className="mt-1 max-w-56 truncate text-xs text-slate-500 xl:max-w-96" title={tx(c.pending_action)}>{t(c.owner)}: {tx(c.pending_action)}</div></td>
-                    <td className="px-3 py-3">{c.recommendation && <RecBadge rec={c.recommendation} />}</td>
-                    <td className="px-3 py-3">{c.recommendation && <RiskChip value={c.risk_score} />}</td>
+                    <td className="px-2 py-3 sm:px-3"><StateBadge state={c.state} /><div className="mt-1 hidden max-w-32 truncate text-xs text-slate-500 sm:block sm:max-w-56 xl:max-w-96" title={tx(c.pending_action)}>{t(c.owner)}: {tx(c.pending_action)}</div></td>
+                    <td className="hidden px-3 py-3 sm:table-cell">{c.recommendation && <RecBadge rec={c.recommendation} />}</td>
+                    <td className="hidden px-3 py-3 sm:table-cell">{c.recommendation && <RiskChip value={c.risk_score} />}</td>
                     <td className="hidden px-3 py-3 md:table-cell">{c.recommendation && <ConfChip value={c.confidence} />}</td>
                     <td className="hidden px-3 py-3 text-xs text-slate-500 sm:table-cell" title={new Date(c.updated_at).toLocaleString()}>{timeAgo(c.updated_at)}</td>
                   </tr>
@@ -323,7 +325,7 @@ export default function Dashboard() {
 }
 
 const Th = ({ children, onClick, icon, className }) => (
-  <th className={cn("px-3 py-2 font-medium first:px-4", className)}>
+  <th className={cn("px-2 py-2 font-medium sm:px-3 sm:first:px-4", className)}>
     {onClick ? <button onClick={onClick} className="inline-flex items-center gap-1 uppercase hover:text-slate-700">{children}{icon}</button> : children}
   </th>
 );

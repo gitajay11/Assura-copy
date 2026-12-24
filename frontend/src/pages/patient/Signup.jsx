@@ -14,13 +14,13 @@ const NAME = /^[A-Za-z][A-Za-z .'-]{0,49}$/;
 
 /** Returns an error message per field ("" when fine); the server checks all of this again. */
 function check(f) {
-  const name = (v, label) => (!v.trim() ? t(`Enter your ${label}`) : NAME.test(v.trim()) ? "" : t("Names can use letters, spaces, dots, hyphens and apostrophes only"));
+  const name = (v, missing) => (!v.trim() ? missing : NAME.test(v.trim()) ? "" : t("Names can use letters, spaces, dots, hyphens and apostrophes only"));
   let d = f.mobile.replace(/[\s\-()]/g, "").replace(/^\+/, "");
   if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
   else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
   return {
-    first_name: name(f.first_name, "first name"),
-    last_name: name(f.last_name, "last name"),
+    first_name: name(f.first_name, t("Enter your first name")),
+    last_name: name(f.last_name, t("Enter your last name")),
     mobile: !f.mobile.trim() ? t("Enter your mobile number") : /^[6-9]\d{9}$/.test(d) ? "" : t("Enter a valid 10-digit mobile number (it starts with 6, 7, 8 or 9)"),
     email: !f.email.trim() ? t("Enter your email address") : EMAIL.test(f.email.trim()) ? "" : t("Enter a valid email address, for example name@example.com"),
     password: !f.password ? t("Enter a password") : f.password.length < 8 || !/[A-Za-z]/.test(f.password) || !/\d/.test(f.password) ? t("Password must be at least 8 characters with a letter and a number") : f.password.length > 128 ? t("Password is too long") : "",

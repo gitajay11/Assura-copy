@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, BookOpen, CheckCircle2, ExternalLink, FileText, ShieldAlert, UserRound, XCircle } from "lucide-react";
-import { api } from "../lib/api";
+import { api, insurerAuth } from "../lib/api";
 import { cn, isPre, kindLabel, label, rupees } from "../lib/utils";
 import { Badge, Button, Card, CardBody, CardHeader, Input, Textarea } from "../components/ui/ui";
 import { ConfChip, ErrorBox, Loading, Meter, RecBadge, Stages, StateBadge } from "../components/shared";
@@ -14,6 +14,12 @@ const AGREES = {
   query: ["QUERY"],
 };
 const ORDER = { FAIL: 0, REVIEW: 1, PASS: 2 };
+const NAME_KEY = "assura_reviewer_name";
+// the name last typed on this computer, else the signed-in account (the server records the account as well)
+const defaultReviewer = () => {
+  try { const saved = localStorage.getItem(NAME_KEY); if (saved) return saved; } catch { /* storage unavailable */ }
+  return (insurerAuth.get()?.login_id || "").split("@")[0];
+};
 
 export default function ClaimDetail() {
   const { id } = useParams();
@@ -287,7 +293,8 @@ export function Audit({ audit }) {
 }
 
 export function ReviewerPanel({ d, busy, run }) {
-  const [reviewer, setReviewer] = useState("Reviewer");
+  const [reviewer, setReviewer] = useState(defaultReviewer);
+  const [confirmReject, setConfirmReject] = useState(false);
   const [reason, setReason] = useState("");
   const [queryText, setQueryText] = useState("");
   const [patientNote, setPatientNote] = useState("");
@@ -297,7 +304,8 @@ export function ReviewerPanel({ d, busy, run }) {
   // the findings the patient will see anyway; offered as a starting point the reviewer can edit
   const findings = (d.evaluation?.rule_results || []).filter((r) => r.status !== "PASS" && ["R01", "R02", "R03", "R04", "R05", "R09"].includes(r.rule_id.slice(0, 3))).map((r) => r.evidence.replace(" Reviewer to confirm the link.", ""));
   const [confirmRisk, setConfirmRisk] = useState(false);
-  const act = (action, extra = {}) => run(() => api.decide(d.id, { action, reviewer, reason, query_text: queryText, patient_note: action === "reject" ? patientNote : "", ...extra }));
+  const rename = (v) => { setReviewer(v); try { localStorage.setItem(NAME_KEY, v.trim()); } catch { /* not remembered */ } };
+  const act = (action, extra = {}) => run(() => api.decide(d.id, { action, reviewer: reviewer.trim() || defaultReviewer(), reason, query_text: queryText, patient_note: action === "reject" ? patientNote : "", ...extra }));
   // a second, explicit check before approving anything the engines scored as high risk (the server enforces it too)
   const approve = () => (d.high_risk ? setConfirmRisk(true) : act("approve"));
   return (
@@ -305,9 +313,15 @@ export function ReviewerPanel({ d, busy, run }) {
       <CardHeader title={t("Your decision")} />
       <CardBody className="space-y-3">
         <p className="text-sm text-slate-600">{t("AI recommends ")}<RecBadge rec={rec} />{t(". Your decision is final and is recorded in the audit trail.")}</p>
-        <Input value={reviewer} onChange={(e) => setReviewer(e.target.value)} placeholder={t("Your name")} />
-        <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("Internal reason (required if you disagree with the AI; audit trail only)")} />
-        <Textarea rows={2} value={queryText} onChange={(e) => setQueryText(e.target.value)} placeholder={t("Question for the hospital (for a query)")} />
+        <label className="block space-y-1 text-xs font-medium text-slate-700">{t("Your name")}
+          <Input value={reviewer} onChange={(e) => rename(e.target.value)} autoComplete="name" />
+        </label>
+        <label className="block space-y-1 text-xs font-medium text-slate-700">{t("Internal reason (required if you disagree with the AI; audit trail only)")}
+          <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </label>
+        <label className="block space-y-1 text-xs font-medium text-slate-700">{t("Question for the hospital (for a query)")}
+          <Textarea rows={2} value={queryText} onChange={(e) => setQueryText(e.target.value)} />
+        </label>
         <div className="space-y-1 rounded-lg border border-red-100 bg-red-50/40 p-3">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-red-800">{t("If rejecting: explanation for the patient (optional)")}</span>
@@ -322,11 +336,42 @@ export function ReviewerPanel({ d, busy, run }) {
             {isPre(d) ? t("Authorize") : t("Approve")}{d.evaluation?.decision?.breakdown ? ` ${rupees(d.evaluation.decision.breakdown.payable)}` : ""}
           </Button>
           <Button variant="warn" disabled={busy || !queryText.trim() || (needsReason("query") && !reason.trim())} onClick={() => act("query")}>{t("Raise query to hospital")}</Button>
-          <Button variant="danger" disabled={busy || tooLong || (needsReason("reject") && !reason.trim())} onClick={() => act("reject")}>{t("Reject")}</Button>
+          <Button variant="danger" disabled={busy || tooLong || (needsReason("reject") && !reason.trim())} onClick={() => setConfirmReject(true)}>{t("Reject")}</Button>
         </div>
+        {(needsReason("approve") || needsReason("query") || needsReason("reject")) && !reason.trim() && (
+          <p className="text-xs text-slate-600">{t("To go against the AI's recommendation, type an internal reason first.")}</p>
+        )}
+        {!queryText.trim() && <p className="text-xs text-slate-600">{t("Raising a query needs a question for the hospital.")}</p>}
       </CardBody>
       {confirmRisk && <RiskConfirm d={d} pre={isPre(d)} onCancel={() => setConfirmRisk(false)} onConfirm={() => { setConfirmRisk(false); act("approve", { confirm_high_risk: true }); }} />}
+      {confirmReject && <RejectConfirm d={d} onCancel={() => setConfirmReject(false)} onConfirm={() => { setConfirmReject(false); act("reject"); }} />}
     </Card>
+  );
+}
+
+/** A rejection is the decision that hurts the patient most, so it is never a single click. */
+function RejectConfirm({ d, onCancel, onConfirm }) {
+  useEffect(() => {
+    const esc = (e) => e.key === "Escape" && onCancel();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onCancel]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal="true" aria-labelledby="reject-title" onClick={onCancel}>
+      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600"><XCircle size={22} /></span>
+          <div>
+            <h2 id="reject-title" className="text-lg font-semibold text-slate-900">{t("Reject claim #{id}?", { id: d.id })}</h2>
+            <p className="mt-1 text-sm text-slate-600">{t("The patient and the hospital will see that it was not approved, with the policy rules that applied. This is recorded in the audit trail.")}</p>
+          </div>
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="outline" onClick={onCancel} autoFocus>{t("Go back")}</Button>
+          <Button variant="danger" onClick={onConfirm}>{t("Yes, reject")}</Button>
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -45,7 +45,7 @@ export default function PatientPolicy() {
     api.patientMyPolicy(policyNo).then(setP).catch(setError);
   }, [policyNo]);
 
-  if (!p) return error ? <ErrorBox error={error} /> : <Loading />;
+  if (!p) return error ? <ErrorBox error={error} retry /> : <Loading />;
   const sections = [...new Set(p.clauses.map((c) => c.section))];
 
   return (

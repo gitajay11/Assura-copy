@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ChevronRight, Clock, Hospital, ShieldCheck, XCircle } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronRight, Clock, Hospital, Mic, ShieldCheck, XCircle } from "lucide-react";
 import { api, patientAuth } from "../../lib/api";
 import { cn, rupees } from "../../lib/utils";
 import { Badge, Card, CardBody } from "../../components/ui/ui";
@@ -104,7 +104,7 @@ export function ClaimCard({ c }) {
               </Link>
             </h3>
             <p className="text-sm text-slate-600">{tx(c.pending_action)}</p>
-            {c.rejection_headline && <p className="text-sm font-medium text-red-700">{t("Reason: {rejection_headline}", { rejection_headline: c.rejection_headline })}</p>}
+            {c.rejection_headline && <p className="text-sm font-medium text-red-700">{t("Reason: {rejection_headline}", { rejection_headline: tx(c.rejection_headline) })}</p>}
           </div>
           <span className="mt-1 hidden shrink-0 items-center gap-0.5 text-sm font-semibold text-teal-700 sm:inline-flex">{t("Track ")}<ChevronRight size={16} className="transition group-hover:translate-x-0.5" aria-hidden="true" /></span>
         </div>
@@ -140,7 +140,7 @@ export default function PatientDashboard() {
     api.patientMyClaims().then(setClaims).catch(setError);
   }, []);
 
-  if (!me || !claims) return error ? <ErrorBox error={error} /> : <Loading />;
+  if (!me || !claims) return error ? <ErrorBox error={error} retry /> : <Loading />;
   const count = (b) => claims.filter((c) => c.bucket === b).length;
   const paid = claims.filter((c) => c.claim_type !== "preauth").reduce((s, c) => s + (c.payable || 0), 0);   // a pre-auth limit is not money paid
   const shown = tab === "all" ? claims : claims.filter((c) => c.bucket === tab);
@@ -213,10 +213,16 @@ export default function PatientDashboard() {
           )}
         </section>
 
-        <aside className="lg:sticky lg:top-24 lg:col-span-5 xl:col-span-4">
+        <aside id="voice-card" className="scroll-mt-24 lg:sticky lg:top-24 lg:col-span-5 xl:col-span-4">
           <VoiceAssistant claims={claims} policies={me.policies} />
         </aside>
       </div>
+
+      {/* phones: the assistant sits below the claims, so a mic button stays within reach */}
+      <button type="button" aria-label={t("Tap and speak")} onClick={() => { document.getElementById("voice-card")?.scrollIntoView({ behavior: "smooth" }); document.getElementById("voice-mic")?.click(); }}
+        className="fixed bottom-20 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-teal-600 text-white shadow-lg shadow-sky-900/30 sm:bottom-6 lg:hidden">
+        <Mic size={24} aria-hidden="true" />
+      </button>
 
       {/* all policies side by side, so a long list spreads across the page instead of down it */}
       <section className="space-y-3" aria-labelledby="policies-h">

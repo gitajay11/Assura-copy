@@ -8,7 +8,7 @@ import DatePicker, { todayIso } from "../components/DatePicker";
 import { timeAgo } from "../lib/utils";
 import { Button, Card, CardBody, CardHeader, Input } from "../components/ui/ui";
 import { ErrorBox, StateBadge } from "../components/shared";
-import { t } from "../lib/i18n";
+import { t, tx } from "../lib/i18n";
 
 export default function PatientLookup() {
   const [policy, setPolicy] = useState("");
@@ -63,12 +63,6 @@ export default function PatientLookup() {
        </div>
        <div className="space-y-4">
         <ErrorBox error={error} />
-        {!claims && !error && (
-          <Card className="bg-white/60 backdrop-blur-md">
-            <CardHeader title={t("Your claims")} />
-            <p className="p-5 text-sm text-slate-600">{t("Enter your policy number and date of birth to see your claims.")}</p>
-          </Card>
-        )}
         {claims && (
           <Card className="bg-white/80 backdrop-blur-md">
             <CardHeader title={t("Your claims")} />
@@ -83,7 +77,7 @@ export default function PatientLookup() {
                         <span className="font-medium">{t("Claim #{id} · {hospital}", { id: c.id, hospital: c.hospital })}</span>
                         <StateBadge state={c.state} />
                       </div>
-                      <div className="mt-1 text-xs text-slate-500">{t("Admitted ")}{c.admission_date || "-"}{t(" · {pending_action} · updated {timeAgo}", { pending_action: c.pending_action, timeAgo: timeAgo(c.updated_at) })}</div>
+                      <div className="mt-1 text-xs text-slate-500">{t("Admitted ")}{c.admission_date || "-"}{t(" · {pending_action} · updated {timeAgo}", { pending_action: tx(c.pending_action), timeAgo: timeAgo(c.updated_at) })}</div>
                     </Link>
                   </li>
                 ))}

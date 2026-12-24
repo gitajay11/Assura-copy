@@ -152,10 +152,10 @@ export default function HospitalHome() {
         </div>
         <Link to="/hospital/submit"><Button><FilePlus2 size={16} />{t(" Raise new claim")}</Button></Link>
       </div>
-      <ErrorBox error={error} />
+      <ErrorBox error={error} retry={!claims} />
 
       {/* summary tiles double as quick filters */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-5">
         <StatTile icon={Layers} active={f.status === "all"} onClick={() => set({ status: "all" })} value={all.length} label={t("All claims")} sub={claims ? t("{amt} billed", { amt: rupees(all.reduce((s, c) => s + (c.billed || 0), 0)) }) : ""} />
         {Object.entries(GROUPS).map(([k, g]) => (
           <StatTile key={k} icon={TILE_ICONS[k]} active={f.status === k} tone={g.tone} onClick={() => set({ status: f.status === k ? "all" : k })}
@@ -176,7 +176,7 @@ export default function HospitalHome() {
               const due = dueLabel(c.tracker?.sla_due_at);
               return (
                 <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-full sm:basis-0">
                     <p className="font-medium text-slate-900">#{c.id} {c.patient} <span className="font-normal text-slate-600">· {kindLabel(c)}</span></p>
                     <p className="text-sm text-slate-600">{tx(c.pending_action)}</p>
                   </div>
@@ -321,7 +321,7 @@ export default function HospitalHome() {
           </Empty>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-xs sm:text-sm">
               <thead className="border-y border-slate-100 bg-slate-50/60 text-xs uppercase text-slate-500">
                 <tr>
                   <Th onClick={() => set({ sort: "id_desc" })}>{t("Claim")}</Th>
@@ -331,25 +331,25 @@ export default function HospitalHome() {
                   <Th className="hidden md:table-cell text-right" onClick={headSort("billed_desc", "billed_asc")} icon={arrow("billed_desc", "billed_asc")}>{t("Billed")}</Th>
                   <Th>{t("Status")}</Th>
                   <Th className="hidden sm:table-cell" onClick={headSort("updated_desc", "updated_asc")} icon={arrow("updated_desc", "updated_asc")}>{t("Updated")}</Th>
-                  <th />
+                  <th className="hidden sm:table-cell" />
                 </tr>
               </thead>
               <tbody>
                 {view.map((c) => (
                   <tr key={c.id} onClick={() => nav(`/hospital/claims/${c.id}`)}
                     className={cn("cursor-pointer border-b border-slate-100 hover:bg-teal-50/40", c.action_required && "bg-orange-50/50")}>
-                    <td className={cn("border-l-4 px-4 py-3 font-medium", c.action_required ? "border-orange-400" : "border-transparent")}>#{c.id}{c.claim_type === "preauth" && <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-700">{t("Pre-auth")}</div>}</td>
-                    <td className="px-3 py-3"><div className="font-medium">{c.patient || "-"}</div><div className="text-xs text-slate-500">{c.policy_no}{c.provider_short && ` · ${c.provider_short}`}</div></td>
+                    <td className={cn("border-l-4 px-2 py-3 font-medium sm:px-4", c.action_required ? "border-orange-400" : "border-transparent")}><Link to={`/hospital/claims/${c.id}`} onClick={(e) => e.stopPropagation()} aria-label={t("Open claim {id}", { id: c.id })} className="text-teal-700 underline-offset-2 hover:underline">#{c.id}</Link>{c.claim_type === "preauth" && <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-700">{t("Pre-auth")}</div>}</td>
+                    <td className="px-2 py-3 sm:px-3"><div className="font-medium">{c.patient || "-"}</div><div className="text-xs text-slate-500">{c.policy_no}{c.provider_short && ` · ${c.provider_short}`}</div></td>
                     <td className="hidden max-w-52 px-3 py-3 xl:max-w-80 text-slate-600 lg:table-cell"><div className="truncate" title={c.procedure}>{c.procedure || "-"}</div></td>
                     <td className="hidden px-3 py-3 text-slate-600 md:table-cell">{niceDate(c.admission_date)}</td>
                     <td className="hidden px-3 py-3 text-right md:table-cell">
                       {c.billed != null ? rupees(c.billed) : "-"}
                       {c.breakdown && <div className="text-xs text-emerald-700">{t("pays {rupees}", { rupees: rupees(c.breakdown.payable) })}</div>}
                     </td>
-                    <td className="px-3 py-3"><StateBadge state={c.state} /><div className="mt-1 max-w-56 truncate text-xs text-slate-500 xl:max-w-96" title={tx(c.pending_action)}>{tx(c.pending_action)}</div>
-                      {c.rejection_headline && <div className="mt-0.5 max-w-56 truncate text-xs font-medium text-red-700 xl:max-w-96" title={c.rejection_headline}>{t("Reason: {rejection_headline}", { rejection_headline: c.rejection_headline })}</div>}</td>
+                    <td className="px-2 py-3 sm:px-3"><StateBadge state={c.state} /><div className="mt-1 hidden max-w-32 truncate text-xs text-slate-500 sm:block sm:max-w-56 xl:max-w-96" title={tx(c.pending_action)}>{tx(c.pending_action)}</div>
+                      {c.rejection_headline && <div className="mt-0.5 max-w-56 truncate text-xs font-medium text-red-700 xl:max-w-96" title={c.rejection_headline}>{t("Reason: {rejection_headline}", { rejection_headline: tx(c.rejection_headline) })}</div>}</td>
                     <td className="hidden px-3 py-3 text-xs text-slate-500 sm:table-cell" title={new Date(c.updated_at).toLocaleString()}>{timeAgo(c.updated_at)}</td>
-                    <td className="px-3 py-3 text-right">
+                    <td className="hidden px-3 py-3 text-right sm:table-cell">
                       {c.action_required && <span className="inline-flex items-center gap-1 rounded-lg bg-orange-500 px-2.5 py-1 text-xs font-medium text-white"><Upload size={12} />{t(" Respond")}</span>}
                     </td>
                   </tr>
@@ -378,7 +378,7 @@ export default function HospitalHome() {
 }
 
 const Th = ({ children, onClick, icon, className }) => (
-  <th className={cn("px-3 py-2 font-medium first:px-4", className)}>
+  <th className={cn("px-2 py-2 font-medium sm:px-3 sm:first:px-4", className)}>
     {onClick ? <button onClick={onClick} className="inline-flex items-center gap-1 uppercase hover:text-slate-700">{children}{icon}</button> : children}
   </th>
 );

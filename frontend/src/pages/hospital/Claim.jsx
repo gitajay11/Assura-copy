@@ -36,7 +36,7 @@ export default function HospitalClaim() {
     setBusy(false);
   };
 
-  if (!d) return error ? <ErrorBox error={error} /> : <Loading />;
+  if (!d) return error ? <ErrorBox error={error} retry /> : <Loading />;
   const bd = d.breakdown;
   const pre = d.claim_type === "preauth";
   const amount = pre ? d.estimated_cost : d.billed;

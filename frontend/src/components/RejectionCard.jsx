@@ -1,6 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 import { Card, CardBody, CardHeader } from "./ui/ui";
-import { t } from "../lib/i18n";
+import { t, tx } from "../lib/i18n";
 
 /**
  * Why a claim was rejected: the policy rules that applied (with the clause quoted) and the reviewer's optional
@@ -26,7 +26,7 @@ export default function RejectionCard({ rej, audience = "patient", provider }) {
                 <AlertTriangle size={18} className="mt-0.5 shrink-0 text-red-500" />
                 <div className="min-w-0 text-sm">
                   <div className="font-semibold text-slate-800">{t(r.title)}</div>
-                  <p className="text-slate-600">{r.detail}</p>
+                  <p className="text-slate-600">{tx(r.detail)}</p>
                   {r.clause_text && (
                     <details className="mt-1 text-xs text-slate-500">
                       <summary className="cursor-pointer text-teal-700 hover:underline">{t("Policy clause {clause_id}", { clause_id: r.clause_id })}</summary>
@@ -42,8 +42,8 @@ export default function RejectionCard({ rej, audience = "patient", provider }) {
         ) : null}
         <p className="border-t border-slate-100 pt-3 text-sm text-slate-600">
           {hospital
-            ? t("If you believe the decision is wrong, you can send corrected or additional documents to {v0} and ask for the claim to be looked at again. Please also tell the patient the outcome.", { v0: provider || "the insurer" })
-            : t("If you think this is a mistake, talk to your hospital's insurance desk{v0}. They can resubmit documents or ask for the decision to be looked at again.", { v0: provider ? ` or contact ${provider}` : "" })}
+            ? t("If you believe the decision is wrong, you can send corrected or additional documents to {v0} and ask for the claim to be looked at again. Please also tell the patient the outcome.", { v0: provider || t("the insurer") })
+            : t("If you think this is a mistake, talk to your hospital's insurance desk{v0}. They can resubmit documents or ask for the decision to be looked at again.", { v0: provider ? t(" or contact {provider}", { provider }) : "" })}
         </p>
       </CardBody>
     </Card>

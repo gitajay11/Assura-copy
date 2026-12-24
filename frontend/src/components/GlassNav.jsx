@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "../lib/utils";
 
@@ -7,6 +7,24 @@ import { cn } from "../lib/utils";
 export const glassLink = ({ isActive }) =>
   cn("flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-medium transition",
     isActive ? "bg-white/70 text-teal-700 shadow-sm ring-1 ring-white/60" : "text-slate-700 hover:bg-white/50 hover:text-slate-900");
+
+/** A portal's page links inside the top bar. On phones they are not there: see BottomNav. */
+export const TopLinks = ({ items }) => items.map(({ to, icon: Icon, label, end }) => (
+  <NavLink key={to} to={to} end={end} className={(s) => cn(glassLink(s), "hidden sm:flex")}><Icon size={15} aria-hidden="true" /> {label}</NavLink>
+));
+
+/** The same links on a phone: a bar at the bottom, where the thumb reaches. Render it outside GlassHeader. */
+export function BottomNav({ items, label }) {
+  return (
+    <nav aria-label={label} className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(3,105,161,0.08)] sm:hidden">
+      {items.map(({ to, icon: Icon, label: text, end }) => (
+        <NavLink key={to} to={to} end={end} className={({ isActive }) => cn("flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-1.5 text-center text-[11px] font-medium leading-tight", isActive ? "text-teal-700" : "text-slate-600")}>
+          <Icon size={19} aria-hidden="true" /><span className="line-clamp-2">{text}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
 
 /** Soft colour behind the page, so the frosted bar has something to blur. Put it first inside a `relative` shell. */
 export function GlassBackdrop() {

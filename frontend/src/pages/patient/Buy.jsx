@@ -25,7 +25,7 @@ export default function Buy() {
 
   useEffect(() => { api.patientPlans(f.dob).then(setCat).catch(setError); }, [f.dob]);   // the premium depends on age
   if (!cat && !error) return <Loading />;
-  if (!cat) return <ErrorBox error={error} />;
+  if (!cat) return <ErrorBox error={error} retry />;
 
   const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setError(null); };
   const plan = cat.plans.find((p) => p.plan === f.plan);
@@ -35,7 +35,7 @@ export default function Buy() {
   const buy = async (e) => {
     e.preventDefault();
     setTried(true);
-    if (missing) return;
+    if (missing) { document.getElementById("buy-missing")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     setBusy(true); setError(null);
     try { setDone(await api.patientBuyPolicy(f)); } catch (err) { setError(err); setBusy(false); }
   };
@@ -58,7 +58,7 @@ export default function Buy() {
   );
 
   return (
-    <form onSubmit={buy} noValidate className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
+    <form onSubmit={buy} noValidate className="grid items-start gap-x-8 gap-y-6 pb-20 lg:pb-0 lg:grid-cols-[minmax(0,1fr)_23rem]">
       <div className="space-y-3 lg:col-span-2">
         <BackLink to="/patient">{t(" My dashboard")}</BackLink>
         <h1 className="text-2xl font-semibold">{t("Buy a policy")}</h1>
@@ -96,7 +96,7 @@ export default function Buy() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div><label htmlFor="b-dob" className="mb-1.5 block text-sm font-medium">{t("Date of birth")}</label>
               <DatePicker id="b-dob" label={t("Date of birth")} placeholder={t("Select date of birth")} value={f.dob} min={yearsAgoIso(cat.max_age + 1)} max={yearsAgoIso(cat.min_age)} onChange={(v) => set("dob", v)} clearable={false} />
-              <p className="mt-1 text-xs text-slate-500">{t(`Age ${cat.min_age} to ${cat.max_age}. The premium depends on age.`)}</p></div>
+              <p className="mt-1 text-xs text-slate-500">{t("Age {min} to {max}. The premium depends on age.", { min: cat.min_age, max: cat.max_age })}</p></div>
             <div role="group" aria-labelledby="b-g"><span id="b-g" className="mb-1.5 block text-sm font-medium">{t("Gender")}</span>
               <div className="grid grid-cols-3 gap-2">{[["F", "Female"], ["M", "Male"], ["O", "Other"]].map(([v, l]) => (
                 <button type="button" key={v} aria-pressed={f.gender === v} onClick={() => set("gender", v)}
@@ -123,11 +123,19 @@ export default function Buy() {
           {plan && plan.premium == null && <p className="text-xs text-slate-500">{t("Enter your date of birth to see your exact premium.")}</p>}
           <label className="flex items-start gap-2 border-t border-slate-200 pt-3 text-sm"><input type="checkbox" className="mt-1" checked={f.accept_terms} onChange={(e) => set("accept_terms", e.target.checked)} />
             <span>{t("I confirm the details are correct and accept the policy terms. The policy starts today for one year.")}</span></label>
-          {tried && missing && <p role="alert" className="text-sm text-red-700">{missing}</p>}
+          <div id="buy-missing">{tried && missing && <p role="alert" className="text-sm text-red-700">{missing}</p>}</div>
           <ErrorBox error={error} />
           <Button size="lg" className="w-full" loading={busy}>{busy ? t("Buying...") : plan ? `${t("Buy")} ${plan.plan.replace("Assura Shield ", "")} · ${rupees(plan.premium ?? plan.base_premium)}` : t("Buy policy")}</Button>
         </CardBody></Card>
       </aside>
+      {/* phones and tablets: the price and the Buy button stay in view */}
+      <div className="fixed inset-x-0 bottom-16 z-20 flex items-center gap-3 border-t border-slate-200 bg-white px-4 py-2.5 sm:bottom-0 lg:hidden">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs text-slate-600">{plan ? plan.plan.replace("Assura Shield ", "") : t("Choose a plan")}</p>
+          <p className="tabular font-bold">{plan ? rupees(plan.premium ?? plan.base_premium) : "-"} <span className="text-xs font-normal text-slate-600">{t("per year")}</span></p>
+        </div>
+        <Button loading={busy}>{t("Buy policy")}</Button>
+      </div>
       {view && <PlanDetails plan={view} premium={view.premium ?? view.base_premium} chosen={f.plan === view.plan} onClose={() => setView(null)} onChoose={(name) => set("plan", name)} />}
     </form>
   );

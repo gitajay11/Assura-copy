@@ -9,7 +9,7 @@ import { ErrorBox, Loading, Timeline } from "../components/shared";
 import RejectionCard from "../components/RejectionCard";
 import ThemeToggle from "../components/ThemeToggle";
 import { BackLink, GlassBackdrop, GlassHeader } from "../components/GlassNav";
-import { locale, t } from "../lib/i18n";
+import { locale, t, tx } from "../lib/i18n";
 
 // Plain-language status for the patient. No jargon, no internal scores.
 export const PRE_HEADLINE = {
@@ -169,7 +169,7 @@ export default function PatientView({ portal = false }) {
     return () => clearInterval(t);
   }, [id, portal]);
 
-  if (!d) return error ? <div className="p-6"><ErrorBox error={error} /></div> : <Loading />;
+  if (!d) return error ? <div className="p-6"><ErrorBox error={error} retry /></div> : <Loading />;
   const bd = d.breakdown;
   const decided = ["APPROVED", "SETTLEMENT"].includes(d.state);   // the API only sends amounts once decided
   const owner = { Hospital: "the hospital", Reviewer: "an insurance reviewer", "TPA-AI": "Assura", Insurer: "the insurer", Patient: "you" }[d.owner] || d.owner;
@@ -188,12 +188,12 @@ export default function PatientView({ portal = false }) {
               {portal && d.provider_short && <> · {d.provider_short}</>}
             </p>
             <h1 className="text-balance text-2xl font-bold leading-tight text-slate-900 sm:text-3xl">{headline(d.state, d.claim_type)}</h1>
-            <p className="text-slate-700">{t("Right now: {v1}.", { v1: d.pending_action.toLowerCase() })}</p>
+            <p className="text-slate-700">{t("Right now: {v1}.", { v1: tx(d.pending_action).toLowerCase() })}</p>
             <p className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium", look.chip)}><Clock size={14} aria-hidden="true" /> {d.state === "REJECTED" ? t("Decision made") : d.state === "SETTLEMENT" || (d.state === "APPROVED" && d.claim_type === "preauth") ? t("Completed") : t("Waiting on {owner}", { owner })}</p>
             {portal && (d.procedure || d.admission_date) && (
-              <p className="text-sm text-slate-600">{[d.procedure, d.admission_date && `admitted ${d.admission_date}`, d.billed != null && `billed ${rupees(d.billed)}`].filter(Boolean).join(" · ")}</p>
+              <p className="text-sm text-slate-600">{[d.procedure, d.admission_date && t("Admitted {niceDate}", { niceDate: d.admission_date }), d.billed != null && t("Billed {amount}", { amount: rupees(d.billed) })].filter(Boolean).join(" · ")}</p>
             )}
-            {d.tracker.delay_reason && <p role="status" className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-950">{t("This is taking longer than usual. {delay_reason}.", { delay_reason: d.tracker.delay_reason })}</p>}
+            {d.tracker.delay_reason && <p role="status" className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-950">{t("This is taking longer than usual. {delay_reason}.", { delay_reason: tx(d.tracker.delay_reason) })}</p>}
           </div>
         </div>
       </section>

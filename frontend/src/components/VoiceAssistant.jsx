@@ -172,12 +172,12 @@ export default function VoiceAssistant({ claims, policies }) {
 
         <div className="flex flex-wrap items-center gap-2">
           {(canRecord || Recognition) && (
-            <Button type="button" size="lg" variant={listening ? "danger" : "default"} onClick={listen} aria-pressed={listening} disabled={!!busy}>
+            <Button id="voice-mic" type="button" size="lg" variant={listening ? "danger" : "default"} onClick={listen} aria-pressed={listening} disabled={!!busy}>
               {listening ? <Square size={16} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
               {listening ? t("Listening… tap to stop") : t("Tap and speak")}
             </Button>
           )}
-          <form className="flex w-full min-w-0 gap-2 sm:w-auto sm:flex-1" onSubmit={(e) => { e.preventDefault(); ask(typed); setTyped(""); }}>
+          <form className="flex w-full min-w-0 gap-2" onSubmit={(e) => { e.preventDefault(); ask(typed); setTyped(""); }}>
             <label className="sr-only" htmlFor="voice-q">{t("Type your question")}</label>
             <Input id="voice-q" value={typed} onChange={(e) => setTyped(e.target.value)} className="min-w-0 flex-1"
               placeholder={t("Or type your question…")} />

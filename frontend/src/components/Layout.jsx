@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import PortalMark from "./PortalMark";
 import { LayoutList, LogOut, Repeat } from "lucide-react";
 import { insurerAuth } from "../lib/api";
 import ThemeToggle from "./ThemeToggle";
 import { cn } from "../lib/utils";
-import { GlassBackdrop, GlassHeader, glassLink as link } from "./GlassNav";
+import { BottomNav, GlassBackdrop, GlassHeader, TopLinks } from "./GlassNav";
 import { t } from "../lib/i18n";
 
 /** Insurer console shell: requires an insurer sign-in and shows which provider is signed in. */
@@ -28,6 +28,11 @@ export default function Layout() {
   if (!a?.token) return <Navigate to="/console/login" replace />;
   const signOut = () => { insurerAuth.clear(); setA(null); nav("/console/login", { replace: true }); };
 
+  const links = [
+    { to: "/console", end: true, icon: LayoutList, label: t("Review queue") },
+    { to: "/", end: true, icon: Repeat, label: t("Switch portal") },
+  ];
+
   return (
     <div className="relative min-h-screen overflow-x-clip">
       <GlassBackdrop />
@@ -39,15 +44,15 @@ export default function Layout() {
           <span className="hidden text-xs font-normal text-slate-500 sm:inline">{t("Insurer console")}</span>
         </Link>
         <nav aria-label={t("Primary")} className="flex shrink-0 items-center gap-1">
-          <NavLink to="/console" end className={link}><LayoutList size={15} /> <span className="hidden sm:inline">{t("Review queue")}</span></NavLink>
-          <NavLink to="/" end className={link}><Repeat size={15} /> <span className="hidden sm:inline">{t("Switch portal")}</span></NavLink>
+          <TopLinks items={links} />
           <span className="mx-2 hidden h-5 w-px bg-slate-200 sm:block" />
           <span className="hidden text-xs text-slate-500 md:inline">{a.login_id}</span>
           <ThemeToggle />
           <button title={t("Sign out")} aria-label={t("Sign out")} onClick={signOut} className="ml-1 rounded-lg p-2.5 text-slate-600 hover:bg-red-50/80 hover:text-red-600"><LogOut size={17} aria-hidden="true" /></button>
         </nav>
       </GlassHeader>
-      <main id="main" tabIndex={-1} className={cn("mx-auto px-4 outline-none fade-up", wide ? "max-w-[110rem] pb-3 pt-[5.25rem]" : "max-w-[1440px] pb-6 pt-24 sm:px-6 lg:px-8")}><Outlet /></main>
+      <main id="main" tabIndex={-1} className={cn("mx-auto px-4 outline-none fade-up", wide ? "max-w-[110rem] pb-36 pt-[5.25rem] sm:pb-20 lg:pb-3" : "max-w-[1440px] pb-28 pt-24 sm:px-6 sm:pb-6 lg:px-8")}><Outlet /></main>
+      <BottomNav items={links} label={t("Primary")} />
     </div>
   );
 }

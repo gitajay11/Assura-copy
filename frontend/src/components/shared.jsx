@@ -21,18 +21,18 @@ export const StatTile = ({ value, label: text, sub, icon: Icon, tone = "slate", 
   const pct = share == null ? null : Math.round(share * 100);
   return (
     <button onClick={onClick} aria-pressed={!!active}
-      className={cn("group flex flex-col rounded-xl border bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,42,67,0.05)] transition duration-150 hover:-translate-y-0.5 hover:shadow-md",
+      className={cn("group flex flex-col rounded-xl border bg-white p-2.5 text-left shadow-[0_1px_2px_rgba(15,42,67,0.05)] transition duration-150 hover:-translate-y-0.5 hover:shadow-md sm:p-4",
         active ? "border-teal-500 ring-2 ring-teal-100" : "border-slate-200 hover:border-slate-300")}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-slate-600">{text}</span>
-        {Icon && <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", tn.chip)}><Icon size={15} aria-hidden="true" /></span>}
+        {Icon && <span className={cn("hidden sm:flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", tn.chip)}><Icon size={15} aria-hidden="true" /></span>}
       </div>
-      <div className={cn("tabular mt-1 flex items-center gap-2 text-3xl font-bold leading-tight", tn.text)}>
+      <div className={cn("tabular mt-1 flex items-center gap-2 text-2xl sm:text-3xl font-bold leading-tight", tn.text)}>
         {value}
         {pulse && <span className="relative flex h-2.5 w-2.5" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-60" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-orange-500" /></span>}
       </div>
-      <div className="mt-0.5 h-4 truncate text-xs text-slate-600">{sub}</div>
-      <div className="mt-2 h-1.5 rounded-full bg-slate-100" aria-hidden={pct == null}>
+      <div className="mt-0.5 hidden h-4 truncate sm:block text-xs text-slate-600">{sub}</div>
+      <div className="mt-2 hidden h-1.5 rounded-full bg-slate-100 sm:block" aria-hidden={pct == null}>
         {pct != null && <div className={cn("h-1.5 rounded-full transition-[width] duration-500", tn.bar)} style={{ width: `${Math.max(pct, value ? 4 : 0)}%` }} />}
       </div>
       {pct != null && <span className="sr-only">{t("{pct}% of all claims", { pct })}</span>}
@@ -161,11 +161,13 @@ export const Loading = ({ text = "Loading..." }) => (
 /** Grey placeholder block shown while data loads, so the layout does not jump. */
 export const Skeleton = ({ className }) => <div className={cn("skeleton h-4 w-full", className)} aria-hidden="true" />;
 
-export const ErrorBox = ({ error }) =>
+/** `retry` adds a button that loads the page again (for a page that could not load at all). */
+export const ErrorBox = ({ error, retry }) =>
   error ? (
     <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
       <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-      <span>{String(error.message || error)}</span>
+      <span className="min-w-0 flex-1">{String(error.message || error)}</span>
+      {retry && <button type="button" onClick={() => window.location.reload()} className="shrink-0 rounded-md px-2 py-1 font-semibold underline hover:bg-red-100">{t("Try again")}</button>}
     </div>
   ) : null;
 
