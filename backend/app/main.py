@@ -33,7 +33,7 @@ def health():
     return {
         "app": settings.app_name,
         "status": "ok",
-        "llm_configured": bool(settings.groq_api_key),
+        "llm_configured": bool(settings.groq_api_key), "llm_backup_configured": bool(settings.gemini_api_key),
         "text_model": settings.groq_text_model,
         "vision_model": settings.groq_vision_model,
     }

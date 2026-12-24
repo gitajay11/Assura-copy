@@ -9,6 +9,8 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+import httpx
+
 from .config import settings
 
 
@@ -150,9 +152,27 @@ def chat_json(messages: list[dict], *, vision: bool = False, model: Optional[str
     raise LLMUnavailable(f"LLM failed after {max_attempts} attempts: {last}")
 
 
-def chat_json_fast(messages: list[dict], timeout: float = 12) -> dict:
-    """For a person waiting on screen: never sleeps. If the model is rate limited, slow or returns broken JSON, the other
-    text model (which has its own per-minute limit) answers instead. If neither can, LLMUnavailable, so the caller can fall back."""
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+
+
+def _ask_groq(model: str, messages: list[dict], timeout: float) -> str:
+    extra = {"reasoning_effort": "low"} if model.startswith("openai/gpt-oss") else {}
+    r = _get_client().chat.completions.create(model=model, messages=messages, temperature=0, timeout=timeout,
+                                              max_completion_tokens=1000, response_format={"type": "json_object"}, **extra)
+    return r.choices[0].message.content or ""
+
+
+def _ask_gemini(model: str, messages: list[dict], timeout: float) -> str:
+    """Google's OpenAI-style endpoint. The prompt itself asks for JSON; parse_json copes with a fenced reply."""
+    r = httpx.post(GEMINI_URL, headers={"Authorization": f"Bearer {settings.gemini_api_key}"}, timeout=timeout,
+                   json=dict(model=model, messages=messages, reasoning_effort=settings.gemini_effort))
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]["content"] or ""
+
+
+def chat_json_fast(messages: list[dict], timeout: float = 6) -> dict:
+    """For a person waiting on screen: never sleeps. If the model is rate limited, slow or returns broken JSON, the next
+    one answers instead: Gemini (when it has a key), then Groq's smaller model. Each has its own limit. If none can, LLMUnavailable, so the caller can fall back."""
     model = settings.groq_text_model
     f = _cache_file(cache_key(model, messages))
     if f.exists():
@@ -160,14 +180,14 @@ def chat_json_fast(messages: list[dict], timeout: float = 12) -> dict:
         return json.loads(f.read_text(encoding="utf-8"))["response"]
     if settings.llm_offline:
         raise LLMUnavailable(f"offline and not cached (model={model})")
-    client, last = _get_client(), None
-    for used in dict.fromkeys(m for m in (model, settings.groq_fallback_model) if m):
+    last: Optional[Exception] = None
+    order = [(_ask_groq, model), (_ask_gemini, settings.gemini_api_key and settings.gemini_model), (_ask_groq, settings.groq_fallback_model)]
+    for ask, used in dict.fromkeys(x for x in order if x[1]):
         try:
             stats["calls"] += 1
-            extra = {"reasoning_effort": "low"} if used.startswith("openai/gpt-oss") else {}
-            r = client.chat.completions.create(model=used, messages=messages, temperature=0, timeout=timeout,
-                                               response_format={"type": "json_object"}, **extra)
-            data = parse_json(r.choices[0].message.content or "")
+            data = parse_json(ask(used, messages, timeout))
+            if not isinstance(data, dict):
+                raise ValueError("the reply is not a JSON object")
             if used == model:       # keep only the main model's answers, so a stand-in's reply is not reused later
                 f.parent.mkdir(parents=True, exist_ok=True)
                 f.write_text(json.dumps({"model_requested": model, "model_used": used, "response": data},

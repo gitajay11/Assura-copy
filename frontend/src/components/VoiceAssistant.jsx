@@ -21,6 +21,8 @@ function suggestions(claims, policies, turn) {
   const rejected = about ? (about.state === "REJECTED" ? about : null) : claims.find((c) => c.state === "REJECTED");
   const out = [];
   if (rejected) out.push(["Why was claim {id} rejected?", { id: rejected.id }]);
+  const share = about || claims.find((c) => c.patient_owes > 0);
+  if (share?.patient_owes > 0) out.push(["Why do I have to pay part of claim {id}?", { id: share.id }]);
   if (about) out.push(["What happens next with claim {id}?", { id: about.id }]);
   else if (claims.length) out.push(["What's my claim status?"]);
   if (policies.length) out.push(["How much cover is left?"], ["What are my waiting periods?"], ["What does my policy not cover?"]);
@@ -100,7 +102,7 @@ export default function VoiceAssistant({ claims, policies }) {
     setBusy("thinking");
     let a, ai = false, about = [];
     try {                                         // Groq phrases it from the patient's own data; recent turns let it follow "why?"
-      const r = await api.patientAsk(text, lang, thread.filter((x) => x.ai).slice(-3).map((x) => ({ q: x.q, a: x.a })));
+      const r = await api.patientAsk(text, lang, thread.filter((x) => x.ai).slice(-3).map((x) => ({ q: x.q, a: x.a, claims: x.claims })));
       a = r.answer; about = r.claims || []; ai = true;
     }
     catch { a = answer(text, { claims, policies }, lang); }                          // AI unavailable: the built-in answers still work

@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     groq_stt_model_indic: str = "whisper-large-v3"   # the full model for Tamil, Telugu, Malayalam, Kannada, Hindi: the turbo model is much weaker on them
     # Used automatically when the primary model's free-tier daily token quota is exhausted.
     groq_fallback_model: str = "openai/gpt-oss-20b"
+    # Backup for the patient assistant only: answers when Groq is rate limited or slow. Empty key = not used.
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"   # about 2 s per answer; gemini-helium took 4-12 s, past our time limit
+    gemini_effort: str = "minimal"       # not every Gemini model accepts "minimal"; use "low" with the others
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'assura.db').as_posix()}"
     llm_cache_dir: str = str(BACKEND_DIR / "llm_cache")
     uploads_dir: str = str(BACKEND_DIR / "uploads")

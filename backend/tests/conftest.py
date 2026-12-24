@@ -16,5 +16,6 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "llm_offline", True)
     monkeypatch.setattr(settings, "smtp_async", False)   # mail is sent inline so tests can read it straight away
     monkeypatch.setattr(settings, "smtp_host", "")        # never touch a real mail server
+    monkeypatch.setattr(settings, "gemini_api_key", "")   # a real key in .env must not be used by tests
     with TestClient(app) as c:
         yield c

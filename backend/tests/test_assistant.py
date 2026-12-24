@@ -139,6 +139,8 @@ def test_made_up_amounts_are_sent_back_once_then_refused(client, live):
 def test_number_check_allows_years_and_reads_indian_grouping():
     f = json.dumps(dict(cover=500000, valid="2026-12-24"))
     assert assistant.unsupported_numbers("Rs. 5,00,000 until 24 December 2026, or 2029.", f) == []
+    assert assistant.unsupported_numbers("கிளெய்ம் 9,7,6,5,3 நிராகரிக்கப்பட்டது", f) == []      # a list, not Rs. 97,653
+    assert assistant.unsupported_numbers("Rs. 1,04,205", f) == [104205]
     assert assistant.unsupported_numbers("ரூ. 450 மற்றும் 12,345", f) == [450, 12345]
 
 
@@ -215,3 +217,114 @@ def test_a_claim_the_patient_does_not_have_is_never_mentioned(client, live, monk
     replies = iter(["Claim 8 is approved.", "Claim 3 is approved."])
     monkeypatch.setattr(llm, "chat_json_fast", lambda m, **k: dict(answer=next(replies)))
     assert assistant.ask("status", "en", [dict(id=3, state="APPROVED", claim_type="discharge")], [])["answer"] == "Claim 3 is approved."
+
+
+def test_a_wrong_claim_status_is_caught():
+    st = {10: "APPROVED", 4: "SETTLEMENT", 8: "REVIEWER_QUEUE", 9: "REJECTED", 6: "REJECTED"}
+    f = lambda text: assistant.wrong_status(text, st)
+    assert f("கிளெய்ம் 10, 4 மற்றும் 8 ஏற்கனவே அங்கீகரிக்கப்பட்டுள்ளன; கிளெய்ம் 9, 6 நிராகரிக்கப்பட்டுள்ளன") == [8]
+    assert f("கிளெய்ம் 10 – அங்கீகரிக்கப்பட்டது, கிளெய்ம் 9 – நிராகரிக்கப்பட்டது, கிளெய்ம் 8 – மதிப்பாய்வாளரிடம் உள்ளது") == []
+    assert f("Claim 8 is approved.") == [8] and f("Claims 9 and 10 were rejected.") == [10]
+    assert f("क्लेम 9 अस्वीकृत है, क्लेम 10 स्वीकृत है") == [] and f("क्लेम 8 स्वीकृत है") == [8]
+    assert f("Claim 8 is with a reviewer, who decides if it can be approved.") == []
+
+
+def test_a_follow_up_stays_on_the_claim_just_discussed(monkeypatch):
+    sent = []
+    monkeypatch.setattr(llm, "chat_json_fast", lambda m, **k: sent.append(json.loads(m[1]["content"])) or dict(answer="ok"))
+    own = [dict(id=i, state="REJECTED", claim_type="discharge") for i in (6, 7)]
+    past = [dict(q="why 6?", a="because", claims=[6])]
+    assistant.ask("what next?", "en", own, [], past)
+    assistant.ask("and claim 7?", "en", own, [], past)
+    assistant.ask("what next?", "en", own, [], [dict(q="all?", a="two", claims=[6, 7])])
+    assert [p.get("about_claim") for p in sent] == [6, None, None] and sent[0]["FACTS"]["claims_by_status"] == {"rejected": [6, 7]}
+
+
+def test_policies_are_not_read_again_for_every_claim(client, live, monkeypatch):
+    from sqlalchemy import event
+    from app import models
+    h = patient(client)
+    for _ in range(2):
+        client.post("/patient/me/policies", json=BUY, headers=h)
+    llm.set_client(Fake(["ok", "ok"]))
+    client.post("/patient/me/assistant", json={"question": "warm up"}, headers=h)
+    seen = []
+    event.listen(models.engine, "before_cursor_execute", lambda c, cur, sql, *a: seen.append(sql))
+    client.post("/patient/me/assistant", json={"question": "status?"}, headers=h)
+    assert len(seen) <= 4, seen
+
+
+CUTS = [dict(item="Registration", amount=500, clause_id="8.1", reason="non-payable"), dict(item="Gloves", amount=650, clause_id="8.1", reason="non-payable"),
+        dict(item="Room rent above cap", amount=15000, clause_id="5.1", reason="room rent cap"), dict(item="Surgeon fee", amount=18275, clause_id="5.2", reason="proportionate deduction")]
+
+
+def test_the_patients_share_is_explained_and_adds_up():
+    c = assistant.facts([dict(id=10, state="APPROVED", claim_type="discharge", payable=104205, patient_owes=34425, disallowed=CUTS)], [])["claims"][0]
+    assert [(w["clause"], w["total"]) for w in c["why_patient_pays"]] == [("8.1", "Rs. 1,150"), ("5.1", "Rs. 15,000"), ("5.2", "Rs. 18,275")]
+    assert 1150 + 15000 + 18275 == 34425 and "room" in c["why_patient_pays"][1]["why"]
+
+
+def test_asking_about_an_amount_keeps_the_claim_in_view(monkeypatch):
+    sent = []
+    monkeypatch.setattr(llm, "chat_json_fast", lambda m, **k: sent.append(json.loads(m[1]["content"])) or dict(answer="ok"))
+    own = [dict(id=i, state="APPROVED", claim_type="discharge", payable=1, patient_owes=34425) for i in (10, 4)]
+    assistant.ask("why must I pay 34,425?", "en", own, [], [dict(q="claim 10?", a="Rs. 34,425", claims=[10])])
+    assert sent[0]["about_claim"] == 10
+
+
+def test_deductions_reach_the_model_only_once_decided(client):
+    from sqlmodel import Session
+    from app import claims, models
+    bd = dict(claimed=100, payable=90, patient_owes=10, disallowed=[dict(item="Gloves", amount=10, clause_id="8.1", reason="non-payable")])
+    with Session(models.engine) as s:
+        for st in ("APPROVED", "REVIEWER_QUEUE"):
+            s.add(models.ClaimRow(policy_no="P-1", state=st, decision_json=json.dumps(dict(decision=dict(breakdown=bd, recommendation="REJECT")))))
+        s.commit()
+        got = {c["state"]: c["disallowed"] for c in claims.assistant_data(s, ["P-1"])[0]}
+    assert len(got["APPROVED"]) == 1 and got["REVIEWER_QUEUE"] == []
+
+
+@pytest.fixture
+def gemini(live, monkeypatch):
+    """Groq's main model is rate limited, and Gemini has a key. Returns what was sent to Gemini and a switch for its reply."""
+    import httpx
+    fake = Fake(["From the small model."] * 3)
+    ok = fake.chat.completions.create
+    def create(**kw):
+        if kw["model"] == settings.groq_text_model:
+            raise RuntimeError("rate limit: tokens per minute")
+        return ok(**kw)
+    fake.chat.completions.create = create
+    llm.set_client(fake)
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+    box = NS(sent=[], status=200, content='```json\n{"answer": "From Gemini.", "claim_nos": []}\n```', groq=fake)
+    def post(url, **kw):
+        box.sent.append((url, kw))
+        return httpx.Response(box.status, json={"choices": [{"message": {"content": box.content}}]}, request=httpx.Request("POST", url))
+    monkeypatch.setattr(llm.httpx, "post", post)
+    return box
+
+
+def test_gemini_answers_when_groq_is_rate_limited(client, gemini, tmp_path):
+    h = patient(client)
+    r = client.post("/patient/me/assistant", json={"question": "status?"}, headers=h)
+    assert r.json()["answer"] == "From Gemini." and gemini.groq.chats == []
+    url, kw = gemini.sent[0]
+    assert url.startswith("https://generativelanguage.googleapis.com/") and "test-key" not in url
+    assert kw["json"]["model"] == settings.gemini_model and kw["timeout"] <= 6
+    assert not list((tmp_path / "cache").glob("*.json"))          # a stand-in's answer is not kept
+
+
+@pytest.mark.parametrize("status,content", [(429, ""), (200, "sorry, no"), (200, "[1]")])
+def test_the_small_groq_model_still_answers_when_gemini_cannot(client, gemini, status, content):
+    h = patient(client)
+    gemini.status, gemini.content = status, content
+    r = client.post("/patient/me/assistant", json={"question": "status?"}, headers=h)
+    assert r.json()["answer"] == "From the small model." and len(gemini.sent) == 1
+
+
+def test_a_wrong_answer_from_gemini_is_blocked_too(client, gemini):
+    h = patient(client)
+    gemini.content = '{"answer": "You will get Rs. 9,99,999."}'
+    r = client.post("/patient/me/assistant", json={"question": "how much?"}, headers=h)
+    assert r.status_code == 503 and len(gemini.sent) == 2

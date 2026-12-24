@@ -421,16 +421,19 @@ def patient_claims(s: Session, policy_nos: list[str]) -> list[dict]:
     return [patient_card(r) for r in rows]
 
 
-def patient_policies(s: Session, policy_nos: list[str], today: Optional[str] = None) -> list[dict]:
+def patient_policies(s: Session, policy_nos: list[str], today: Optional[str] = None,
+                     claim_rows: Optional[list[ClaimRow]] = None) -> list[dict]:
     """The patient's own policies with live validity and how much has been approved against each."""
     from datetime import date
     ref, today = load(), today or date.today().isoformat()
     out = []
+    if claim_rows is None:
+        claim_rows = list(s.exec(select(ClaimRow).where(OWNER.in_(policy_nos)))) if policy_nos else []
     for no in policy_nos:
         p = ref.policies.get(no)
         if not p:
             continue
-        rows = list(s.exec(select(ClaimRow).where(OWNER == no)))
+        rows = [r for r in claim_rows if owner_policy(r) == no]
         paid = sum((_decided_breakdown(r) or {}).get("payable", 0) for r in rows if r.claim_type != "preauth")   # a pre-auth limit is not money paid
         out.append(dict(
             **provider_info(p["provider"]), policy_no=no, plan=p["plan"], holder_name=p["holder_name"],
@@ -536,10 +539,10 @@ def rejection_summary(row: ClaimRow) -> Optional[dict]:
 def assistant_data(s: Session, policy_nos: list[str]) -> tuple[list[dict], list[dict]]:
     """The patient's claims (with the full rejection reasons) and policies (with plan terms) for the patient assistant."""
     ref = load()
-    rows = s.exec(select(ClaimRow).where(OWNER.in_(policy_nos)).order_by(ClaimRow.updated_at.desc()))
+    rows = list(s.exec(select(ClaimRow).where(OWNER.in_(policy_nos)).order_by(ClaimRow.updated_at.desc())))
     pols = [dict(**p, inception_date=ref.policies[p["policy_no"]]["inception_date"], terms=policy_terms(ref.policies[p["policy_no"]]))
-            for p in patient_policies(s, policy_nos)]
-    return [dict(**patient_card(r), rejection=rejection_summary(r)) for r in rows], pols
+            for p in patient_policies(s, policy_nos, claim_rows=rows)]
+    return [dict(**patient_card(r), rejection=rejection_summary(r), disallowed=(_decided_breakdown(r) or {}).get("disallowed", [])) for r in rows], pols
 
 
 def claim_files(s: Session, row: ClaimRow) -> list[dict]:

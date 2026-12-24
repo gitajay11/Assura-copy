@@ -14,6 +14,7 @@ import json
 import re
 import secrets
 import time
+from contextlib import nullcontext
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -85,14 +86,14 @@ def users(role: str = "hospital") -> dict[str, dict]:
 
 
 # ------------------------------------------------------------------ patient sign-up (accounts kept in the database)
-def _account_record(key: Optional[str] = None, patient_id: Optional[str] = None) -> Optional[dict]:
+def _account_record(key: Optional[str] = None, patient_id: Optional[str] = None, s=None) -> Optional[dict]:
     """A database account shaped like a patient_users.json record (new accounts own no policies yet), or None."""
     from sqlmodel import Session, select
     from . import models                      # looked up at call time so tests can swap the engine
     q = select(models.PatientAccount)
     q = q.where(models.PatientAccount.patient_id == patient_id) if patient_id else \
         q.where((models.PatientAccount.email == key) | (models.PatientAccount.mobile == key))
-    with Session(models.engine) as s:
+    with (nullcontext(s) if s else Session(models.engine)) as s:
         a = s.exec(q).first()
     if not a:
         return None
@@ -100,12 +101,10 @@ def _account_record(key: Optional[str] = None, patient_id: Optional[str] = None)
                 password_hash=a.password_hash, policies=[])
 
 
-def _with_purchased(u: dict) -> dict:
+def _with_purchased(u: dict, s) -> dict:
     """The account plus any policies the patient bought in the portal (a copy: the cached seed record is never changed)."""
-    from sqlmodel import Session
-    from . import models, purchase
-    with Session(models.engine) as s:
-        return {**u, "policies": list(u["policies"]) + purchase.owned(s, u["patient_id"])}
+    from . import purchase
+    return {**u, "policies": list(u["policies"]) + purchase.owned(s, u["patient_id"])}
 
 
 _NAME = re.compile(r"^[A-Za-z][A-Za-z .'\-]{0,49}$")
@@ -210,9 +209,12 @@ def patient_policy_numbers(patient_id: str) -> list[str]:
 def current_patient(authorization: str = Header(default="")) -> dict:
     """FastAPI dependency: the signed-in patient's account record (name, policies...), or 401."""
     p = _verified(authorization, "patient")
-    u = next((x for x in users("patient").values() if x["patient_id"] == p["sub"]), None) or _account_record(patient_id=p["sub"])
-    if u:
-        return _with_purchased(u)
+    from sqlmodel import Session
+    from . import models
+    with Session(models.engine) as s:         # one connection for both reads
+        u = next((x for x in users("patient").values() if x["patient_id"] == p["sub"]), None) or _account_record(patient_id=p["sub"], s=s)
+        if u:
+            return _with_purchased(u, s)
     raise HTTPException(401, "Please sign in again", headers={"WWW-Authenticate": "Bearer"})
 
 

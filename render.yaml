@@ -21,6 +21,8 @@ services:
         sync: false
       - key: GROQ_API_KEY        # optional: only needed for documents that are not already in backend/llm_cache
         sync: false
+      - key: GEMINI_API_KEY      # optional: backup for the patient assistant when Groq is rate limited
+        sync: false
     # disk:                       # paid plans only; keeps the database, uploads and new cache entries
     #   name: assura-data
     #   mountPath: /var/data

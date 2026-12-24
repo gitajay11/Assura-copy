@@ -1,6 +1,8 @@
 """Loads the rule pack and reference data once. Pure data access, no decisions."""
+import copy
 import csv
 import json
+import weakref
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -9,6 +11,11 @@ from typing import Optional
 import yaml
 
 APP = Path(__file__).resolve().parents[1]
+
+
+# Bought policies already read, per database engine (tests swap engines). A bought policy never changes after purchase, so one
+# read is enough; on a remote Postgres every extra query costs a visible part of a second.
+_BOUGHT: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
 
 
 class PolicyBook(dict):
@@ -21,13 +28,17 @@ class PolicyBook(dict):
         import json as _json
         from sqlmodel import Session, select
         from .. import models                    # looked up at call time so tests can swap the engine
+        seen = _BOUGHT.setdefault(models.engine, {})
+        if no in seen:
+            return copy.deepcopy(seen[no])
         with Session(models.engine) as s:
             r = s.exec(select(models.PurchasedPolicy).where(models.PurchasedPolicy.policy_no == no)).first()
         if not r:
             return None
-        return dict(policy_no=r.policy_no, provider=r.provider, holder_name=r.holder_name, dob=r.dob, gender=r.gender,
+        seen[no] = dict(policy_no=r.policy_no, provider=r.provider, holder_name=r.holder_name, dob=r.dob, gender=r.gender,
                     plan=r.plan, inception_date=r.inception_date, period_start=r.period_start, period_end=r.period_end,
                     sum_insured=r.sum_insured, si_utilized=0, declared_ped=_json.loads(r.declared_ped or "[]"))
+        return copy.deepcopy(seen[no])
 
     def get(self, key, default=None):
         return dict.get(self, key) or self._bought(key) or default

@@ -390,10 +390,16 @@ def patient_my_claims(user: dict = Depends(auth.current_patient), s: Session = D
     return claims.patient_claims(s, user["policies"])
 
 
+class Turn(BaseModel):
+    q: str = ""
+    a: str = ""
+    claims: list[int] = []      # the claims that answer was about
+
+
 class AssistantQuestion(BaseModel):
     question: str
     lang: str = "en"
-    history: list[dict[str, str]] = []      # earlier turns [{q, a}], only to understand follow-up questions
+    history: list[Turn] = []      # earlier turns, only to understand follow-up questions
 
 
 @router.post("/patient/me/assistant")
@@ -403,7 +409,7 @@ def patient_assistant(body: AssistantQuestion, user: dict = Depends(auth.current
     if not body.question.strip():
         raise HTTPException(422, "Ask a question first")
     try:
-        out = assistant.ask(body.question, body.lang, *claims.assistant_data(s, user["policies"]), history=body.history)
+        out = assistant.ask(body.question, body.lang, *claims.assistant_data(s, user["policies"]), history=[h.model_dump() for h in body.history])
     except LLMUnavailable as e:
         raise HTTPException(503, f"The AI assistant is not available right now: {e}")
     return dict(**out, source="ai")

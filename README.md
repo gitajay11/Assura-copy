@@ -112,6 +112,7 @@ documents -> ingest/classify -> LLM extraction (value, confidence, quote) -> ver
 - Medical necessity is keyword evidence against a 10-procedure guideline table, not clinical reasoning; it flags for a reviewer and never decides.
 - The policy wording is stored as rules and clauses (`policy/rules.yaml`, `clauses.json`); the policy PDF is a reference, not parsed at runtime. A policy schedule submitted with a claim IS read and compared with the insurer's record.
 - A pre-authorization is not yet linked to the later discharge claim (the bill is checked against the estimate on the discharge packet itself).
+- The patient assistant can use Google Gemini as a backup when Groq is rate limited: set `GEMINI_API_KEY`. On Gemini's free tier Google may use the text sent to improve its products, so use synthetic data only.
 - Vision extraction on the free Groq tier is slow (a scan can take a minute or more) because of a 1,000 output tokens/minute limit.
 - One synthetic policy and four hospitals; the rule pack is a demo, not real underwriting.
 - Processing is synchronous in the request; settlement is a status change only; demo-grade authentication.
