@@ -17,6 +17,8 @@ const full = (lang) => (lang === "en" ? "." : lang === "hi" ? "।" : ".");
 // What each language calls the things a patient asks about (matched against the lower-cased question).
 const COVER = /cover|remaining|balance|\bleft\b|कवर|बाकी|बचा|शेष|காப்பீடு|கவர்|மீதம்|பாக்கி|కవర్|మిగిలి|బ్యాలెన్స్|కవరేజ్|കവർ|ബാക്കി|ശേഷി|ബാലൻസ്|ಕವರ್|ಉಳಿ|ಬಾಕಿ|ಬ್ಯಾಲೆನ್ಸ್/;
 const ALL = /\ball\b|every|how many|सभी|सारे|कितने|அனைத்து|எல்லா|எத்தனை|అన్ని|ఎన్ని|എല്ലാ|എത്ര|ಎಲ್ಲಾ|ಎಷ್ಟು/;
+// plan rules (waiting periods, exclusions) need the AI; without it, point to the policy page instead of guessing
+const TERMS = /waiting period|not cover|exclu|प्रतीक्षा|कवर नहीं|காத்திருப்பு|உள்ளடக்காது|వేచి|కవర్ చేయ|കാത്തിരിപ്പ്|ഉൾപ്പെടാത്ത|ಕಾಯುವ|ಒಳಗೊಳ್ಳ/;
 const CLAIM_NUMBER = /(?:claim|क्लेम|கிளெய்ம்|క్లెయిమ్|ക്ലെയിം|ಕ್ಲೈಮ್|number|नंबर|எண்|నంబర్|നമ്പർ|ಸಂಖ್ಯೆ|#)\s*(?:no\.?|number)?\s*#?\s*(\d+)/;
 
 const OWNER = { Hospital: "the hospital", "TPA-AI": "our system", Reviewer: "the insurance reviewer", Insurer: "the insurer", Patient: "you" };
@@ -52,6 +54,7 @@ function describeCover(policies, lang) {
 export function answer(question, { claims = [], policies = [] }, lang = "en") {
   const t = tFor(lang);
   const q = digits(String(question || "")).toLowerCase();
+  if (TERMS.test(q)) return t("I can't answer that right now. Open the policy in your profile to see what it covers.");
   if (COVER.test(q)) return describeCover(policies, lang);
   if (!claims.length) return t("There are no claims on your policies yet.");
 

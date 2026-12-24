@@ -52,11 +52,11 @@ def test_answer_uses_only_the_patients_own_facts(client, live):
     fake = Fake(["Aapke cover mein Rs. 5,00,000 bache hain."])
     llm.set_client(fake)
     r = client.post("/patient/me/assistant", json={"question": "How much cover is left?", "lang": "hi"}, headers=h)
-    assert r.status_code == 200 and r.json() == {"answer": "Aapke cover mein Rs. 5,00,000 bache hain.", "source": "ai"}
+    assert r.status_code == 200 and r.json() == {"answer": "Aapke cover mein Rs. 5,00,000 bache hain.", "claims": [], "source": "ai"}
     sent = fake.chats[0]["messages"]
     assert "ONLY from the FACTS" in sent[0]["content"]
     payload = json.loads(sent[1]["content"])
-    assert payload["reply_language"] == "Hindi" and payload["FACTS"]["policies"][0]["cover_left"] == 500000
+    assert payload["reply_language"] == "Hindi" and payload["FACTS"]["policies"][0]["cover_left"] == "Rs. 5,00,000"
     assert "password" not in sent[1]["content"].lower() and "meera@example.com" not in sent[1]["content"]
 
 
@@ -90,8 +90,8 @@ def test_facts_mark_unapproved_money_as_an_estimate():
     f = assistant.facts([dict(id=7, state="REVIEWER_QUEUE", claim_type="discharge", estimate=dict(payable=40000), payable=None),
                          dict(id=6, state="SETTLEMENT", claim_type="discharge", payable=50000, patient_owes=5000)], [])
     a, b = f["claims"]
-    assert a["estimate_insurer_may_pay"] == 40000 and "insurer_pays" not in a
-    assert b["insurer_pays"] == 50000 and b["patient_pays"] == 5000
+    assert a["estimate_insurer_may_pay"] == "Rs. 40,000" and "insurer_pays" not in a
+    assert b["insurer_pays"] == "Rs. 50,000" and b["patient_pays"] == "Rs. 5,000"
 
 
 def test_transcribe_returns_text_and_caches_by_audio(client, live):
@@ -124,3 +124,66 @@ def test_indian_languages_use_the_full_whisper_model(client, live):
     client.post("/patient/me/assistant/transcribe", files={"audio": ("s.webm", b"ta-audio")}, data={"lang": "ta"}, headers=h)
     client.post("/patient/me/assistant/transcribe", files={"audio": ("s.webm", b"en-audio")}, data={"lang": "en"}, headers=h)
     assert [c["model"] for c in fake.audio_calls] == [settings.groq_stt_model_indic, settings.groq_stt_model]
+
+
+def test_made_up_amounts_are_sent_back_once_then_refused(client, live):
+    h = patient(client)
+    ask = lambda q: client.post("/patient/me/assistant", json={"question": q}, headers=h)
+    fake = Fake(["You have Rs. 9,99,999 left.", "You have Rs. 5,00,000 left.", "Rs. 7,77,777", "Rs. 6,66,666"])
+    llm.set_client(fake)
+    assert ask("cover?").json()["answer"] == "You have Rs. 5,00,000 left."
+    assert "999999" in fake.chats[1]["messages"][-1]["content"]
+    assert ask("cover left?").status_code == 503      # still wrong: the browser's built-in answer is used
+
+
+def test_number_check_allows_years_and_reads_indian_grouping():
+    f = json.dumps(dict(cover=500000, valid="2026-12-24"))
+    assert assistant.unsupported_numbers("Rs. 5,00,000 until 24 December 2026, or 2029.", f) == []
+    assert assistant.unsupported_numbers("ரூ. 450 மற்றும் 12,345", f) == [450, 12345]
+
+
+def test_follow_up_sends_the_recent_conversation(client, live):
+    h = patient(client)
+    fake = Fake(["Because of the waiting period."])
+    llm.set_client(fake)
+    client.post("/patient/me/assistant", json={"question": "why?", "history": [{"q": f"q{i}", "a": "x" * 2000} for i in range(6)]}, headers=h)
+    turns = json.loads(fake.chats[0]["messages"][1]["content"])["conversation"]
+    assert [t["question"] for t in turns] == ["q3", "q4", "q5"] and len(turns[0]["answer"]) == 600
+
+
+def test_facts_carry_every_rejection_reason_and_the_next_step():
+    rej = dict(reasons=[dict(title="Within the initial waiting period", detail="Day 5 of 30", clause_id="3.1", clause_text=""),
+                        dict(title="Treatment is not covered by the policy", detail="Cosmetic", clause_id="4.1", clause_text="")], reviewer_note="Sorry")
+    c = assistant.facts([dict(id=3, state="REJECTED", claim_type="discharge", rejection=rej)], [])["claims"][0]
+    assert [r["clause"] for r in c["rejection_reasons"]] == ["3.1", "4.1"] and c["reviewer_note"] == "Sorry"
+    assert "appeal" in c["next_step"] and c["status"] == "rejected" and "state" not in c
+
+
+def test_only_the_patients_own_claims_are_linked(client, live, monkeypatch):
+    monkeypatch.setattr(llm, "chat_json", lambda m, **k: dict(answer="Claim 3 is fine.", claim_nos=[3, 99, "x", 3]))
+    own = [dict(id=3, state="APPROVED", claim_type="discharge")]
+    assert assistant.ask("status", "en", own, []) == dict(answer="Claim 3 is fine.", claims=[3])
+
+
+def test_policy_terms_reach_the_model(client, live):
+    h = patient(client)
+    fake = Fake(["ok"])
+    llm.set_client(fake)
+    client.post("/patient/me/assistant", json={"question": "waiting period?"}, headers=h)
+    f = json.loads(fake.chats[0]["messages"][1]["content"])["FACTS"]
+    terms = f["plan_terms"][f["policies"][0]["terms_under"]]
+    assert "30 days" in terms["waiting_periods"]["Initial waiting period"] and terms["not_covered"]
+
+
+def test_a_reply_that_mixes_scripts_is_asked_again(client, live):
+    h = patient(client)
+    fake = Fake(["உங்கள் பpolicy 모두", "உங்கள் பாலிசி செயலில் உள்ளது."])
+    llm.set_client(fake)
+    r = client.post("/patient/me/assistant", json={"question": "பாலிசி?", "lang": "ta"}, headers=h)
+    assert r.json()["answer"] == "உங்கள் பாலிசி செயலில் உள்ளது." and "Tamil script only" in fake.chats[1]["messages"][-1]["content"]
+    assert not assistant.wrong_script("Arogya Shield பாலிசி", "ta") and not assistant.wrong_script("Your claim is approved.", "en")
+
+
+def test_amounts_and_dates_are_written_for_reading_aloud():
+    assert [assistant.rs(n) for n in (450, 91400, 1000000, 12345678.4)] == ["Rs. 450", "Rs. 91,400", "Rs. 10,00,000", "Rs. 1,23,45,678"]
+    assert assistant.spoken_dates("from 2026-06-01") == "from 1 June 2026" and assistant.spoken_dates(None) is None

@@ -393,6 +393,7 @@ def patient_my_claims(user: dict = Depends(auth.current_patient), s: Session = D
 class AssistantQuestion(BaseModel):
     question: str
     lang: str = "en"
+    history: list[dict[str, str]] = []      # earlier turns [{q, a}], only to understand follow-up questions
 
 
 @router.post("/patient/me/assistant")
@@ -402,11 +403,10 @@ def patient_assistant(body: AssistantQuestion, user: dict = Depends(auth.current
     if not body.question.strip():
         raise HTTPException(422, "Ask a question first")
     try:
-        text = assistant.ask(body.question, body.lang, claims.patient_claims(s, user["policies"]),
-                             claims.patient_policies(s, user["policies"]))
+        out = assistant.ask(body.question, body.lang, *claims.assistant_data(s, user["policies"]), history=body.history)
     except LLMUnavailable as e:
         raise HTTPException(503, f"The AI assistant is not available right now: {e}")
-    return dict(answer=text, source="ai")
+    return dict(**out, source="ai")
 
 
 MAX_AUDIO = 5 * 1024 * 1024

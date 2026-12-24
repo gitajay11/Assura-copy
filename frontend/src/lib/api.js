@@ -115,7 +115,7 @@ export const api = {
   patientPlans: (dob) => req(`/patient/plans${dob ? `?dob=${encodeURIComponent(dob)}` : ""}`, {}, P),
   patientPlanDetails: (plan) => req(`/patient/plans/details?plan=${encodeURIComponent(plan)}`, {}, P),
   patientBuyPolicy: (body) => req("/patient/me/policies", json(body), P),
-  patientAsk: (question, lang) => req("/patient/me/assistant", json({ question, lang }), P),
+  patientAsk: (question, lang, history = []) => req("/patient/me/assistant", json({ question, lang, history }), P),
   patientTranscribe: (blob, lang, filename) => {
     const fd = new FormData();
     fd.append("audio", blob, filename);

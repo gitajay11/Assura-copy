@@ -533,6 +533,15 @@ def rejection_summary(row: ClaimRow) -> Optional[dict]:
     return dict(reasons=reasons, reviewer_note=(dec.get("final") or {}).get("patient_note", ""))
 
 
+def assistant_data(s: Session, policy_nos: list[str]) -> tuple[list[dict], list[dict]]:
+    """The patient's claims (with the full rejection reasons) and policies (with plan terms) for the patient assistant."""
+    ref = load()
+    rows = s.exec(select(ClaimRow).where(OWNER.in_(policy_nos)).order_by(ClaimRow.updated_at.desc()))
+    pols = [dict(**p, inception_date=ref.policies[p["policy_no"]]["inception_date"], terms=policy_terms(ref.policies[p["policy_no"]]))
+            for p in patient_policies(s, policy_nos)]
+    return [dict(**patient_card(r), rejection=rejection_summary(r)) for r in rows], pols
+
+
 def claim_files(s: Session, row: ClaimRow) -> list[dict]:
     """Every file the hospital uploaded for this claim, with its recognised document type."""
     types = {d.file_path: d.type for d in s.exec(select(Document).where(Document.claim_id == row.id))}

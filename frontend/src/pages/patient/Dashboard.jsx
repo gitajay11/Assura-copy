@@ -164,11 +164,21 @@ export default function PatientDashboard() {
   const [tab, setTab] = useState("all");
   const [error, setError] = useState(null);
   const claimsRef = useRef(null);
+  const voiceRef = useRef(null);
+  const [voiceShown, setVoiceShown] = useState(false);     // the assistant is on screen: its own mic button is enough
+  const ready = !!(me && claims);
 
   useEffect(() => {
     api.patientMe().then(setMe).catch(setError);
     api.patientMyClaims().then(setClaims).catch(setError);
   }, []);
+
+  useEffect(() => {
+    if (!voiceRef.current) return;
+    const seen = new IntersectionObserver(([e]) => setVoiceShown(e.isIntersecting), { rootMargin: "-20% 0px -20% 0px" });
+    seen.observe(voiceRef.current);
+    return () => seen.disconnect();
+  }, [ready]);
 
   if (!me || !claims) return error ? <ErrorBox error={error} retry /> : <Loading />;
   const count = (b) => claims.filter((c) => c.bucket === b).length;
@@ -224,14 +234,14 @@ export default function PatientDashboard() {
       <div className="grid items-start gap-6 lg:grid-cols-12">
         <ClaimList ref={claimsRef} claims={claims} tab={tab} setTab={setTab} className="lg:col-span-7 xl:col-span-8" />
 
-        <aside id="voice-card" className="scroll-mt-24 lg:sticky lg:top-24 lg:col-span-5 xl:col-span-4">
+        <aside id="voice-card" ref={voiceRef} className="scroll-mt-24 lg:sticky lg:top-24 lg:col-span-5 xl:col-span-4">
           <VoiceAssistant claims={claims} policies={me.policies} />
         </aside>
       </div>
 
       {/* phones: the assistant sits below the claims, so a mic button stays within reach */}
       <button type="button" aria-label={t("Tap and speak")} onClick={() => { document.getElementById("voice-card")?.scrollIntoView({ behavior: "smooth" }); document.getElementById("voice-mic")?.click(); }}
-        className="fixed bottom-24 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-teal-600 text-white shadow-lg shadow-sky-900/30 sm:bottom-6 lg:hidden">
+        className={cn("fixed bottom-24 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-teal-600 text-white shadow-lg shadow-sky-900/30 transition sm:bottom-6 lg:hidden", voiceShown && "invisible opacity-0")}>
         <Mic size={24} aria-hidden="true" />
       </button>
     </div>

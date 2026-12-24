@@ -18,9 +18,9 @@ export function BottomNav({ items, label }) {
   return (
     <nav aria-label={label} className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md gap-1 rounded-[1.75rem] border border-white/60 bg-white/65 p-1.5 shadow-[0_12px_36px_rgba(3,105,161,0.25)] ring-1 ring-black/[0.04] backdrop-blur-xl backdrop-saturate-150 sm:hidden">
       {items.map(({ to, icon: Icon, label: text, end }) => (
-        <NavLink key={to} to={to} end={end} className={({ isActive }) => cn("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[1.4rem] px-0.5 py-1 text-center text-[10px] font-medium leading-tight transition",
+        <NavLink key={to} to={to} end={end} className={({ isActive }) => cn("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[1.4rem] px-0.5 py-1 text-center text-[10px] font-medium leading-tight transition [html:not([lang=en])_&]:text-[9px]",
           isActive ? "bg-teal-600 text-white shadow-md shadow-sky-900/25" : "text-slate-700 hover:bg-white/60")}>
-          <Icon size={19} aria-hidden="true" /><span className="line-clamp-2 break-words">{text}</span>
+          <Icon size={19} aria-hidden="true" /><span className="line-clamp-2 max-w-full break-words">{text}</span>
         </NavLink>
       ))}
     </nav>
