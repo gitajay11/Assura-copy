@@ -6,6 +6,7 @@ import { cn, isPre, kindLabel, label, rupees } from "../lib/utils";
 import { Badge, Button, Card, CardBody, CardHeader, Input, Textarea } from "../components/ui/ui";
 import { ConfChip, ErrorBox, Loading, Meter, RecBadge, Stages, StateBadge } from "../components/shared";
 import { t, tx } from "../lib/i18n";
+import DocumentViewer from "../components/DocumentViewer";
 
 const AGREES = {
   approve: ["APPROVE", "PARTIAL", "AUTO_READY"],
@@ -210,6 +211,7 @@ export function Rules({ rules, onShow, activeId, canShow }) {
 const MONEY_FIELDS = new Set(["room_rent_per_day", "bill_total", "estimated_cost"]);
 
 export function Extracted({ d }) {
+  const [viewing, setViewing] = useState(null);
   const fields = (d.claim.fields || []).filter((f) => f.value !== null && f.value !== undefined);
   const bill = d.documents.find((x) => x.type === "bill")?.extracted;
   const hit = {};
@@ -221,10 +223,11 @@ export function Extracted({ d }) {
         {d.documents.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {d.documents.map((x) => (
-              <button key={x.id} onClick={() => api.openInsurerDocument(d.id, x.id).catch((e) => alert(e.message))} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-teal-700 hover:border-teal-300 hover:bg-teal-50">
+              <button key={x.id} onClick={() => setViewing(x)} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-teal-700 hover:border-teal-300 hover:bg-teal-50">
                 <FileText size={12} aria-hidden="true" /> {label(x.type)}
               </button>
             ))}
+            {viewing && <DocumentViewer title={label(viewing.type)} fileName={viewing.file} load={() => api.insurerDocumentBlob(d.id, viewing.id)} onClose={() => setViewing(null)} />}
           </div>
         )}
         <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200">

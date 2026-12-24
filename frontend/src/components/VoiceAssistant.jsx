@@ -20,6 +20,13 @@ const ERR = {
   network: "Speech recognition needs an internet connection. You can type your question instead.",
 };
 
+// true when the device lists its voices and none of them speaks this language (an empty list means "not known yet")
+function noVoiceFor(lang) {
+  if (!canSpeak || lang === "en") return false;
+  const voices = window.speechSynthesis.getVoices();
+  return voices.length > 0 && !voices.some((v) => v.lang.toLowerCase().startsWith(lang));
+}
+
 function speak(text, lang, onEnd) {
   if (!canSpeak) return onEnd?.();
   window.speechSynthesis.cancel();
@@ -196,6 +203,7 @@ export default function VoiceAssistant({ claims, policies }) {
                 <Volume2 size={18} className={cn("mt-1 shrink-0", speaking ? "text-teal-600" : "text-slate-400")} aria-hidden="true" />
                 <span lang={turn.lang}>{turn.a}</span>
               </p>
+              {noVoiceFor(turn.lang) && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{t("This device has no {language} voice, so the reply may not be read aloud. You can still read it here.", { language: LANGUAGES[turn.lang].label })}</p>}
               {turn.ai && <p className="pl-7 text-xs text-slate-500">{t("Answered by AI using only your own claim data. A reviewer makes the final decision.")}</p>}
               {canSpeak && (
                 <div className="flex gap-2 pl-7">

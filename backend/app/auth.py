@@ -202,6 +202,11 @@ def current_hospital(authorization: str = Header(default="")) -> str:
     return _verified(authorization, "hospital")["sub"]
 
 
+def patient_policy_numbers(patient_id: str) -> list[str]:
+    u = next((x for x in users("patient").values() if x["patient_id"] == patient_id), None) or _account_record(patient_id=patient_id)
+    return _with_purchased(u)["policies"] if u else []
+
+
 def current_patient(authorization: str = Header(default="")) -> dict:
     """FastAPI dependency: the signed-in patient's account record (name, policies...), or 401."""
     p = _verified(authorization, "patient")
@@ -209,6 +214,17 @@ def current_patient(authorization: str = Header(default="")) -> dict:
     if u:
         return _with_purchased(u)
     raise HTTPException(401, "Please sign in again", headers={"WWW-Authenticate": "Bearer"})
+
+
+def claim_viewer(authorization: str = Header(default="")) -> dict:
+    """FastAPI dependency for the claim status page: any valid token, whatever its role (the endpoint then checks that this
+    viewer is entitled to the claim). A "track" token comes from the policy-number + date-of-birth lookup."""
+    scheme, _, token = authorization.partition(" ")
+    p = read_token(token) if scheme.lower() == "bearer" else None
+    if not p or p.get("role") not in ("track", "patient", "insurer", "hospital"):
+        raise HTTPException(401, "Enter your policy number and date of birth on Track my claim to see this claim",
+                            headers={"WWW-Authenticate": "Bearer"})
+    return p
 
 
 def current_insurer(authorization: str = Header(default="")) -> dict:

@@ -27,6 +27,24 @@ class BadRequest(ValueError):
     pass
 
 
+MAX_FILES, MAX_FILE_BYTES, MAX_UPLOAD_BYTES = 20, 10 * 1024 * 1024, 30 * 1024 * 1024
+
+
+def check_files(files: dict[str, bytes]) -> None:
+    """Refuse a bad upload before anything is written, so a rejected upload never leaves a half-made claim behind."""
+    if not files:
+        raise BadRequest("Upload at least one document")
+    if len(files) > MAX_FILES:
+        raise BadRequest(f"Too many files (maximum {MAX_FILES})")
+    for name, data in files.items():
+        if Path(name).suffix.lower() not in ALLOWED_EXT:
+            raise BadRequest(f"Unsupported file type: {Path(name).name} (use PDF, JPG or PNG)")
+        if len(data) > MAX_FILE_BYTES:
+            raise BadRequest(f"{Path(name).name} is too large (maximum {MAX_FILE_BYTES // (1024 * 1024)} MB per file)")
+    if sum(map(len, files.values())) > MAX_UPLOAD_BYTES:
+        raise BadRequest(f"The files are too large together (maximum {MAX_UPLOAD_BYTES // (1024 * 1024)} MB)")
+
+
 def claim_dir(claim_id: int) -> Path:
     """The claim's working folder. Files that are in the database but missing on disk (after a restart on a host with a
     temporary disk) are written back first, so every reader sees the full set."""
@@ -50,13 +68,12 @@ def _load(row: ClaimRow) -> dict:
 
 def _save_files(s: Session, claim_id: int, files: dict[str, bytes]) -> list[str]:
     """Write the uploads to the working folder and keep a copy in the database (the caller commits)."""
+    check_files(files)
     d = claim_dir(claim_id)
     d.mkdir(parents=True, exist_ok=True)
     saved = []
     for name, data in files.items():
         name = Path(name).name
-        if Path(name).suffix.lower() not in ALLOWED_EXT:
-            raise BadRequest(f"Unsupported file type: {name} (use PDF, JPG or PNG)")
         (d / name).write_bytes(data)
         s.exec(delete(StoredFile).where(StoredFile.claim_id == claim_id, StoredFile.name == name))   # a re-upload replaces the old file
         s.add(StoredFile(claim_id=claim_id, name=name, data=data))
@@ -67,8 +84,7 @@ def _save_files(s: Session, claim_id: int, files: dict[str, bytes]) -> list[str]
 def create_claim(s: Session, files: dict[str, bytes], claim_type: ClaimType = ClaimType.DISCHARGE,
                  actor: str = "hospital", submitted_by: str = "", provider: str = "",
                  declared_policy_no: str = "") -> ClaimRow:
-    if not files:
-        raise BadRequest("Upload at least one document")
+    check_files(files)
     if submitted_by:
         actor = f"hospital:{submitted_by}"
     row = ClaimRow(claim_type=claim_type.value, submitted_by=submitted_by, provider=provider,
@@ -104,6 +120,32 @@ def _prior_claims(s: Session, row: ClaimRow, policy_no: Optional[str]) -> list[d
             out.append(dict(claim_id=o.id, policy_no=o.policy_no, admission_date=c.get("admission_date"),
                             hospital=o.hospital))
     return out
+
+
+def approved_elsewhere(s: Session, policy_no: Optional[str], claim_id: int) -> float:
+    """Money already approved on this policy by OTHER claims. A pre-authorization limit is not money spent."""
+    if not policy_no:
+        return 0
+    rows = s.exec(select(ClaimRow).where(OWNER == policy_no, ClaimRow.id != claim_id, ClaimRow.claim_type != "preauth"))
+    return sum((_decided_breakdown(r) or {}).get("payable", 0) for r in rows)
+
+
+def _fit_to_cover(s: Session, row: ClaimRow, dec: dict, bd: dict) -> Optional[float]:
+    """Another claim may have been approved since this one was evaluated. If the amount no longer fits the remaining
+    cover, lower it (clause 7.2) and return the new amount, else None."""
+    policy_no = owner_policy(row)
+    pol = load().policies.get(policy_no)
+    if not pol:
+        return None
+    left = max(0, pol["sum_insured"] - pol.get("si_utilized", 0) - approved_elsewhere(s, policy_no, row.id))
+    excess = bd["payable"] - left
+    if excess <= 0:
+        return None
+    bd["disallowed"].append(dict(item="Sum insured exhausted", amount=excess, clause_id="7.2", reason="sum insured balance"))
+    bd["payable"], bd["patient_owes"] = left, bd["patient_owes"] + excess
+    row.decision_json = json.dumps(dec)
+    s.add(row)
+    return left
 
 
 def _persist(s: Session, row: ClaimRow, pe, ev: Evaluation) -> None:
@@ -143,7 +185,8 @@ def process(s: Session, row: ClaimRow) -> Evaluation:
 
     pe = process_packet(claim_dir(row.id))   # may raise LLMUnavailable; claim stays where it is, retry via /process
     ev = evaluate(pe, ClaimType(row.claim_type), _prior_claims(s, row, pe.claim.policy_no),
-                  declared_policy_no=row.declared_policy_no or None)
+                  declared_policy_no=row.declared_policy_no or None,
+                  approved_elsewhere=approved_elsewhere(s, pe.claim.policy_no, row.id))
     _persist(s, row, pe, ev)
     d = ev.decision
     audit.record(s, row.id, "AI", "ai_recommendation", after=d.recommendation.value,
@@ -202,6 +245,12 @@ def decide(s: Session, row: ClaimRow, action: str, reviewer: str, reason: str = 
         bd = (dec.get("decision") or {}).get("if_approved")
         if bd:
             dec["decision"]["breakdown"] = bd
+    if action == "approve" and bd and (left := _fit_to_cover(s, row, dec, bd)) is not None:
+        audit.record(s, row.id, "system", "cover_recalculated", after=f"{left:.0f}",
+                     reason="another claim on this policy used part of the sum insured")
+        s.commit()          # keep the corrected amount; the reviewer must look at it and approve again
+        raise BadRequest(f"Another approved claim has used part of this policy's cover: the payable amount is now "
+                         f"Rs. {left:,.0f}. Check the new amount and approve again.")
     if action == "approve":
         dec["final"] = {"action": action, "reviewer": reviewer, "payable": bd["payable"] if bd else None}
     else:

@@ -173,15 +173,43 @@ def test_patient_lookup_needs_matching_policy_and_dob(client):
     assert client.post("/patient/lookup", json={"policy_no": "NOPE", "dob": "1990-03-08"}).status_code == 404
 
 
+def lookup_headers(client, policy_no, dob):
+    found = client.post("/patient/lookup", json={"policy_no": policy_no, "dob": dob}).json()
+    return {"Authorization": f"Bearer {found[0]['access']}"}
+
+
 def test_patient_view_is_minimal(client):
     ins = insurer_headers(client, "arogya")
     raise_claim(client, login(client, "lotus"), "p07")
-    d = client.get("/patient/claims/1").json()
+    d = client.get("/patient/claims/1", headers=ins).json()
     assert set(d) == {"id", "patient", "hospital", "state", "owner", "pending_action", "tracker", "breakdown"}
     assert d["breakdown"] is None
     client.post("/claims/1/decision", headers=ins, json={"action": "approve", "reviewer": "r", "confirm_high_risk": True})
-    assert client.get("/patient/claims/1").json()["breakdown"]["patient_owes"] == 37563
-    assert client.get("/patient/claims/99").status_code == 404
+    assert client.get("/patient/claims/1", headers=ins).json()["breakdown"]["patient_owes"] == 37563
+    assert client.get("/patient/claims/99", headers=ins).status_code == 404
+
+
+def test_claim_status_needs_proof_of_entitlement(client):
+    """Claim ids are sequential: without a sign-in or a successful lookup nobody may read one."""
+    raise_claim(client, login(client, "lotus"), "p07")
+    for url in ("/patient/claims/1", "/claims/1/patient-message"):
+        assert client.get(url).status_code == 401
+        assert client.get(url, headers={"Authorization": "Bearer made.up"}).status_code == 401
+        assert client.get(url, headers=insurer_headers(client, "arogya")).status_code == 200
+        assert client.get(url, headers=login(client, "lotus")).status_code == 200
+        assert client.get(url, headers=login(client, "sunrise")).status_code == 404     # another hospital
+    from app import auth
+    stranger = {"Authorization": f"Bearer {auth.make_token('ASR-HLT-00-0000', 'lookup', 'track')}"}
+    assert client.get("/patient/claims/1", headers=stranger).status_code == 404         # another member's lookup token
+    owner = client.get("/patient/claims/1", headers=insurer_headers(client, "arogya")).json()
+    assert owner["id"] == 1
+    from app.engine.refdata import load
+    from sqlmodel import Session
+    from app import claims, models
+    with Session(models.engine) as s:
+        no = claims.owner_policy(s.get(models.ClaimRow, 1))
+    mine = lookup_headers(client, no, load().policies[no]["dob"])
+    assert client.get("/patient/claims/1", headers=mine).status_code == 200
 
 
 # ------------------------------------------------------------------ rejection reasons reach the hospital too
@@ -237,3 +265,49 @@ def test_patient_cannot_open_a_policy_that_is_not_theirs(client):
     h = _patient_headers(client)
     assert client.get("/patient/me/policies/ASR-HLT-24-0101", headers=h).status_code == 403
     assert client.get("/patient/me/policies/ASR-HLT-26-0140").status_code in (401, 403)
+
+
+# ------------------------------------------------------------------ sum insured across claims, and refused uploads
+def test_cover_used_by_approved_claims_is_not_paid_twice(client):
+    from sqlmodel import Session
+    from app import claims, models
+    raise_claim(client, login(client, "lotus"), "p07")
+    with Session(models.engine) as s:
+        row = s.get(models.ClaimRow, 1)
+        no = claims.owner_policy(row)
+        assert claims.approved_elsewhere(s, no, claim_id=999) == 0          # not decided yet
+    ins = insurer_headers(client, "arogya")
+    client.post("/claims/1/decision", headers=ins, json={"action": "approve", "reviewer": "r", "confirm_high_risk": True})
+    with Session(models.engine) as s:
+        assert claims.approved_elsewhere(s, no, claim_id=999) > 0
+        assert claims.approved_elsewhere(s, no, claim_id=1) == 0            # a claim never counts against itself
+
+
+def test_approval_is_lowered_when_another_claim_used_the_cover(client, monkeypatch):
+    from app import claims
+    raise_claim(client, login(client, "lotus"), "p07")
+    ins = insurer_headers(client, "arogya")
+    body = {"action": "approve", "reviewer": "r", "confirm_high_risk": True}
+    monkeypatch.setattr(claims, "approved_elsewhere", lambda *a: 10_000_000)
+    r = client.post("/claims/1/decision", headers=ins, json=body)
+    assert r.status_code == 400 and "approve again" in r.json()["detail"]
+    d = client.get("/claims/1", headers=ins).json()
+    bd = d["evaluation"]["decision"]["breakdown"]
+    assert d["state"] == "REVIEWER_QUEUE" and bd["payable"] == 0 and bd["patient_owes"] == bd["claimed"]
+    assert client.post("/claims/1/decision", headers=ins, json=body).status_code == 200
+
+
+def test_refused_upload_leaves_no_claim(client):
+    sun = login(client, "sunrise")
+    data = {"provider": "arogya", "policy_no": "ASR-HLT-24-0101"}
+    for files in ([("files", ("x.txt", b"hi"))], [("files", ("big.pdf", b"0" * (10 * 1024 * 1024 + 1)))]):
+        assert client.post("/hospital/claims", headers=sun, data=data, files=files).status_code == 400
+    assert client.get("/hospital/claims", headers=sun).json() == []
+
+
+def test_no_endpoint_blocks_the_event_loop():
+    """Handlers call the AI and the database synchronously, so none may be `async def` (that would stall every request)."""
+    import inspect
+    from fastapi.routing import APIRoute
+    from app.api import router
+    assert [r.path for r in router.routes if isinstance(r, APIRoute) and inspect.iscoroutinefunction(r.endpoint)] == []

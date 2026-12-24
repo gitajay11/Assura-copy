@@ -23,6 +23,7 @@ import HospitalLayout from "./pages/hospital/Layout";
 import HospitalHome from "./pages/hospital/Home";
 import HospitalSubmit from "./pages/hospital/Submit";
 import HospitalClaim from "./pages/hospital/Claim";
+import NotFound from "./pages/NotFound";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
@@ -56,6 +57,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         {/* Claim tracking without signing in (policy number + date of birth) */}
         <Route path="/track" element={<PatientLookup />} />
         <Route path="/track/:id" element={<PatientView />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
       </LangProvider>
     </BrowserRouter>

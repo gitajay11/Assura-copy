@@ -30,8 +30,8 @@ def _get(s: Session, claim_id: int) -> ClaimRow:
     return row
 
 
-async def _read(files: list[UploadFile]) -> dict[str, bytes]:
-    return {f.filename or "upload": await f.read() for f in files}
+def _read(files: list[UploadFile]) -> dict[str, bytes]:
+    return {f.filename or "upload": f.file.read() for f in files}
 
 
 def _guard(fn, *a, **k):
@@ -114,10 +114,10 @@ def process_claim(claim_id: int, ins: dict = Depends(auth.current_insurer), s: S
 
 
 @router.post("/claims/{claim_id}/documents")
-async def add_documents(claim_id: int, files: list[UploadFile] = File(...), ins: dict = Depends(auth.current_insurer),
+def add_documents(claim_id: int, files: list[UploadFile] = File(...), ins: dict = Depends(auth.current_insurer),
                         s: Session = Depends(get_session)):
     row = _insurer_claim(s, claim_id, ins)
-    _guard(claims.add_documents, s, row, await _read(files), f"insurer:{ins['login_id']}")
+    _guard(claims.add_documents, s, row, _read(files), f"insurer:{ins['login_id']}")
     _guard(claims.process, s, row)
     s.refresh(row)
     return claims.detail(s, row)
@@ -194,11 +194,11 @@ def hospital_policy_check(body: PolicyCheck, hospital: str = Depends(auth.curren
 
 
 @router.post("/hospital/claims", status_code=201)
-async def hospital_submit(provider: str = Form(...), policy_no: str = Form(...), files: list[UploadFile] = File(...),
+def hospital_submit(provider: str = Form(...), policy_no: str = Form(...), files: list[UploadFile] = File(...),
                           claim_type: ClaimType = Form(ClaimType.DISCHARGE),
                           hospital: str = Depends(auth.current_hospital), s: Session = Depends(get_session)):
     pol = _guard(claims.verify_policy, provider, policy_no)   # re-checked here: never trust the form's live check
-    row = _guard(claims.create_claim, s, await _read(files), claim_type, "hospital", hospital,
+    row = _guard(claims.create_claim, s, _read(files), claim_type, "hospital", hospital,
                  provider, pol["policy_no"])
     _guard(claims.process, s, row)
     s.refresh(row)
@@ -206,10 +206,10 @@ async def hospital_submit(provider: str = Form(...), policy_no: str = Form(...),
 
 
 @router.post("/hospital/claims/{claim_id}/documents")
-async def hospital_add_documents(claim_id: int, files: list[UploadFile] = File(...),
+def hospital_add_documents(claim_id: int, files: list[UploadFile] = File(...),
                                  hospital: str = Depends(auth.current_hospital), s: Session = Depends(get_session)):
     row = _own(s, claim_id, hospital)
-    _guard(claims.add_documents, s, row, await _read(files), f"hospital:{hospital}")
+    _guard(claims.add_documents, s, row, _read(files), f"hospital:{hospital}")
     _guard(claims.process, s, row)
     s.refresh(row)
     return claims.hospital_view(s, row)
@@ -413,9 +413,9 @@ MAX_AUDIO = 5 * 1024 * 1024
 
 
 @router.post("/patient/me/assistant/transcribe")
-async def patient_transcribe(audio: UploadFile = File(...), lang: str = Form("en"), user: dict = Depends(auth.current_patient)):
+def patient_transcribe(audio: UploadFile = File(...), lang: str = Form("en"), user: dict = Depends(auth.current_patient)):
     """Speech to text (Whisper) for the voice assistant. The clip is not stored, only its transcript is returned."""
-    data = await audio.read(MAX_AUDIO + 1)
+    data = audio.file.read(MAX_AUDIO + 1)
     if not data:
         raise HTTPException(422, "No audio was received")
     if len(data) > MAX_AUDIO:
@@ -461,20 +461,35 @@ class PatientLookup(BaseModel):
 @router.post("/patient/lookup")
 def patient_lookup(body: PatientLookup, s: Session = Depends(get_session)):
     try:
-        return claims.patient_lookup(s, body.policy_no, body.dob)
+        found = claims.patient_lookup(s, body.policy_no, body.dob)
     except LookupError as e:
         raise HTTPException(404, str(e))
+    # proof that the caller knew the policy number and date of birth: opens these claims only
+    token = auth.make_token(body.policy_no.strip().upper(), "lookup", "track")
+    return [{**c, "access": token} for c in found]
+
+
+def _viewable(s: Session, claim_id: int, viewer: dict) -> ClaimRow:
+    """The claim, only for someone entitled to it. "Not yours" and "does not exist" look the same, so ids cannot be probed."""
+    row, role, sub = s.get(ClaimRow, claim_id), viewer["role"], viewer["sub"]
+    if row and ((role == "track" and claims.owner_policy(row) == sub)
+                or (role == "insurer" and row.provider == sub)
+                or (role == "hospital" and row.submitted_by == sub)
+                or (role == "patient" and claims.owner_policy(row) in auth.patient_policy_numbers(sub))):
+        return row
+    raise HTTPException(404, f"Claim {claim_id} not found")
 
 
 @router.get("/patient/claims/{claim_id}")
-def patient_claim(claim_id: int, s: Session = Depends(get_session)):
-    return claims.patient_view(_get(s, claim_id))
+def patient_claim(claim_id: int, viewer: dict = Depends(auth.claim_viewer), s: Session = Depends(get_session)):
+    return claims.patient_view(_viewable(s, claim_id, viewer))
 
 
 @router.get("/claims/{claim_id}/patient-message")
-def patient_message(claim_id: int, lang: str = "en", s: Session = Depends(get_session)):
+def patient_message(claim_id: int, lang: str = "en", viewer: dict = Depends(auth.claim_viewer),
+                    s: Session = Depends(get_session)):
     """Plain-language status for the patient. Hindi is phrased by the LLM from rule-engine facts, with guards."""
-    row = _get(s, claim_id)
+    row = _viewable(s, claim_id, viewer)
     facts = explain.patient_facts(row, claims._load(row))
     facts["delay_reason"] = claims.track(row)["delay_reason"]
     return explain.patient_message(facts, lang)

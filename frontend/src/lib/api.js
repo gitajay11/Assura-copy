@@ -130,6 +130,23 @@ export const api = {
   openPatientDocument: (cid, name) => openDocument("patient", `${BASE}/patient/me/claims/${cid}/files/${encodeURIComponent(name)}`),
 
   // ---- claim tracking without signing in (policy number + date of birth)
-  patientLookup: (policy_no, dob) => req("/patient/lookup", json({ policy_no, dob })),
-  patientClaim: (id) => req(`/patient/claims/${id}`),
+  patientLookup: async (policy_no, dob) => {
+    const found = await req("/patient/lookup", json({ policy_no, dob }));
+    found.forEach((c) => sessionStorage.setItem(`assura_track_${c.id}`, c.access));   // lets /track/:id open them
+    return found;
+  },
+  // the status page needs proof of entitlement: the lookup's token, or whoever is signed in (e.g. the insurer's "Patient view")
+  patientClaim: async (id) => {
+    const tokens = [sessionStorage.getItem(`assura_track_${id}`), ...[patientAuth, insurerAuth, auth].map((a) => a.get()?.token)].filter(Boolean);
+    let last;
+    for (const token of tokens.length ? tokens : [""]) {
+      try {
+        return await req(`/patient/claims/${id}`, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
+      } catch (e) {
+        if (![401, 403, 404].includes(e.status)) throw e;
+        last = e;
+      }
+    }
+    throw last;
+  },
 };

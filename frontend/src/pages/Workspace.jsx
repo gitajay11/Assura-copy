@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, ExternalLink, FileText, Keyboard, Search, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, ExternalLink, FileText, Keyboard, Search, X, Maximize2 } from "lucide-react";
 import { api } from "../lib/api";
 import { cn, isPre, kindLabel, label, rupees, stageStamps, timeAgo } from "../lib/utils";
 import { Badge, Button, Card } from "../components/ui/ui";
 import { ConfChip, ErrorBox, Meter, RecBadge, Skeleton, StateBadge, Timeline } from "../components/shared";
 import { Audit, Breakdown, Extracted, Flags, HospitalPanel, Recommendation, ReviewerPanel, Rules } from "./ClaimDetail";
 import { t, tx } from "../lib/i18n";
+import DocumentViewer from "../components/DocumentViewer";
 
 const HIGH = 0.4;
 const byPriority = (a, b) =>
@@ -153,16 +154,18 @@ function Viewer({ d, focus, clearFocus }) {
   useEffect(() => { if (!tabs.some((t) => t.id === tab)) setTab(tabs[0]?.id); }, [tabs, tab]);
   useEffect(() => { if (focus && hasBill) setTab("bill"); }, [focus, hasBill]);   // "Show on bill" jumps to the lines
   const cur = docs.find((x) => `doc-${x.id}` === tab);
+  const [viewing, setViewing] = useState(null);
 
   return (
     <section aria-label={t("Documents")} className="flex min-h-[26rem] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="flex items-center gap-2 border-b border-slate-100 p-2">
         <Tabs tabs={tabs} value={tab} onChange={setTab} className="min-w-0 flex-1" />
         {cur && (
-          <button onClick={() => api.openInsurerDocument(d.id, cur.id).catch((e) => alert(e.message))}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-medium text-teal-700 hover:bg-teal-50">{t("Open ")}<ExternalLink size={13} aria-hidden="true" />
+          <button onClick={() => setViewing(cur)}
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-medium text-teal-700 hover:bg-teal-50">{t("View")}<Maximize2 size={13} aria-hidden="true" />
           </button>
         )}
+        {viewing && <DocumentViewer title={label(viewing.type)} fileName={viewing.file} load={() => api.insurerDocumentBlob(d.id, viewing.id)} onClose={() => setViewing(null)} />}
       </div>
       {focus && (
         <div role="status" className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-950">

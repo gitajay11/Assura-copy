@@ -144,7 +144,7 @@ def declared_policy_flag(c, declared: Optional[str]) -> Optional[Flag]:
 
 def evaluate(pe: PacketExtraction, claim_type: ClaimType = ClaimType.DISCHARGE,
              prior_claims: Sequence[dict] = (), ref: Optional[RefData] = None,
-             declared_policy_no: Optional[str] = None) -> Evaluation:
+             declared_policy_no: Optional[str] = None, approved_elsewhere: float = 0) -> Evaluation:
     ref = ref or load()
     c = pe.claim
     routing = ref.rules["routing"]
@@ -166,6 +166,8 @@ def evaluate(pe: PacketExtraction, claim_type: ClaimType = ClaimType.DISCHARGE,
                                           f"Coverage review is on hold until they arrive."))
 
     policy = ref.policies.get(c.policy_no or "")
+    if policy and approved_elsewhere:     # cover already used by other approved claims is no longer available
+        policy = {**policy, "si_utilized": policy.get("si_utilized", 0) + approved_elsewhere}
     breakdown, steps = compute(c, ref, policy, estimate_only=claim_type == ClaimType.PREAUTH)
     rules = run_rules(c, ref, policy, steps)
 
