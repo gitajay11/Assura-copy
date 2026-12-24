@@ -23,12 +23,21 @@ def _norm(s: Optional[str]) -> str:
 
 
 def duplicate_claim_flag(c, prior_claims: Sequence[dict]) -> Optional[Flag]:
-    for p in prior_claims:
-        if (_norm(p.get("policy_no")) == _norm(c.policy_no) and p.get("admission_date") == c.admission_date
-                and _norm(p.get("hospital")) == _norm(c.hospital)):
+    """The same stay claimed before. On the same policy that is a repeat, so reject is recommended. On another policy
+    it may be a legitimate claim for the balance, so it goes to the reviewer as a query instead."""
+    stay = [p for p in prior_claims
+            if p.get("admission_date") == c.admission_date and _norm(p.get("hospital")) == _norm(c.hospital)]
+    for p in stay:
+        if _norm(p.get("policy_no")) == _norm(c.policy_no):
             return Flag(kind=FlagKind.DUPLICATE, severity="high",
                         message=f"Same policy, hospital and admission date as earlier claim {p.get('claim_id')}",
                         evidence=f"policy {c.policy_no}, admitted {c.admission_date}, {c.hospital}")
+    for p in stay:
+        born = {p.get("patient_dob"), c.patient_dob} - {None, ""}
+        if c.patient_name and _norm(p.get("patient_name")) == _norm(c.patient_name) and len(born) < 2:
+            return Flag(kind=FlagKind.DUPLICATE, severity="high",
+                        message=f"Same patient, hospital and admission date as claim {p.get('claim_id')} under another policy",
+                        evidence=f"{c.patient_name}, admitted {c.admission_date}, {c.hospital}: check it is not paid twice")
     return None
 
 

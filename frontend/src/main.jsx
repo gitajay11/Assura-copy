@@ -17,6 +17,7 @@ import PatientBuy from "./pages/patient/Buy";
 import PatientLayout from "./pages/patient/Layout";
 import PatientDashboard from "./pages/patient/Dashboard";
 import PatientPolicy from "./pages/patient/PolicyDetail";
+import PatientProfile from "./pages/patient/Profile";
 import ConsoleLogin from "./pages/console/Login";
 import HospitalLogin from "./pages/hospital/Login";
 import HospitalLayout from "./pages/hospital/Layout";
@@ -51,6 +52,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Route path="/patient" element={<PatientLayout />}>
           <Route index element={<PatientDashboard />} />
           <Route path="buy" element={<PatientBuy />} />
+          <Route path="profile" element={<PatientProfile />} />
           <Route path="policies/:policyNo" element={<PatientPolicy />} />
           <Route path="claims/:id" element={<PatientView portal />} />
         </Route>

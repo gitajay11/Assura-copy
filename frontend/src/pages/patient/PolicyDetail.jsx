@@ -50,7 +50,7 @@ export default function PatientPolicy() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
-      <BackLink to="/patient">{t(" Back to my policies")}</BackLink>
+      <BackLink to="/patient/profile">{t(" Back to my policies")}</BackLink>
 
       <section className="fade-up rounded-2xl bg-gradient-to-br from-[#0c4a6e] via-[#075985] to-[#0369a1] p-6 text-white shadow-lg shadow-sky-900/10 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-3">

@@ -127,3 +127,17 @@ def test_overdue_claim_explains_the_delay():
     now = datetime.now(timezone.utc)
     t = tracker(ClaimState.AWAITING_HOSPITAL, now - timedelta(days=3), ["id_proof"], "", now)
     assert "Overdue by 3 day(s)" in t["delay_reason"] and "id proof" in t["delay_reason"]
+
+
+def test_the_same_stay_on_another_policy_goes_to_the_reviewer():
+    from app.engine.aggregate import duplicate_claim_flag
+    from app.schemas import Claim
+
+    c = Claim.model_construct(policy_no="ASR-HLT-26-5003", admission_date="2026-12-25", hospital="Sunrise",
+                              patient_name="Sakthi Barathan", patient_dob="1994-01-15")
+    prior = dict(claim_id=4, policy_no="ASR-HLT-26-5002", admission_date="2026-12-25", hospital="Sunrise",
+                 patient_name="SAKTHI  Barathan", patient_dob="1994-01-15")
+    f = duplicate_claim_flag(c, [prior])
+    assert f.severity == "high" and "claim 4 under another policy" in f.message and "earlier claim" not in f.message
+    assert duplicate_claim_flag(c, [{**prior, "patient_dob": "1990-01-01"}]) is None      # a namesake
+    assert duplicate_claim_flag(c, [{**prior, "admission_date": "2026-12-26"}]) is None   # another stay

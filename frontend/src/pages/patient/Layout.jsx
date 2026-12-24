@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { BottomNav, GlassBackdrop, GlassHeader, TopLinks } from "../../components/GlassNav";
 import { Link, Navigate, Outlet, useNavigate } from "react-router-dom";
 import PortalMark from "../../components/PortalMark";
-import { LayoutDashboard, LogOut, Repeat, Search, ShieldPlus } from "lucide-react";
+import { LayoutDashboard, LogOut, Repeat, Search, ShieldPlus, UserRound } from "lucide-react";
 import { patientAuth } from "../../lib/api";
 import ThemeToggle from "../../components/ThemeToggle";
 import { t } from "../../lib/i18n";
@@ -29,8 +29,9 @@ export default function PatientLayout() {
   const links = [
     { to: "/patient", end: true, icon: LayoutDashboard, label: t("Dashboard") },
     { to: "/patient/buy", icon: ShieldPlus, label: t("Buy a policy") },
+    { to: "/patient/profile", icon: UserRound, label: t("Profile") },
     { to: "/track", icon: Search, label: t("Track my claim") },
-    { to: "/", end: true, icon: Repeat, label: t("Switch portal") },
+    { to: "/", end: true, icon: Repeat, label: t("Switch portal"), iconOnly: true },
   ];
 
   return (
@@ -38,11 +39,11 @@ export default function PatientLayout() {
       <GlassBackdrop />
       <a href="#main" className="skip-link">{t("Skip to content")}</a>
       <GlassHeader>
-        <Link to="/patient" className="flex items-center gap-2 font-bold text-teal-700"><PortalMark portal="patient" />{t(" Assura ")}<span className="hidden text-xs font-normal text-slate-600 sm:inline">{t("Patient portal")}</span></Link>
+        <Link to="/patient" className="flex items-center gap-2 font-bold text-teal-700"><PortalMark portal="patient" /><span className="sm:max-md:sr-only">{t(" Assura ")}</span><span className="hidden text-xs font-normal text-slate-600 2xl:inline">{t("Patient portal")}</span></Link>
         <nav aria-label={t("Primary")} className="flex items-center gap-1">
           <TopLinks items={links} />
           <span className="mx-2 hidden h-5 w-px bg-slate-300/70 sm:block" />
-          <span className="hidden max-w-40 truncate text-xs text-slate-700 md:inline">{a.name}</span>
+          <span className="hidden max-w-40 truncate text-xs text-slate-700 2xl:inline">{a.name}</span>
           <ThemeToggle />
           <button title={t("Sign out")} aria-label={t("Sign out")} onClick={signOut} className="ml-1 rounded-xl p-2.5 text-slate-600 hover:bg-red-50/80 hover:text-red-600"><LogOut size={17} aria-hidden="true" /></button>
         </nav>

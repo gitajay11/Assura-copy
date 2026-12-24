@@ -113,12 +113,12 @@ def add_documents(s: Session, row: ClaimRow, files: dict[str, bytes], actor: str
 def _prior_claims(s: Session, row: ClaimRow, policy_no: Optional[str]) -> list[dict]:
     out = []
     # a pre-authorization and the later discharge claim for the same admission are not duplicates of each other
-    for o in s.exec(select(ClaimRow).where(ClaimRow.id < row.id, ClaimRow.policy_no == policy_no,
-                                           ClaimRow.claim_type == row.claim_type)):
-        if policy_no and o.state != S.REJECTED.value:
-            c = json.loads(o.claim_json)
-            out.append(dict(claim_id=o.id, policy_no=o.policy_no, admission_date=c.get("admission_date"),
-                            hospital=o.hospital))
+    # every policy, not just this one: the same stay can be sent again under the patient's other policy
+    for o in s.exec(select(ClaimRow).where(ClaimRow.id < row.id, ClaimRow.claim_type == row.claim_type,
+                                           ClaimRow.state != S.REJECTED.value)):
+        c = json.loads(o.claim_json)
+        out.append(dict(claim_id=o.id, policy_no=o.policy_no, admission_date=c.get("admission_date"),
+                        hospital=o.hospital, patient_name=c.get("patient_name"), patient_dob=c.get("patient_dob")))
     return out
 
 
@@ -522,7 +522,7 @@ def rejection_summary(row: ClaimRow) -> Optional[dict]:
                     clause_text=r["clause_text"])
                for r in dec.get("rule_results", []) if r["status"] != "PASS" and r["rule_id"] in RULE_TITLE]
     for f in dec.get("flags", []):
-        if f["kind"] == "DUPLICATE" and "earlier claim" in f["message"]:
+        if f["kind"] == "DUPLICATE" and ("earlier claim" in f["message"] or "another policy" in f["message"]):
             reasons.append(dict(title="Duplicate claim", detail=f["message"], clause_id="8.2",
                                 clause_text=load().clause_text("8.2")))
     bad = [f["message"] for f in dec.get("flags", []) if f["kind"] == "MISMATCH"]

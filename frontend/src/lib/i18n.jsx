@@ -61,6 +61,7 @@ const PATTERNS = [
   [/^Diagnosis\/procedure matches the (.+?) exclusion \(term '.+?'\)\.$/, "This treatment falls under the {name} exclusion.", (m) => ({ name: m[1] })],
   [/^(.+?) is not a network hospital; cashless is not available\. Route to reimbursement\.$/, "{name} is not a network hospital, so cashless is not available. Claim by reimbursement.", (m) => ({ name: m[1] })],
   [/^Same policy, hospital and admission date as earlier claim (\d+)$/, "Same policy, hospital and admission date as earlier claim {id}", (m) => ({ id: m[1] })],
+  [/^Same patient, hospital and admission date as claim (\d+) under another policy$/, "Same patient, hospital and admission date as claim {id} under another policy", (m) => ({ id: m[1] })],
   [/^The documents sent by the hospital do not agree with each other or with your policy: ([\s\S]+)\.$/, "The documents sent by the hospital do not agree with each other or with your policy: {list}.", (m) => ({ list: m[1].split("; ").map((x) => t(x)).join("; ") })],
   [/^Hospital to upload: (.+)$/, "Hospital to upload: {names}", (m) => ({ names: m[1].split(", ").map((n) => t(cap(n))).join(", ") })],
   [/^Hospital to answer query: ([\s\S]+)$/, "Hospital to answer query: {q}", (m) => ({ q: m[1] })],

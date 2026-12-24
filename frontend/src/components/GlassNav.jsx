@@ -9,17 +9,18 @@ export const glassLink = ({ isActive }) =>
     isActive ? "bg-white/70 text-teal-700 shadow-sm ring-1 ring-white/60" : "text-slate-700 hover:bg-white/50 hover:text-slate-900");
 
 /** A portal's page links inside the top bar. On phones they are not there: see BottomNav. */
-export const TopLinks = ({ items }) => items.map(({ to, icon: Icon, label, end }) => (
-  <NavLink key={to} to={to} end={end} className={(s) => cn(glassLink(s), "hidden sm:flex")}><Icon size={15} aria-hidden="true" /> {label}</NavLink>
+export const TopLinks = ({ items }) => items.map(({ to, icon: Icon, label, end, iconOnly }) => (
+  <NavLink key={to} to={to} end={end} title={label} className={(s) => cn(glassLink(s), "hidden sm:flex max-xl:px-2.5")}><Icon size={15} aria-hidden="true" /> <span className={iconOnly ? "sr-only" : "max-xl:sr-only"}>{label}</span></NavLink>
 ));
 
-/** The same links on a phone: a bar at the bottom, where the thumb reaches. Render it outside GlassHeader. */
+/** The same links on a phone: a frosted bar floating above the bottom edge, where the thumb reaches. Render it outside GlassHeader. */
 export function BottomNav({ items, label }) {
   return (
-    <nav aria-label={label} className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(3,105,161,0.08)] sm:hidden">
+    <nav aria-label={label} className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md gap-1 rounded-[1.75rem] border border-white/60 bg-white/65 p-1.5 shadow-[0_12px_36px_rgba(3,105,161,0.25)] ring-1 ring-black/[0.04] backdrop-blur-xl backdrop-saturate-150 sm:hidden">
       {items.map(({ to, icon: Icon, label: text, end }) => (
-        <NavLink key={to} to={to} end={end} className={({ isActive }) => cn("flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-1.5 text-center text-[11px] font-medium leading-tight", isActive ? "text-teal-700" : "text-slate-600")}>
-          <Icon size={19} aria-hidden="true" /><span className="line-clamp-2">{text}</span>
+        <NavLink key={to} to={to} end={end} className={({ isActive }) => cn("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[1.4rem] px-0.5 py-1 text-center text-[10px] font-medium leading-tight transition",
+          isActive ? "bg-teal-600 text-white shadow-md shadow-sky-900/25" : "text-slate-700 hover:bg-white/60")}>
+          <Icon size={19} aria-hidden="true" /><span className="line-clamp-2 break-words">{text}</span>
         </NavLink>
       ))}
     </nav>

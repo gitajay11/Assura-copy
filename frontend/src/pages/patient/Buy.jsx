@@ -129,7 +129,7 @@ export default function Buy() {
         </CardBody></Card>
       </aside>
       {/* phones and tablets: the price and the Buy button stay in view */}
-      <div className="fixed inset-x-0 bottom-16 z-20 flex items-center gap-3 border-t border-slate-200 bg-white px-4 py-2.5 sm:bottom-0 lg:hidden">
+      <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-lg sm:inset-x-0 sm:bottom-0 sm:rounded-none sm:border-x-0 sm:border-b-0 sm:shadow-none lg:hidden">
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-slate-600">{plan ? plan.plan.replace("Assura Shield ", "") : t("Choose a plan")}</p>
           <p className="tabular font-bold">{plan ? rupees(plan.premium ?? plan.base_premium) : "-"} <span className="text-xs font-normal text-slate-600">{t("per year")}</span></p>

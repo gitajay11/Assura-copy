@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, CheckCircle2, ChevronRight, Clock, Hospital, Mic, ShieldCheck, XCircle } from "lucide-react";
 import { api, patientAuth } from "../../lib/api";
@@ -37,7 +37,7 @@ export function CoverRing({ remaining, total }) {
   );
 }
 
-function PolicyCard({ p }) {
+export function PolicyCard({ p }) {
   const left = daysLeft(p.period_end);
   return (
     <Card>
@@ -128,6 +128,36 @@ export function ClaimCard({ c }) {
   );
 }
 
+/** The claims with their status filter. Used on the dashboard and on the profile page. */
+export const ClaimList = forwardRef(function ClaimList({ claims, tab, setTab, className }, ref) {
+  const count = (b) => claims.filter((c) => c.bucket === b).length;
+  const shown = tab === "all" ? claims : claims.filter((c) => c.bucket === tab);
+  return (
+    <section ref={ref} className={cn("min-w-0 scroll-mt-24 space-y-4", className)} aria-labelledby="claims-h">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="claims-h" className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t("My claims")}</h2>
+        <div className="flex flex-wrap gap-1.5 rounded-2xl border border-white/60 bg-white/50 p-1.5 backdrop-blur-md" role="group" aria-label={t("Filter claims")}>
+          {[["all", t("All"), claims.length], ...Object.entries(BUCKET).map(([k, b]) => [k, t(b.label), count(k)])].map(([k, l, n]) => (
+            <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k}
+              className={cn("min-h-10 rounded-xl px-4 text-sm font-medium transition", tab === k ? "bg-teal-600 text-white shadow-sm" : "text-slate-700 hover:bg-white/70")}>
+              {l} <span className={cn("ml-1 rounded-full px-1.5 text-xs tabular", tab === k ? "bg-white/25" : "bg-slate-200/70")}>{n}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {shown.length === 0 ? (
+        <Card>
+          <EmptyState title={claims.length === 0 ? t("No claims yet") : t("No {tab} claims", { tab: t(BUCKET[tab]?.label || tab).toLowerCase() })}
+            text={claims.length === 0 ? t("When a hospital raises a claim on your policy, it will appear here with live status.") : t("Try another filter to see your other claims.")} />
+        </Card>
+      ) : (
+        <div className="space-y-3">{shown.map((c) => <ClaimCard key={c.id} c={c} />)}</div>
+      )}
+    </section>
+  );
+});
+
 export default function PatientDashboard() {
   const [me, setMe] = useState(null);
   const [claims, setClaims] = useState(null);
@@ -143,7 +173,6 @@ export default function PatientDashboard() {
   if (!me || !claims) return error ? <ErrorBox error={error} retry /> : <Loading />;
   const count = (b) => claims.filter((c) => c.bucket === b).length;
   const paid = claims.filter((c) => c.claim_type !== "preauth").reduce((s, c) => s + (c.payable || 0), 0);   // a pre-auth limit is not money paid
-  const shown = tab === "all" ? claims : claims.filter((c) => c.bucket === tab);
   const first = (patientAuth.get()?.name || me.name).split(" ")[0];
   const active = count("active");
   const summary = active > 0
@@ -164,6 +193,9 @@ export default function PatientDashboard() {
             <h1 className="mt-0.5 text-3xl font-bold sm:text-4xl lg:text-5xl">{t("Hello, {first}", { first })}</h1>
             <p className="mt-3 max-w-xl text-[#f0f9ff]">{summary}</p>
             <p className="mt-5 text-xs text-[#e0f2fe]">{t("Signed in as {email} · mobile {mobile}", { email: me.email, mobile: me.mobile })}</p>
+            {me.policies.length > 0
+              ? <Link to="/patient/profile" className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white/15 px-4 text-sm font-semibold ring-1 ring-inset ring-white/30 backdrop-blur-md hover:bg-white/25 focus-visible:outline-white"><ShieldCheck size={16} aria-hidden="true" />{t("My policies")} ({me.policies.length})<ChevronRight size={16} aria-hidden="true" /></Link>
+              : <Link to="/patient/buy" className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-white px-4 text-sm font-semibold text-[#075985]">{t("Buy a policy")}</Link>}
           </div>
           <dl className="grid grid-cols-2 gap-3">
             {tiles.map(([k, n]) => {
@@ -190,28 +222,7 @@ export default function PatientDashboard() {
       <ErrorBox error={error} />
 
       <div className="grid items-start gap-6 lg:grid-cols-12">
-        <section ref={claimsRef} className="scroll-mt-24 space-y-4 lg:col-span-7 xl:col-span-8" aria-labelledby="claims-h">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="claims-h" className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t("My claims")}</h2>
-            <div className="flex flex-wrap gap-1.5 rounded-2xl border border-white/60 bg-white/50 p-1.5 backdrop-blur-md" role="group" aria-label={t("Filter claims")}>
-              {[["all", t("All"), claims.length], ...Object.entries(BUCKET).map(([k, b]) => [k, t(b.label), count(k)])].map(([k, l, n]) => (
-                <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k}
-                  className={cn("min-h-10 rounded-xl px-4 text-sm font-medium transition", tab === k ? "bg-teal-600 text-white shadow-sm" : "text-slate-700 hover:bg-white/70")}>
-                  {l} <span className={cn("ml-1 rounded-full px-1.5 text-xs tabular", tab === k ? "bg-white/25" : "bg-slate-200/70")}>{n}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {shown.length === 0 ? (
-            <Card>
-              <EmptyState title={claims.length === 0 ? t("No claims yet") : t("No {tab} claims", { tab: t(BUCKET[tab]?.label || tab).toLowerCase() })}
-                text={claims.length === 0 ? t("When a hospital raises a claim on your policy, it will appear here with live status.") : t("Try another filter to see your other claims.")} />
-            </Card>
-          ) : (
-            <div className="space-y-3">{shown.map((c) => <ClaimCard key={c.id} c={c} />)}</div>
-          )}
-        </section>
+        <ClaimList ref={claimsRef} claims={claims} tab={tab} setTab={setTab} className="lg:col-span-7 xl:col-span-8" />
 
         <aside id="voice-card" className="scroll-mt-24 lg:sticky lg:top-24 lg:col-span-5 xl:col-span-4">
           <VoiceAssistant claims={claims} policies={me.policies} />
@@ -220,21 +231,9 @@ export default function PatientDashboard() {
 
       {/* phones: the assistant sits below the claims, so a mic button stays within reach */}
       <button type="button" aria-label={t("Tap and speak")} onClick={() => { document.getElementById("voice-card")?.scrollIntoView({ behavior: "smooth" }); document.getElementById("voice-mic")?.click(); }}
-        className="fixed bottom-20 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-teal-600 text-white shadow-lg shadow-sky-900/30 sm:bottom-6 lg:hidden">
+        className="fixed bottom-24 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-teal-600 text-white shadow-lg shadow-sky-900/30 sm:bottom-6 lg:hidden">
         <Mic size={24} aria-hidden="true" />
       </button>
-
-      {/* all policies side by side, so a long list spreads across the page instead of down it */}
-      <section className="space-y-3" aria-labelledby="policies-h">
-        <h2 id="policies-h" className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t("My policies")} <span className="ml-1 rounded-full bg-slate-200/70 px-1.5 text-xs tabular">{me.policies.length}</span>{me.policies.length > 0 && <Link to="/patient/buy" className="ml-3 text-sm font-semibold normal-case tracking-normal text-teal-700 hover:underline">{t("+ Buy another policy")}</Link>}</h2>
-        {me.policies.length === 0
-          ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center backdrop-blur-sm">
-              <p className="font-semibold">{t("You have no policies yet")}</p>
-              <p className="mx-auto mt-1 max-w-md text-sm text-slate-600">{t("Buy a policy to get covered. It appears here, with its claims, as soon as you buy it.")}</p>
-              <Link to="/patient/buy" className="mt-4 inline-flex h-11 items-center rounded-lg bg-teal-700 px-5 text-sm font-semibold text-white hover:bg-teal-800">{t("Buy a policy")}</Link>
-            </div>
-          : <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{me.policies.map((p) => <PolicyCard key={p.policy_no} p={p} />)}</div>}
-      </section>
     </div>
   );
 }
