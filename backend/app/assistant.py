@@ -57,8 +57,8 @@ Answer ONLY from the FACTS JSON given. Rules:
 - If the answer is not in FACTS, say you do not have that information and suggest asking the hospital's insurance desk or the insurer.
 - You do not decide coverage and you never promise payment. Money is certain only when "insurer_pays" is present. Otherwise call any amount an estimate and say a reviewer decides.
 - "conversation" holds the last few questions and answers. Use it only to understand what a short follow-up such as "why?" or "and the other one?" refers to. Take every fact from FACTS, never from the conversation.
-- Why was it rejected: explain every entry of rejection_reasons in simple words, say each reason only once (reviewer_note often repeats one: add from it only what is new), then say what next_step advises.
-- What to do next, or how to appeal: start with next_step and do not repeat a reason already given in the conversation.
+- Why was it rejected: explain every entry of rejection_reasons in simple words, say each reason only once (reviewer_note often repeats one: add from it only what is new), then say what next_steps advises for a rejected claim.
+- What to do next, or how to appeal: start with next_steps for that claim's status and do not repeat a reason already given in the conversation.
 - Answer the question that was asked, in the first sentence.
 - What a policy covers, limits and waiting periods: use plan_terms for that policy's plan. Describe the rule; never say that a particular treatment will be approved or paid. If a treatment is not mentioned there, say so and suggest asking the insurer before admission.
 - Each claim has a plain "status": say it in the patient's words.
@@ -105,7 +105,7 @@ def facts(claims: list[dict], policies: list[dict]) -> dict:
                    status=STATUS.get(c["state"], "being checked"), hospital=c.get("hospital"), insurer=c.get("provider_short") or c.get("provider_name"),
                    procedure=c.get("procedure"), admission_date=spoken_dates(c.get("admission_date")), discharge_date=spoken_dates(c.get("discharge_date")),
                    billed=c.get("billed") and rs(c["billed"]), pending_action=c.get("pending_action"),
-                   next_step=NEXT_STEP.get(c["state"]))
+                   )
         if c["state"] == "REJECTED":
             rej = c.get("rejection") or {}
             out["rejection_reasons"] = [dict(reason=r["title"], detail=spoken_dates(r["detail"]), clause=r["clause_id"]) for r in rej.get("reasons", [])]
@@ -126,6 +126,7 @@ def facts(claims: list[dict], policies: list[dict]) -> dict:
                 not_covered=p["terms"]["exclusions"])
     return dict(
         today=spoken_dates(date.today().isoformat()), plan_terms=terms,
+        next_steps={STATUS[c["state"]]: NEXT_STEP[c["state"]] for c in claims[:MAX_CLAIMS] if c["state"] in NEXT_STEP},
         total_cover_left=rs(sum(p["remaining"] for p in policies)),
         total_insurer_pays=rs(sum(c.get("payable") or 0 for c in claims if c.get("claim_type") != "preauth")),
         claims=[claim(c) for c in claims[:MAX_CLAIMS]], total_claims=len(claims),
@@ -152,10 +153,18 @@ def unsupported_numbers(text: str, facts_json: str) -> list[int]:
     return bad
 
 
+CLAIM_REF = re.compile("(?:claim|" + "|".join(w["claim"] for w in WORDS.values()) + r")\s*(?:number|no\.?|எண்|नंबर|నంబర్|നമ്പർ|ಸಂಖ್ಯೆ)?\s*[#:]?\s*(\d+)", re.I)
+
+
+def unknown_claims(text: str, own: set[int]) -> list[int]:
+    """Claim numbers the reply mentions that this patient does not have."""
+    return [n for n in dict.fromkeys(int(m) for m in CLAIM_REF.findall(text)) if n not in own]
+
+
 def ask(question: str, lang: str, claims: list[dict], policies: list[dict], history: list[dict] = ()) -> dict:
     """{answer, claims}: the model's reply and the patient's own claims it is about. Raises llm.LLMUnavailable. Cached by
-    content like every LLM call. A reply with an amount that is not in the facts or in the wrong
-    script is sent back once, then refused."""
+    content like every LLM call. A reply with an amount that is not in the facts names a claim
+    the patient does not have, or is in the wrong script, is sent back once, then refused."""
     trim = lambda x, n: " ".join(str(x or "").split())[:n]
     q = trim(question, MAX_QUESTION)
     if not q:
@@ -169,18 +178,20 @@ def ask(question: str, lang: str, claims: list[dict], policies: list[dict], hist
         payload["conversation"] = turns
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": json.dumps(payload, ensure_ascii=False, sort_keys=True)}]
+    own = {c["id"] for c in claims}
     for _ in range(2):
-        out = llm.chat_json(messages, max_attempts=3)
+        out = llm.chat_json_fast(messages)
         a = str(out.get("answer") or "").strip()
         if not a:
             raise llm.LLMUnavailable("the model returned no answer")
         bad = unsupported_numbers(a, json.dumps(known))
-        mixed = wrong_script(a, lang)
-        if not bad and not mixed:
-            own, nos = {c["id"] for c in claims}, out.get("claim_nos")
+        mixed, ghosts = wrong_script(a, lang), unknown_claims(a, own)
+        if not bad and not mixed and not ghosts:
+            nos = out.get("claim_nos")
             nos = [n for n in dict.fromkeys(nos if isinstance(nos, list) else []) if isinstance(n, int) and n in own]
             return dict(answer=a[:1200], claims=nos[:3])
         messages = messages + [{"role": "assistant", "content": json.dumps(out, ensure_ascii=False)},
                                {"role": "user", "content": (f"These numbers are not in FACTS: {bad}. Use only numbers from FACTS. " if bad else "")
+                                + (f"The patient has no claim {ghosts}: use only the claim_no values in FACTS. " if ghosts else "")
                                 + (f"Write every word in {payload['reply_language']} script only. " if mixed else "") + "Answer again in the same JSON format."}]
-    raise llm.LLMUnavailable("the answer had amounts that are not in the patient's data, or mixed scripts")
+    raise llm.LLMUnavailable("the answer had amounts that are not in the patient's data, an unknown claim, or mixed scripts")

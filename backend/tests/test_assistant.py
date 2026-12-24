@@ -154,13 +154,14 @@ def test_follow_up_sends_the_recent_conversation(client, live):
 def test_facts_carry_every_rejection_reason_and_the_next_step():
     rej = dict(reasons=[dict(title="Within the initial waiting period", detail="Day 5 of 30", clause_id="3.1", clause_text=""),
                         dict(title="Treatment is not covered by the policy", detail="Cosmetic", clause_id="4.1", clause_text="")], reviewer_note="Sorry")
-    c = assistant.facts([dict(id=3, state="REJECTED", claim_type="discharge", rejection=rej)], [])["claims"][0]
+    f = assistant.facts([dict(id=3, state="REJECTED", claim_type="discharge", rejection=rej)], [])
+    c = f["claims"][0]
     assert [r["clause"] for r in c["rejection_reasons"]] == ["3.1", "4.1"] and c["reviewer_note"] == "Sorry"
-    assert "appeal" in c["next_step"] and c["status"] == "rejected" and "state" not in c
+    assert "appeal" in f["next_steps"]["rejected"] and c["status"] == "rejected" and "state" not in c
 
 
 def test_only_the_patients_own_claims_are_linked(client, live, monkeypatch):
-    monkeypatch.setattr(llm, "chat_json", lambda m, **k: dict(answer="Claim 3 is fine.", claim_nos=[3, 99, "x", 3]))
+    monkeypatch.setattr(llm, "chat_json_fast", lambda m, **k: dict(answer="Claim 3 is fine.", claim_nos=[3, 99, "x", 3]))
     own = [dict(id=3, state="APPROVED", claim_type="discharge")]
     assert assistant.ask("status", "en", own, []) == dict(answer="Claim 3 is fine.", claims=[3])
 
@@ -187,3 +188,30 @@ def test_a_reply_that_mixes_scripts_is_asked_again(client, live):
 def test_amounts_and_dates_are_written_for_reading_aloud():
     assert [assistant.rs(n) for n in (450, 91400, 1000000, 12345678.4)] == ["Rs. 450", "Rs. 91,400", "Rs. 10,00,000", "Rs. 1,23,45,678"]
     assert assistant.spoken_dates("from 2026-06-01") == "from 1 June 2026" and assistant.spoken_dates(None) is None
+
+
+def test_a_rate_limit_switches_model_at_once_and_never_waits(client, live, monkeypatch):
+    h = patient(client)
+    class Busy(Exception):
+        status_code = 429
+    fake = Fake(["From the other model."])
+    ok = fake.chat.completions.create
+    def create(**kw):
+        if kw["model"] == settings.groq_text_model:
+            raise Busy("rate limit: tokens per minute")
+        return ok(**kw)
+    fake.chat.completions.create = create
+    def no_sleep(_):
+        raise AssertionError("must not wait while a patient is watching")
+    llm.set_client(fake, sleep=no_sleep)
+    ask = lambda q: client.post("/patient/me/assistant", json={"question": q}, headers=h)
+    assert ask("status?").json()["answer"] == "From the other model." and fake.chats[0]["model"] == settings.groq_fallback_model
+    monkeypatch.setattr(settings, "groq_fallback_model", "")
+    assert ask("cover?").status_code == 503        # nobody can answer: the browser uses its built-in reply
+
+
+def test_a_claim_the_patient_does_not_have_is_never_mentioned(client, live, monkeypatch):
+    assert assistant.unknown_claims("கிளெய்ம் 12, கிளெய்ம் எண் 8 மற்றும் claim #3, 24 மாத", {12, 3}) == [8]
+    replies = iter(["Claim 8 is approved.", "Claim 3 is approved."])
+    monkeypatch.setattr(llm, "chat_json_fast", lambda m, **k: dict(answer=next(replies)))
+    assert assistant.ask("status", "en", [dict(id=3, state="APPROVED", claim_type="discharge")], [])["answer"] == "Claim 3 is approved."

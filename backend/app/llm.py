@@ -150,6 +150,35 @@ def chat_json(messages: list[dict], *, vision: bool = False, model: Optional[str
     raise LLMUnavailable(f"LLM failed after {max_attempts} attempts: {last}")
 
 
+def chat_json_fast(messages: list[dict], timeout: float = 12) -> dict:
+    """For a person waiting on screen: never sleeps. If the model is rate limited, slow or returns broken JSON, the other
+    text model (which has its own per-minute limit) answers instead. If neither can, LLMUnavailable, so the caller can fall back."""
+    model = settings.groq_text_model
+    f = _cache_file(cache_key(model, messages))
+    if f.exists():
+        stats["cache_hits"] += 1
+        return json.loads(f.read_text(encoding="utf-8"))["response"]
+    if settings.llm_offline:
+        raise LLMUnavailable(f"offline and not cached (model={model})")
+    client, last = _get_client(), None
+    for used in dict.fromkeys(m for m in (model, settings.groq_fallback_model) if m):
+        try:
+            stats["calls"] += 1
+            extra = {"reasoning_effort": "low"} if used.startswith("openai/gpt-oss") else {}
+            r = client.chat.completions.create(model=used, messages=messages, temperature=0, timeout=timeout,
+                                               response_format={"type": "json_object"}, **extra)
+            data = parse_json(r.choices[0].message.content or "")
+            if used == model:       # keep only the main model's answers, so a stand-in's reply is not reused later
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(json.dumps({"model_requested": model, "model_used": used, "response": data},
+                                        ensure_ascii=False, indent=1), encoding="utf-8")
+            return data
+        except Exception as e:  # noqa: BLE001 - SDK exception classes vary by version
+            last = e
+            stats["fallbacks"] += 1
+    raise LLMUnavailable(f"no text model could answer right now: {last}")
+
+
 def transcribe(audio: bytes, filename: str = "speech.webm", language: Optional[str] = None, max_attempts: int = 3,
                model: Optional[str] = None, prompt: str = "") -> str:
     """Speech to text with Groq Whisper. Cached by the audio's content hash like every other LLM call."""
