@@ -42,6 +42,14 @@ class Settings(BaseSettings):
     smtp_async: bool = True              # send in a background thread so a slow mail server never slows the API
     public_app_url: str = "http://localhost:5173"   # base of the links inside the e-mails
 
+    # shown at the end of every mail. The defaults are placeholders that reach nobody: set real ones, or leave both empty to hide the block.
+    support_phone: str = "1800-000-0000"
+    support_email: str = "support@assura.example"
+
+    @property
+    def support_is_demo(self) -> bool:
+        return self.support_email.strip().endswith(".example") or "000-0000" in self.support_phone
+
     @property
     def origins(self) -> list[str]:
         return [o.strip().rstrip("/") for o in self.allowed_origins.split(",") if o.strip()]

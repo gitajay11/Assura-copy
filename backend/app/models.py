@@ -121,6 +121,12 @@ class PatientAccount(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_now)
 
 
+class PatientPreference(SQLModel, table=True):
+    """Choices a patient makes in the portal. Its own table, so seeded demo patients (who have no account row) can have them too."""
+    patient_id: str = Field(primary_key=True)
+    mail_lang: str = "en"               # language of their e-mails: en, ta or both
+
+
 class PurchasedPolicy(SQLModel, table=True):
     """A policy a patient bought in the portal. It is a full policy record (same fields as data/policies.json), so the
     rules engine, hospital claim entry and patient views treat it exactly like a seeded policy (see refdata.PolicyBook)."""

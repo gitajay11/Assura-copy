@@ -192,3 +192,13 @@ def test_claim_mail_reaches_a_demo_patient_who_bought_another_policy(client):
     from app import notify
     no = client.post("/patient/me/policies", json={**BUY, "confirm_dob": True}, headers=patient_headers(client, "anita")).json()["policy_no"]
     assert notify.patient_email(no) == "anita.deshmukh@example.com"
+
+
+def test_mails_carry_the_logo(client, monkeypatch):
+    from pathlib import Path
+    from app import notify
+    monkeypatch.setattr(notify.settings, "public_app_url", "https://app.test/")
+    no = client.post("/patient/me/policies", json=BUY, headers=new_patient(client)).json()["policy_no"]
+    page = notify.build_policy(no, "Meera")[2]
+    assert "src='https://app.test/mail-logo.png'" in page and ">Assura</td>" in page
+    assert (Path(__file__).resolve().parents[2] / "frontend/public/mail-logo.png").read_bytes()[:4] == b"\x89PNG"

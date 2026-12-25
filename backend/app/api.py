@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from . import assistant, audit, auth, brochure, claims, explain, notify, purchase
+from . import assistant, audit, auth, brochure, claims, explain, mailtext, models, notify, purchase
 from .config import settings
 from .engine import refdata
 from . import llm
@@ -326,7 +326,21 @@ def patient_login(body: PatientLogin):
 @router.get("/patient/me")
 def patient_me(user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
     return dict(name=user["name"], email=user["login_id"], mobile=_mask_mobile(user["mobile"]),
-                policies=claims.patient_policies(s, user["policies"]))
+                mail_lang=notify.mail_language(s, user["patient_id"]), policies=claims.patient_policies(s, user["policies"]))
+
+
+class MailLanguage(BaseModel):
+    lang: str
+
+
+@router.put("/patient/me/mail-language")
+def patient_mail_language(body: MailLanguage, user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
+    """The language of this patient's e-mails."""
+    if body.lang not in mailtext.CHOICES:
+        raise HTTPException(400, "E-mails are available in English, Tamil or both")
+    s.merge(models.PatientPreference(patient_id=user["patient_id"], mail_lang=body.lang))
+    s.commit()
+    return dict(mail_lang=body.lang)
 
 
 @router.get("/patient/plans")

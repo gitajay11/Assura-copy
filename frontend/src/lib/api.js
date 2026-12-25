@@ -135,6 +135,7 @@ export const api = {
     return req("/patient/me/assistant/transcribe", { method: "POST", body: fd }, P);
   },
   patientMe: () => req("/patient/me", {}, P),
+  patientMailLanguage: (lang) => req("/patient/me/mail-language", { ...json({ lang }), method: "PUT" }, P),
   patientMyPolicy: (no) => req(`/patient/me/policies/${encodeURIComponent(no)}`, {}, P),
   patientMyClaims: () => req("/patient/me/claims", {}, P),
   patientMyClaim: (id) => req(`/patient/me/claims/${id}`, {}, P),

@@ -1,11 +1,48 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { Check, Mail, Plus } from "lucide-react";
 import { api } from "../../lib/api";
 import { cn } from "../../lib/utils";
 import { ErrorBox, Loading } from "../../components/shared";
 import { ClaimList, PolicyCard } from "./Dashboard";
 import { t } from "../../lib/i18n";
+
+const MAIL_LANGS = [["ta", "தமிழ்"], ["en", "English"]];
+
+/** The language of this patient's e-mails. Kept on the server, because mails are written there. */
+function MailLanguage({ value }) {
+  const [lang, setLang] = useState(value);
+  const [status, setStatus] = useState("");        // "" | saving | saved | failed
+  const on = (code) => lang === code || lang === "both";
+  const toggle = async (code) => {
+    if (status === "saving") return;
+    const left = MAIL_LANGS.map(([c]) => c).filter((c) => (c === code ? !on(c) : on(c)));
+    if (!left.length) { setStatus("last"); return; }      // a mail needs at least one language
+    const before = lang, next = left.length > 1 ? "both" : left[0];
+    setLang(next); setStatus("saving");
+    try { await api.patientMailLanguage(next); setStatus("saved"); }
+    catch { setLang(before); setStatus("failed"); }
+  };
+  return (
+    <section aria-label={t("E-mail language")} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/60 bg-white/60 p-4 backdrop-blur-md">
+      <div className="flex min-w-0 items-start gap-3">
+        <Mail size={20} className="mt-0.5 shrink-0 text-teal-700" aria-hidden="true" />
+        <div>
+          <p className="font-semibold text-slate-900">{t("E-mail language")}</p>
+          <p role="status" className={cn("text-sm", status === "failed" ? "text-red-700" : "text-slate-600")}>
+            {status === "saved" ? (lang === "both" ? t("Saved. Your next e-mails come in both languages.") : t("Saved. Your next e-mails come in this language.")) : status === "last" ? t("Keep at least one language selected.") : status === "failed" ? t("Could not save. Please try again.") : t("Choose one language or both. Policy and claim updates are e-mailed that way.")}
+          </p>
+        </div>
+      </div>
+      <div role="group" aria-label={t("E-mail language")} className="flex w-full gap-1.5 rounded-xl bg-slate-200/60 p-1 sm:w-auto">
+        {MAIL_LANGS.map(([code, label]) => (
+          <button key={code} type="button" lang={code} aria-pressed={on(code)} onClick={() => toggle(code)}
+            className={cn("inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-5 text-sm font-semibold transition sm:flex-none", on(code) ? "bg-teal-600 text-white shadow-sm" : "text-slate-700 hover:bg-white/70")}>{on(code) && <Check size={16} aria-hidden="true" />}{label}</button>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 /** Who is signed in, with their policies and claims one tab apart, so neither is buried under the other. */
 export default function PatientProfile() {
@@ -34,6 +71,7 @@ export default function PatientProfile() {
         </div>
       </section>
       <ErrorBox error={error} />
+      <MailLanguage value={me.mail_lang || "en"} />
 
       <div role="group" aria-label={t("Profile")} className="flex gap-1.5 rounded-2xl border border-white/60 bg-white/50 p-1.5 backdrop-blur-md sm:w-fit">
         {tabs.map(([k, label, n]) => (
