@@ -19,9 +19,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
-from fastapi import Header, HTTPException
+from fastapi import Depends, HTTPException, Header
 
 from .config import settings
+from .models import get_session
 
 DATA = Path(__file__).resolve().parent / "data"
 USER_FILES = {"hospital": DATA / "hospital_users.json", "insurer": DATA / "insurer_users.json",
@@ -206,15 +207,13 @@ def patient_policy_numbers(patient_id: str) -> list[str]:
     return _with_purchased(u)["policies"] if u else []
 
 
-def current_patient(authorization: str = Header(default="")) -> dict:
+def current_patient(authorization: str = Header(default=""), s=Depends(get_session)) -> dict:
     """FastAPI dependency: the signed-in patient's account record (name, policies...), or 401."""
     p = _verified(authorization, "patient")
-    from sqlmodel import Session
-    from . import models
-    with Session(models.engine) as s:         # one connection for both reads
-        u = next((x for x in users("patient").values() if x["patient_id"] == p["sub"]), None) or _account_record(patient_id=p["sub"], s=s)
-        if u:
-            return _with_purchased(u, s)
+    # the endpoint's own session (FastAPI makes one per request), so a request opens one database connection, not two
+    u = next((x for x in users("patient").values() if x["patient_id"] == p["sub"]), None) or _account_record(patient_id=p["sub"], s=s)
+    if u:
+        return _with_purchased(u, s)
     raise HTTPException(401, "Please sign in again", headers={"WWW-Authenticate": "Bearer"})
 
 

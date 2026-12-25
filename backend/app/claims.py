@@ -14,7 +14,7 @@ from .engine.refdata import load
 from .extract.pipeline import process_packet
 from . import models
 from .fmt import rs
-from .models import AppealFile, ClaimRow, Document, FlagRow, Message, RuleResultRow, StoredFile
+from .models import AppealFile, AuditEvent, ClaimRow, Document, FlagRow, Message, RuleResultRow, StoredFile
 from .schemas import ClaimState as S, ClaimType, Evaluation, Recommendation as Rec
 from .tracker import aware, pending_action, tracker
 
@@ -463,10 +463,32 @@ def _decided_breakdown(row: ClaimRow) -> Optional[dict]:
     return (_load(row).get("decision") or {}).get("breakdown")
 
 
+def hospital_views(s: Session, rows: list[ClaimRow]) -> list[dict]:
+    """hospital_view for a whole list. Documents, messages and history are read once for all the claims, not once per claim:
+    every query to a remote database costs a visible part of a second."""
+    ids = [r.id for r in rows]
+    docs, msgs, moves = ({i: [] for i in ids} for _ in range(3))
+    if ids:
+        for d in s.exec(select(Document.claim_id, Document.id, Document.type, Document.file_path)
+                        .where(Document.claim_id.in_(ids)).order_by(Document.id)):
+            docs[d.claim_id].append(dict(id=d.id, type=d.type, file=d.file_path))
+        for m in s.exec(select(Message.claim_id, Message.text, Message.created_at)
+                        .where(Message.claim_id.in_(ids), Message.audience == "hospital").order_by(Message.id)):
+            msgs[m.claim_id].append(dict(text=m.text, created_at=m.created_at.isoformat()))
+        for a in s.exec(select(AuditEvent.claim_id, AuditEvent.ts, AuditEvent.after)
+                        .where(AuditEvent.claim_id.in_(ids), AuditEvent.action == "state_change").order_by(AuditEvent.id)):
+            moves[a.claim_id].append(dict(ts=a.ts.isoformat(), state=a.after))
+    return [_hospital_view(r, docs[r.id], msgs[r.id], moves[r.id]) for r in rows]
+
+
 def hospital_view(s: Session, row: ClaimRow) -> dict:
+    return hospital_views(s, [row])[0]
+
+
+def _hospital_view(row: ClaimRow, documents: list[dict], messages: list[dict], history: list[dict]) -> dict:
     """What a hospital may see: status, what it owes, its messages and (once approved) the payment split.
     No AI scores, rule internals or reviewer notes."""
-    dec = _load(row)
+    dec, rejection = _load(row), rejection_summary(row)
     c = json.loads(row.claim_json or "{}")
     return dict(
         **provider_info(row.provider), declared_policy_no=row.declared_policy_no, claim_type=row.claim_type,
@@ -477,15 +499,9 @@ def hospital_view(s: Session, row: ClaimRow) -> dict:
         billed=c.get("bill_total"), estimated_cost=c.get("estimated_cost"),
         action_required=S(row.state) in (S.AWAITING_HOSPITAL, S.INCOMPLETE, S.QUERY_RAISED),
         missing_docs=dec.get("missing_docs", []), query_text=dec.get("query_text", ""),
-        documents=[dict(id=d.id, type=d.type, file=d.file_path)
-                   for d in s.exec(select(Document).where(Document.claim_id == row.id))],
-        messages=[dict(text=m.text, created_at=m.created_at.isoformat())
-                  for m in s.exec(select(Message).where(Message.claim_id == row.id, Message.audience == "hospital")
-                                  .order_by(Message.id))],
-        history=[dict(ts=a.ts.isoformat(), state=a.after) for a in audit.trail(s, row.id) if a.action == "state_change"],
+        documents=documents, messages=messages, history=history,
         tracker=track(row), breakdown=_decided_breakdown(row), appeal=_appeal_status(row),
-        rejection=rejection_summary(row),
-        rejection_headline=((rejection_summary(row) or {}).get("reasons") or [{}])[0].get("title"))
+        rejection=rejection, rejection_headline=((rejection or {}).get("reasons") or [{}])[0].get("title"))
 
 
 def patient_view(row: ClaimRow) -> dict:

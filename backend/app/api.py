@@ -193,7 +193,7 @@ def hospital_me(hospital: str = Depends(auth.current_hospital)):
 @router.get("/hospital/claims")
 def hospital_claims(hospital: str = Depends(auth.current_hospital), s: Session = Depends(get_session)):
     rows = s.exec(select(ClaimRow).where(ClaimRow.submitted_by == hospital).order_by(ClaimRow.updated_at.desc()))
-    return [claims.hospital_view(s, r) for r in rows]
+    return claims.hospital_views(s, list(rows))
 
 
 @router.get("/hospital/claims/{claim_id}")

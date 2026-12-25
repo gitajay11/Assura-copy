@@ -1,6 +1,7 @@
 """IRDAI time limits, the insurer's analytics report and the notification bell."""
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy import event
 from sqlmodel import Session, select
 
 from app import analytics, models
@@ -30,6 +31,22 @@ def shift(cid, **delta):
             e.ts = aware(e.ts) - d
             s.add(e)
         s.commit()
+
+
+def test_the_hospital_list_reads_the_database_a_fixed_number_of_times(client):
+    """One query per claim made the list take nine seconds on a remote database."""
+    h, seen = hospital_headers(client), []
+    count = lambda *a: seen.append(a[2])
+    ids = [raise_claim(client, h, p).json()["id"] for p in ("p01", "p05", "p01")]
+    event.listen(models.engine, "before_cursor_execute", count)
+    try:
+        rows = client.get("/hospital/claims", headers=h).json()
+        assert len(seen) <= 4
+    finally:
+        event.remove(models.engine, "before_cursor_execute", count)
+    assert {r["id"] for r in rows} >= set(ids)
+    for r in rows:                      # each claim keeps its own documents, messages and history
+        assert r["documents"] and r["history"] and r == client.get(f"/hospital/claims/{r['id']}", headers=h).json()
 
 
 def test_indian_amounts():
