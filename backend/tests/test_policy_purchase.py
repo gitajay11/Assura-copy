@@ -186,3 +186,9 @@ def test_a_different_gender_is_refused_even_when_confirmed(client):
     r = client.post("/patient/me/policies", json={**BUY, "gender": "M", "confirm_dob": True}, headers=h)
     assert r.status_code == 400 and "gender does not match" in r.json()["detail"]
     assert client.get("/patient/plans", headers=h).json()["earlier"]["genders"] == ["F"]
+
+
+def test_claim_mail_reaches_a_demo_patient_who_bought_another_policy(client):
+    from app import notify
+    no = client.post("/patient/me/policies", json={**BUY, "confirm_dob": True}, headers=patient_headers(client, "anita")).json()["policy_no"]
+    assert notify.patient_email(no) == "anita.deshmukh@example.com"

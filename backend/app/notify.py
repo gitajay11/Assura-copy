@@ -51,13 +51,18 @@ def patient_email(policy_no: str) -> str:
 
 
 def _bought_by_email(policy_no: str) -> str:
-    """The e-mail of the signed-up patient who bought this policy in the portal, if any."""
+    """The e-mail of the patient who bought this policy in the portal, if any: a signed-up account or a seeded demo one."""
     if not policy_no:
         return ""
     with Session(models.engine) as s:
         bought = s.exec(select(models.PurchasedPolicy).where(models.PurchasedPolicy.policy_no == policy_no)).first()
-        acct = s.exec(select(models.PatientAccount).where(models.PatientAccount.patient_id == bought.patient_id)).first() if bought else None
-    return acct.email if acct else ""
+        if not bought:
+            return ""
+        acct = s.exec(select(models.PatientAccount).where(models.PatientAccount.patient_id == bought.patient_id)).first()
+    if acct:
+        return acct.email
+    return next((u["login_id"] for u in auth.users("patient").values()
+                 if u.get("patient_id") == bought.patient_id and "@" in u.get("login_id", "")), "")
 
 
 def _money(n) -> str:
