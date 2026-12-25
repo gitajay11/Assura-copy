@@ -1,6 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 import { Card, CardBody, CardHeader } from "./ui/ui";
-import { t, tx } from "../lib/i18n";
+import { noteText, t, tx } from "../lib/i18n";
 
 /**
  * Why a claim was rejected: the policy rules that applied (with the clause quoted) and the reviewer's optional
@@ -16,7 +16,7 @@ export default function RejectionCard({ rej, audience = "patient", provider, can
         {rej.reviewer_note && (
           <div className="rounded-lg border-l-4 border-red-300 bg-red-50/50 px-4 py-3">
             <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-red-800">{t("A note from the insurer's reviewer")}</div>
-            <p className="whitespace-pre-line text-sm text-slate-700">{rej.reviewer_note}</p>
+            <p className="whitespace-pre-line text-sm text-slate-700">{noteText(rej.reviewer_note)}</p>
           </div>
         )}
         {rej.reasons.length > 0 ? (

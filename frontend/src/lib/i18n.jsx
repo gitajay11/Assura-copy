@@ -105,6 +105,39 @@ function translate(text, lang) {
   }
   return t(text, undefined, lang);
 }
+const plainDate = (s) => s.replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g, (d) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).replace("Sept", "Sep"));
+const isoDate = (s) => s.replace(/\b(\d\d) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})\b/g,
+  (m, d, mon, y) => `${y}-${String("JanFebMarAprMayJunJulAugSepOctNovDec".indexOf(mon) / 3 + 1).padStart(2, "0")}-${d}`);
+// the PATTERNS templates as patterns themselves, so a sentence written by plainFinding is recognised again
+const PLAIN = PATTERNS.filter(([, key]) => key.endsWith(".")).map(([, key]) =>
+  [new RegExp("^" + key.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{(\w+)\}/g, "(?<$1>.+?)") + "$"), key]);
+
+/** A finding of the rules engine as one plain English sentence: the reviewer's starting point for a note to the patient. */
+export function plainFinding(text) {
+  for (const [re, key, vars] of PATTERNS) {
+    const m = text.match(re);
+    if (m) return plainDate(fill(key, vars(m)));
+  }
+  return plainDate(text);
+}
+
+/** The reviewer's note in the reader's language: drafted sentences are translated, the reviewer's own words stay as written. */
+export function noteText(note) {
+  const whole = (m) => (m && !m.slice(1).some((g) => g.includes(". ")) ? m : null);     // a name never runs over two sentences
+  const one = (s) => {
+    for (const [re, key] of PLAIN) {
+      const m = whole(s.match(re));
+      if (m) return t(key, Object.fromEntries(Object.entries(m.groups).map(([k, v]) => [k, isoDate(v)])));
+    }
+    for (const [re, key, vars] of PATTERNS) {
+      const m = whole(s.match(re));
+      if (m) return t(key, vars(m));
+    }
+    return s;
+  };
+  const line = (s) => { const said = one(s); return said !== s ? said : s.replace(/\. (?=[A-Z])/g, ".\u0000").split("\u0000").map(one).join(" "); };
+  return pretty(note.split("\n").map(line).join("\n"));
+}
 export const tFor = (lang) => (key, vars) => t(key, vars, lang);
 export const locale = () => LANGUAGES[current].locale;
 export const currentLang = () => current;

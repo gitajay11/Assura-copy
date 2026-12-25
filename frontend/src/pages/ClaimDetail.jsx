@@ -5,7 +5,7 @@ import { api, insurerAuth } from "../lib/api";
 import { cn, codeName, isPre, kindLabel, label, rupees } from "../lib/utils";
 import { Badge, Button, Card, CardBody, CardHeader, Input, Textarea } from "../components/ui/ui";
 import { ConfChip, ErrorBox, Loading, Meter, RecBadge, Stages, StateBadge } from "../components/shared";
-import { locale, pretty, t, tx } from "../lib/i18n";
+import { locale, plainFinding, pretty, t, tx } from "../lib/i18n";
 import DocumentViewer from "../components/DocumentViewer";
 import { AppealFiles } from "../components/AppealCard";
 
@@ -332,7 +332,7 @@ export function ReviewerPanel({ d, busy, run }) {
   const firstReviewer = personOf(ap?.first_decision?.reviewer);
   const samePerson = !!ap && sameName(firstReviewer, reviewer.trim() || defaultReviewer());     // the server refuses this too
   // the findings the patient will see anyway; offered as a starting point the reviewer can edit
-  const findings = (d.evaluation?.rule_results || []).filter((r) => r.status !== "PASS" && ["R01", "R02", "R03", "R04", "R05", "R09"].includes(r.rule_id.slice(0, 3))).map((r) => r.evidence.replace(" Reviewer to confirm the link.", ""));
+  const findings = (d.evaluation?.rule_results || []).filter((r) => r.status !== "PASS" && ["R01", "R02", "R03", "R04", "R05", "R09"].includes(r.rule_id.slice(0, 3))).map((r) => plainFinding(r.evidence.replace(" Reviewer to confirm the link.", "")));
   const [confirmRisk, setConfirmRisk] = useState(false);
   const rename = (v) => { setReviewer(v); try { localStorage.setItem(NAME_KEY, v.trim()); } catch { /* not remembered */ } };
   const act = (action, extra = {}) => run(() => api.decide(d.id, { action, reviewer: reviewer.trim() || defaultReviewer(), reason, query_text: queryText, patient_note: action === "reject" ? patientNote : "", ...extra }));
@@ -356,7 +356,7 @@ export function ReviewerPanel({ d, busy, run }) {
         <div className="space-y-1 rounded-lg border border-red-100 bg-red-50/40 p-3">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-red-800">{ap ? t("If rejecting: explanation for the patient (required for an appeal)") : t("If rejecting: explanation for the patient (optional)")}</span>
-            {findings.length > 0 && <button type="button" onClick={() => setPatientNote(findings.join(" "))} className="text-teal-700 hover:underline">{t("Draft from findings")}</button>}
+            {findings.length > 0 && <button type="button" onClick={() => setPatientNote(findings.join("\n"))} className="text-teal-700 hover:underline">{t("Draft from findings")}</button>}
           </div>
           <Textarea rows={3} value={patientNote} onChange={(e) => setPatientNote(e.target.value)}
             placeholder={t("Plain words for the patient. Shown in their portal together with the policy rules that applied.")} />

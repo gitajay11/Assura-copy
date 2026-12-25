@@ -163,3 +163,34 @@ def test_mails_and_assistant_speak_about_the_appeal(ctx):
         decide(client, i, cid, "reject", "Ravi Menon", patient_note=NOTE)
         assert "appeal not accepted" in last().subject and "Ombudsman" in last().body_text and NOTE in last().body_text
         assert "Ombudsman" in fact()["appeal"]
+
+
+DRAFT = ("Only 10 days since the policy started on 15 Nov 2026; a 30-day initial waiting period applies.\n"
+         "Cataract has a 24-month waiting period; only 0 months have passed since 15 Nov 2026.")
+
+
+def test_appeal_mails_name_the_appeal_translate_the_drafted_note_and_write_dates_one_way(ctx):
+    import re
+    client, cid, h, i, p = ctx
+    client.put("/patient/me/mail-language", headers=p, json={"lang": "both"})
+    appeal(client, p, cid)
+    decide(client, i, cid, "reject", "Vikram Shah", patient_note=DRAFT + "\nPlease call us. We will help.")
+    with Session(models.engine) as s:
+        opened, decided = s.exec(select(EmailLog).where(EmailLog.claim_id == cid).order_by(EmailLog.id)).all()[-2:]
+    for m in (opened, decided):
+        assert not re.search(r"\d{4}-\d{2}-\d{2}", m.subject + m.body_text + m.body_html)
+    assert opened.body_text.count("You appealed: with a new reviewer") == 1
+    ta, en = decided.body_text.split("-" * 40)
+    history = en.split("Timeline")[1]
+    assert history.index("Rejected") < history.index("You appealed") < history.index("Appeal not accepted")
+    assert "நீங்கள் மேல்முறையீடு செய்தீர்கள்" in ta and "மேல்முறையீடு ஏற்கப்படவில்லை" in ta.split("இதுவரை நடந்தவை")[1]
+    assert DRAFT.split("\n")[0] in en
+    assert "Only 10 days" not in ta and "15 நவம்பர் 2026 அன்று தொடங்கி 10 நாட்களே" in ta and "24 மாதக்" in ta
+    assert "Please call us. We will help." in ta                 # the reviewer's own words are never changed
+
+
+def test_an_older_note_in_the_engines_words_is_translated_too():
+    from app.mailtext import note_text
+    old = "Only 2 days since inception 2026-12-24; 30-day initial wait applies. Cataract is under a 24-month waiting period; only 0 months since inception 2026-12-24."
+    said = note_text(old, "ta")
+    assert "inception" not in said and "applies" not in said and note_text(old, "en") == old

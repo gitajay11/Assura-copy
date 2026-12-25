@@ -24,7 +24,7 @@ from . import audit, auth, claims, models
 from .config import settings
 from .engine.refdata import load
 from .fmt import rs
-from .mailtext import CHOICES, local_date, translator
+from .mailtext import CHOICES, local_date, nice_dates, note_text, translator
 from .models import ClaimRow, EmailLog
 from .schemas import ClaimState as S
 from .tracker import aware
@@ -198,6 +198,7 @@ class Part(NamedTuple):
 
 def _compose(parts: list[Part]) -> tuple[str, str, str]:
     """(subject, plain text, html): one mail, with each chosen language below the other under a single header."""
+    parts = [p._replace(**{k: nice_dates(getattr(p, k), p.lang) for k in ("subject", "text", "body")}) for p in parts]
     subject = " / ".join([parts[0].subject] + [p.subject.removeprefix("Assura · ") for p in parts[1:]])
     text = f"\n\n{'-' * 40}\n\n".join(p.text for p in parts)
     rule = "<div style='margin:30px 0 24px;border-top:3px solid #bae6fd;font-size:0;line-height:0'>&nbsp;</div>"
@@ -221,9 +222,20 @@ def _hello(T, name: str, para: str) -> str:
 
 
 def _history(s: Session, claim_id: int, T, lang: str) -> list[tuple[str, str]]:
-    return [(local_date(_when(a.ts), lang), T("Claim received") if a.action == "claim_submitted" else T(STEP.get(a.after, a.after.title())))
-            for a in audit.trail(s, claim_id)
-            if a.action == "claim_submitted" or (a.action == "state_change" and a.after in SHOWN_IN_HISTORY)]
+    out, appealed = [], False
+    for a in audit.trail(s, claim_id):
+        if a.action == "claim_submitted":
+            label = "Claim received"
+        elif a.action == "state_change" and a.after in SHOWN_IN_HISTORY:
+            label = STEP.get(a.after, a.after.title())
+            if a.actor == "patient" and a.after == "REVIEWER_QUEUE":
+                appealed, label = True, "You appealed: with a new reviewer"
+            elif appealed:
+                label = {"APPROVED": "Appeal accepted", "REJECTED": "Appeal not accepted"}.get(a.after, label)
+        else:
+            continue
+        out.append((local_date(_when(a.ts), lang), T(label)))
+    return out
 
 
 def build(s: Session, row: ClaimRow, state: S, choice: str = "en") -> tuple[str, str, str]:
@@ -266,7 +278,7 @@ def _claim_part(s: Session, row: ClaimRow, state: S, lang: str) -> Part:
                  [(T("Claimed"), rs(bd["claimed"])), (T("Insurer pays"), rs(bd["payable"])), (T("You pay"), rs(bd["patient_owes"]))])
         disallowed = [dict(d, reason=T(d["reason"])) for d in bd.get("disallowed") or []]
     reasons = [dict(r, title=T(r["title"]), detail=T(r["detail"])) for r in (rej or {}).get("reasons") or []]
-    note = (rej or {}).get("reviewer_note") or ""
+    note = note_text((rej or {}).get("reviewer_note") or "", lang)
     hist = _history(s, row.id, T, lang)
     link = f"{settings.public_app_url.rstrip('/')}/patient/claims/{row.id}"
     help_text, help_html = _support(T)
@@ -285,7 +297,7 @@ def _claim_part(s: Session, row: ClaimRow, state: S, lang: str) -> Part:
     if reasons:
         t += [T("Why it was rejected")] + [f"  {r['title']}: {r['detail']}{clause(r['clause_id'])}" + (f"\n    \"{r['clause_text']}\"" if r.get("clause_text") else "") for r in reasons] + [""]
     if note:
-        t += [T("Note from the reviewer"), f"  {note}", ""]
+        t += [T("Note from the reviewer")] + [f"  {x}" for x in note.split("\n")] + [""]
     if hist:
         t += [T("Timeline")] + [f"  {w} - {lbl}" for w, lbl in hist] + [""]
     if help_text:
@@ -306,7 +318,7 @@ def _claim_part(s: Session, row: ClaimRow, state: S, lang: str) -> Part:
             f"<div style='margin:0 0 10px;padding:10px 12px;border-left:4px solid #dc2626;background:#fef2f2'><strong>{e(r['title'])}</strong><br>{e(r['detail'])}{grey(r['clause_id'])}"
             + (f"<br><em style='color:#475569'>&ldquo;{e(r['clause_text'])}&rdquo;</em>" if r.get("clause_text") else "") + "</div>" for r in reasons)))
     if note:
-        body.append(_section(T("Note from the reviewer"), f"<p style='margin:0'>{e(note)}</p>"))
+        body.append(_section(T("Note from the reviewer"), f"<p style='margin:0'>{e(note).replace(chr(10), '<br>')}</p>"))
     body.append(_section(T("Details"), _table(rows)))
     if hist:
         body.append(_section(T("Timeline"), _table(hist)))

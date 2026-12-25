@@ -2,6 +2,7 @@
 without a translation simply stays in English. The policy clauses are quoted in their original English wording."""
 import json
 import re
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Callable
@@ -56,6 +57,40 @@ def translator(lang: str) -> Callable[..., str]:
         return fill(text, v)
 
     return T
+
+
+# the same sentences in the plain English that "Draft from findings" writes, so a drafted note is recognised again
+_HOLE = re.compile(r"\\{(\w+)\\}")
+PLAIN = [(re.compile("^" + _HOLE.sub(r"(?P<\1>.+?)", re.escape(key)) + "$"), key) for _, key, _ in PATTERNS if key.endswith(".")]
+
+
+def note_text(note: str, lang: str) -> str:
+    """The reviewer's note in the patient's language. Sentences drafted from the findings are known and get translated;
+    whatever the reviewer wrote in their own words is never changed."""
+    words, T = _words(lang) if lang != "en" else {}, translator(lang)
+
+    def one(s: str) -> str:
+        for rx, key, names in [(rx, key, list(rx.groupindex)) for rx, key in PLAIN] + PATTERNS:
+            m = rx.match(s)
+            if m and key in words and not any(". " in g for g in m.groups()):      # a name never runs over two sentences
+                return local_date(T(key, **dict(zip(names, m.groups()))), lang)
+        return s
+
+    def line(s: str) -> str:
+        said = one(s)
+        return said if said != s else " ".join(one(x) for x in re.split(r"(?<=\.) (?=[A-Z])", s))
+
+    return "\n".join(line(x) for x in note.split("\n")) if words else note
+
+
+def nice_dates(text: str, lang: str) -> str:
+    """Every 2026-12-26 in a mail as 26 Dec 2026, like the other dates in it."""
+    def one(m: re.Match) -> str:
+        try:
+            return local_date(date.fromisoformat(m[0]).strftime("%d %b %Y"), lang)
+        except ValueError:
+            return m[0]
+    return re.sub(r"(?<![\w-])\d{4}-\d{2}-\d{2}(?![\w-])", one, text)
 
 
 def local_date(text: str, lang: str) -> str:
