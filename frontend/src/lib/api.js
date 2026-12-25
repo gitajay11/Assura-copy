@@ -62,6 +62,16 @@ async function openDocument(role, url) {
   window.open(URL.createObjectURL(await r.blob()), "_blank");
 }
 
+// fetch a protected file and save it on the device under the given name
+async function saveFile(role, path, name) {
+  const { url } = await documentBlob(role, BASE + path);
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);     // phones may still be reading it
+}
+
 // the same protected file as an object URL for the in-page viewer (the viewer revokes it)
 async function documentBlob(role, url) {
   const a = STORES[role].get();
@@ -113,6 +123,8 @@ export const api = {
   patientLogin: (identifier, password) => req("/patient/login", json({ identifier, password })),
   patientSignup: (body) => req("/patient/signup", json(body)),
   patientPlans: (dob) => req(`/patient/plans${dob ? `?dob=${encodeURIComponent(dob)}` : ""}`, {}, P),
+  downloadPlanBrochure: (plan, age) => saveFile("patient", `/patient/plans/brochure?plan=${encodeURIComponent(plan)}${age ? `&age=${age}` : ""}`, `${plan.replace(/ /g, "-")}-brochure.pdf`),
+  downloadPolicy: (no) => saveFile("patient", `/patient/me/policies/${encodeURIComponent(no)}/document`, `${no}.pdf`),
   patientPlanDetails: (plan) => req(`/patient/plans/details?plan=${encodeURIComponent(plan)}`, {}, P),
   patientBuyPolicy: (body) => req("/patient/me/policies", json(body), P),
   patientAsk: (question, lang, history = []) => req("/patient/me/assistant", json({ question, lang, history }), P),

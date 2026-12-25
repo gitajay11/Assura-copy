@@ -1,0 +1,64 @@
+{
+ "model_requested": "openai/gpt-oss-120b",
+ "model_used": "openai/gpt-oss-120b",
+ "primed_from": "scripts/generate_sakthi_sets.py: ground truth of the generated document, not a model call",
+ "response": {
+  "fields": {
+   "patient_name": {
+    "value": "Sakthi Barathan",
+    "confidence": 0.99,
+    "snippet": "Patient Sakthi Barathan DOB / Age 2004-05-05 / 22"
+   },
+   "patient_dob": {
+    "value": "2004-05-05",
+    "confidence": 0.99,
+    "snippet": "Patient Sakthi Barathan DOB / Age 2004-05-05 / 22"
+   },
+   "patient_age": {
+    "value": 22,
+    "confidence": 0.99,
+    "snippet": "Patient Sakthi Barathan DOB / Age 2004-05-05 / 22"
+   },
+   "policy_no": {
+    "value": "ASR-HLT-26-0140",
+    "confidence": 0.99,
+    "snippet": "Policy No ASR-HLT-26-0140 Sex F"
+   },
+   "hospital": {
+    "value": "Sunrise Multispeciality Hospital, Pune",
+    "confidence": 0.99,
+    "snippet": "Sunrise Multispeciality Hospital, Pune"
+   },
+   "diagnosis": {
+    "value": "Acute appendicitis",
+    "confidence": 0.99,
+    "snippet": "Acute appendicitis"
+   },
+   "procedure": {
+    "value": "Laparoscopic appendectomy",
+    "confidence": 0.99,
+    "snippet": "Laparoscopic appendectomy"
+   },
+   "admission_date": {
+    "value": "2026-11-18",
+    "confidence": 0.99,
+    "snippet": "Admission 2026-11-18 Discharge 2026-11-21"
+   },
+   "discharge_date": {
+    "value": "2026-11-21",
+    "confidence": 0.99,
+    "snippet": "Admission 2026-11-18 Discharge 2026-11-21"
+   },
+   "length_of_stay": {
+    "value": 3,
+    "confidence": 0.99,
+    "snippet": "Length of stay 3 night(s) Treating Dr. Dr. A. Kapoor"
+   },
+   "los_justification": {
+    "value": null,
+    "confidence": 1.0,
+    "snippet": ""
+   }
+  }
+ }
+}

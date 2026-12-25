@@ -66,7 +66,7 @@ def test_two_purchases_get_different_numbers(client):
 def test_a_demo_patient_can_buy_too_and_keeps_old_policies(client):
     h = patient_headers(client, "anita")
     before = len(client.get("/patient/me", headers=h).json()["policies"])
-    assert client.post("/patient/me/policies", json=BUY, headers=h).status_code == 201
+    assert client.post("/patient/me/policies", json={**BUY, "confirm_dob": True}, headers=h).status_code == 201
     assert len(client.get("/patient/me", headers=h).json()["policies"]) == before + 1
 
 
@@ -129,3 +129,60 @@ def test_claim_mail_reaches_a_patient_who_bought_the_policy_in_the_portal(client
     h = new_patient(client)
     no = client.post("/patient/me/policies", json=BUY, headers=h).json()["policy_no"]
     assert notify.patient_email(no) == "meera@example.com"
+
+
+def pdf_text(r):
+    import fitz
+    assert r.status_code == 200 and r.headers["content-type"] == "application/pdf" and r.content[:5] == b"%PDF-"
+    return " ".join(" ".join(page.get_text() for page in fitz.open(stream=r.content, filetype="pdf")).split())
+
+
+@pytest.mark.parametrize("spec", purchase.PLANS, ids=lambda p: p["plan"].split()[-1])
+def test_brochure_holds_everything_shown_on_screen(client, spec):
+    h = new_patient(client)
+    ask = dict(plan=spec["plan"])
+    d = client.get("/patient/plans/details", params=ask, headers=h).json()
+    text = pdf_text(client.get("/patient/plans/brochure", params=ask, headers=h))
+    wanted = [x[k] for x in d["benefits"] + d["waiting_periods"] for k in ("label", "value")] + [c["text"] for c in d["clauses"]] + [n["name"] for n in d["network"]]
+    assert [w for w in wanted if w not in text] == []
+    assert all(x in text.lower() for x in d["exclusions"])
+
+
+def test_brochure_premium_follows_age_and_needs_sign_in(client):
+    h = new_patient(client)
+    ask = dict(plan="Assura Shield Gold", age=40)
+    assert "Yearly premium at age 40 Rs. 13,750" in pdf_text(client.get("/patient/plans/brochure", params=ask, headers=h))
+    assert client.get("/patient/plans/brochure", params=ask).status_code == 401
+    assert client.get("/patient/plans/brochure", params=dict(plan="Nope"), headers=h).status_code == 404
+    for lo, hi in __import__("app.brochure", fromlist=["x"]).AGE_BANDS:       # the table must match the real premium steps
+        assert len({purchase.premium(10000, a) for a in range(lo, hi + 1)}) == 1
+
+
+def test_own_policy_downloads_and_nobody_elses(client):
+    h = new_patient(client)
+    no = client.post("/patient/me/policies", json=BUY, headers=h).json()["policy_no"]
+    text = pdf_text(client.get(f"/patient/me/policies/{no}/document", headers=h))
+    d = client.get(f"/patient/me/policies/{no}", headers=h).json()
+    assert no in text and d["holder_name"] in text and d["provider_name"] in text and d["clauses"][-1]["text"] in text
+    assert client.get("/patient/me/policies/ASR-HLT-24-0101/document", headers=h).status_code == 403
+    assert client.get(f"/patient/me/policies/{no}/document").status_code == 401
+
+
+def test_a_different_date_of_birth_needs_a_confirmation(client):
+    h = new_patient(client)
+    buy = lambda **k: client.post("/patient/me/policies", json={**BUY, **k}, headers=h)
+    assert client.get("/patient/plans", headers=h).json()["earlier"] == dict(dobs=[], genders=[])
+    assert buy().status_code == 201 and buy().status_code == 201              # the first purchase, then the same details again
+    r = buy(dob="1991-05-20")
+    assert r.status_code == 409 and "date of birth is different" in r.json()["detail"]
+    assert len(client.get("/patient/me", headers=h).json()["policies"]) == 2     # nothing was bought
+    assert buy(dob="1991-05-20", confirm_dob=True).status_code == 201
+    assert set(client.get("/patient/plans", headers=h).json()["earlier"]["dobs"]) == {"1990-05-20", "1991-05-20"}
+
+
+def test_a_different_gender_is_refused_even_when_confirmed(client):
+    h = new_patient(client)
+    assert client.post("/patient/me/policies", json=BUY, headers=h).status_code == 201
+    r = client.post("/patient/me/policies", json={**BUY, "gender": "M", "confirm_dob": True}, headers=h)
+    assert r.status_code == 400 and "gender does not match" in r.json()["detail"]
+    assert client.get("/patient/plans", headers=h).json()["earlier"]["genders"] == ["F"]

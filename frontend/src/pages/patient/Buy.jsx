@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BackLink } from "../../components/GlassNav";
-import { CheckCircle2, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ShieldCheck } from "lucide-react";
 import PlanDetails from "./PlanDetails";
 import DatePicker, { yearsAgoIso } from "../../components/DatePicker";
 import { api } from "../../lib/api";
 import { cn, rupees } from "../../lib/utils";
 import { Button, Card, CardBody } from "../../components/ui/ui";
 import { ErrorBox, Loading } from "../../components/shared";
+import { niceDate } from "./Dashboard";
 import { t } from "../../lib/i18n";
+
+const GENDER = { F: "Female", M: "Male", O: "Other" };
 
 const sel = (on) => cn("rounded-xl border p-4 text-left transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-sky-600",
   on ? "border-teal-600 bg-teal-50/70 ring-2 ring-teal-600/30" : "border-slate-300 bg-white/70 hover:border-slate-400");
@@ -17,7 +20,7 @@ const sel = (on) => cn("rounded-xl border p-4 text-left transition focus-visible
 export default function Buy() {
   const [cat, setCat] = useState(null);
   const [error, setError] = useState(null);
-  const [f, setF] = useState({ provider: "", plan: "", dob: "", gender: "", declared_ped: [], accept_terms: false });
+  const [f, setF] = useState({ provider: "", plan: "", dob: "", gender: "", declared_ped: [], accept_terms: false, confirm_dob: false });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
   const [tried, setTried] = useState(false);
@@ -27,10 +30,15 @@ export default function Buy() {
   if (!cat && !error) return <Loading />;
   if (!cat) return <ErrorBox error={error} retry />;
 
-  const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setError(null); };
+  const set = (k, v) => { setF((x) => ({ ...x, [k]: v, ...(k === "dob" ? { confirm_dob: false } : {}) })); setError(null); };
+  // the buyer covers themselves, so the details should match their earlier policies (the server checks this too)
+  const { dobs = [], genders = [] } = cat.earlier || {};
+  const otherDob = !!f.dob && dobs.length > 0 && !dobs.includes(f.dob);
+  const otherGender = !!f.gender && genders.length > 0 && !genders.includes(f.gender);
   const plan = cat.plans.find((p) => p.plan === f.plan);
   const missing = !f.provider ? t("Choose an insurance provider") : !f.plan ? t("Choose a plan") : !f.dob ? t("Enter your date of birth")
-    : !f.gender ? t("Choose a gender") : !f.accept_terms ? t("Please accept the terms to continue") : "";
+    : otherDob && !f.confirm_dob ? t("Check the date of birth: it is different from your earlier policy")
+    : !f.gender ? t("Choose a gender") : otherGender ? t("The gender does not match your earlier policy") : !f.accept_terms ? t("Please accept the terms to continue") : "";
 
   const buy = async (e) => {
     e.preventDefault();
@@ -100,8 +108,21 @@ export default function Buy() {
             <div role="group" aria-labelledby="b-g"><span id="b-g" className="mb-1.5 block text-sm font-medium">{t("Gender")}</span>
               <div className="grid grid-cols-3 gap-2">{[["F", "Female"], ["M", "Male"], ["O", "Other"]].map(([v, l]) => (
                 <button type="button" key={v} aria-pressed={f.gender === v} onClick={() => set("gender", v)}
-                  className={cn("h-11 rounded-lg border text-sm font-medium transition", f.gender === v ? "border-teal-600 bg-teal-50/70 text-teal-800 ring-2 ring-teal-600/30" : "border-slate-300 bg-white/70 hover:border-teal-500")}>{t(l)}</button>))}</div></div>
+                  className={cn("h-11 rounded-lg border text-sm font-medium transition", f.gender === v ? "border-teal-600 bg-teal-50/70 text-teal-800 ring-2 ring-teal-600/30" : "border-slate-300 bg-white/70 hover:border-teal-500")}>{t(l)}</button>))}</div>
+              {otherGender && <p role="alert" className="mt-2 flex items-start gap-1.5 text-sm text-red-700"><AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{t("Your earlier policy says {gender}. Please choose the same gender to continue.", { gender: t(GENDER[genders[0]]) })}</span></p>}</div>
           </div>
+          {otherDob && (
+            <div role="alert" className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+              <p className="flex items-start gap-2"><AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span><strong>{t("This date of birth is different. Is it correct?")}</strong><br />{t("Your earlier policy has {old}, and you have now entered {now}.", { old: niceDate(dobs[0]), now: niceDate(f.dob) })}</span></p>
+              {f.confirm_dob
+                ? <p className="flex items-center gap-1.5 font-semibold"><CheckCircle2 size={16} aria-hidden="true" />{t("You confirmed that {now} is correct.", { now: niceDate(f.dob) })}</p>
+                : <div className="flex flex-wrap gap-2">
+                    <Button type="button" onClick={() => set("confirm_dob", true)}>{t("Yes, it is correct")}</Button>
+                    <Button type="button" variant="outline" onClick={() => set("dob", dobs[0])}>{t("No, use {old}", { old: niceDate(dobs[0]) })}</Button>
+                  </div>}
+            </div>)}
           <fieldset><legend className="mb-1.5 text-sm font-medium">{t("Pre-existing conditions (tick any that apply)")}</legend>
             <div className="flex flex-wrap gap-3">{cat.ped_choices.map((c) => (
               <label key={c} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white/70 px-3 text-sm">
@@ -136,7 +157,7 @@ export default function Buy() {
         </div>
         <Button loading={busy}>{t("Buy policy")}</Button>
       </div>
-      {view && <PlanDetails plan={view} premium={view.premium ?? view.base_premium} chosen={f.plan === view.plan} onClose={() => setView(null)} onChoose={(name) => set("plan", name)} />}
+      {view && <PlanDetails plan={view} age={view.age} premium={view.premium ?? view.base_premium} chosen={f.plan === view.plan} onClose={() => setView(null)} onChoose={(name) => set("plan", name)} />}
     </form>
   );
 }

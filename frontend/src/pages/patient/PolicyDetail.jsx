@@ -7,6 +7,7 @@ import { rupees } from "../../lib/utils";
 import { Badge, Card, CardBody, CardHeader } from "../../components/ui/ui";
 import { ErrorBox, Loading } from "../../components/shared";
 import { ClaimCard, CoverRing, niceDate } from "./Dashboard";
+import DownloadButton from "../../components/DownloadButton";
 import { t, tx } from "../../lib/i18n";
 
 const Fact = ({ label, children }) => (
@@ -59,7 +60,10 @@ export default function PatientPolicy() {
             <h1 className="mt-1 text-3xl font-bold">{p.plan}</h1>
             <p className="mt-1 text-sm text-[#e0f2fe]">{t("Policy no. {policy_no}", { policy_no: p.policy_no })}</p>
           </div>
-          <Badge tone={p.status === "Active" ? "green" : "red"}>{t(p.status)}</Badge>
+          <div className="flex flex-col items-start gap-3 sm:items-end">
+            <Badge tone={p.status === "Active" ? "green" : "red"}>{t(p.status)}</Badge>
+            <DownloadButton save={() => api.downloadPolicy(p.policy_no)} label={t("Download policy")} className="bg-[#ffffff] text-[#075985] hover:bg-[#e0f2fe]" />
+          </div>
         </div>
       </section>
 

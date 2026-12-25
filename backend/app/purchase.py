@@ -40,7 +40,7 @@ def catalogue(today: Optional[date] = None, dob: Optional[str] = None) -> list[d
         room, cop = ref.rule("R06_ROOM_RENT", pol), ref.rule("R10_COPAY", pol)
         out.append(dict(
             plan=p["plan"], tagline=p["tagline"], sum_insured=p["sum_insured"], base_premium=p["base_premium"],
-            premium=premium(p["base_premium"], age) if age is not None else None,
+            premium=premium(p["base_premium"], age) if age is not None else None, age=age,
             highlights=[
                 f"Room rent up to {room['room_pct_of_si']:g}% of the sum insured per day",
                 f"Pre-existing diseases covered after {ref.rule('R03_PED_WAIT', pol)['months']} months",
@@ -71,6 +71,26 @@ def validate(provider: str, plan: str, dob: str, gender: str, ped: list[str], to
     if any(x not in PED_CHOICES for x in ped):
         raise ValueError("Choose pre-existing conditions from the list")
     return age
+
+
+class DobDiffers(ValueError):
+    """The date of birth is not the one on the buyer's earlier policies: allowed, but only once they confirm it."""
+
+
+def earlier_details(policy_nos: list[str]) -> dict:
+    """The dates of birth and genders on the policies the buyer already has, newest policy first, without repeats."""
+    book = load().policies
+    old = sorted(filter(None, (book.get(n) for n in policy_nos)), key=lambda p: p.get("inception_date") or "", reverse=True)
+    return {out: list(dict.fromkeys(p[k] for p in old if p.get(k))) for out, k in (("dobs", "dob"), ("genders", "gender"))}
+
+
+def check_same_person(earlier: dict, dob: str, gender: str, confirm_dob: bool = False) -> None:
+    """A buyer covers themselves, so the details should match their earlier policies. A different gender is refused; a
+    different date of birth needs a confirmation (it may be the old one that was typed wrong)."""
+    if earlier["genders"] and gender not in earlier["genders"]:
+        raise ValueError("The gender does not match your earlier policy. Please choose the same gender.")
+    if earlier["dobs"] and dob not in earlier["dobs"] and not confirm_dob:
+        raise DobDiffers("The date of birth is different from your earlier policy. Please check it, or confirm that it is correct.")
 
 
 def issue(s: Session, patient_id: str, holder_name: str, provider: str, plan: str, dob: str, gender: str, ped: list[str],

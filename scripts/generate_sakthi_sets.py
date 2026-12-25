@@ -22,7 +22,7 @@ from app.extract.ingest import load  # noqa: E402
 
 gp.OUT = gp.ROOT / "sample_uploads"
 
-COMMON = dict(patient="Sakthi Barathan", dob="1994-01-15", gender="M", inception="2025-12-01", proc="appendectomy",
+COMMON = dict(patient="Sakthi Barathan", dob="2004-05-05", gender="F", inception="2025-12-01", proc="appendectomy",
               nights=3, room="semi-private", rate=4000, payable=False)
 SETS = [
     gp.S("s01", "sakthi_platinum_clean", "Clean appendectomy on the Platinum plan: in network, room within the cap, all four documents",

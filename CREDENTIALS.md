@@ -42,7 +42,7 @@ patients hold active policies with the two insurers and show different claim sta
 | Vikram Rao | `vikram.rao@example.com` | `9000000104` | `Vikram#2026` | `ASR-HLT-23-0104` (Jeevan Care) | 1 active claim waiting on the hospital for documents |
 | Manoj Gupta | `manoj.gupta@example.com` | `9000000111` | `Manoj#2026` | `ASR-HLT-23-0111` (Arogya Shield) | 1 active claim: approved, settlement being prepared |
 | Nila | `nila@example.com` | `9000000130` | `Nila#2026` | `ASR-HLT-26-0130` (Arogya Shield), `ASR-HLT-26-0131` (Jeevan Care), `ASR-HLT-26-0132` (Arogya Shield) | three new policies, one per plan (Gold, Silver, Platinum) and no claims yet: raise one from the hospital portal |
-| Sakthi Barathan | `sakthi.barathan@example.com` | `8825866402` | `0987654321` | `ASR-HLT-26-0140` (Arogya Shield), `ASR-HLT-26-0141` (Jeevan Care) | a Platinum and a Silver policy, no claims yet: upload sample_uploads/sakthi_platinum_clean (settles cleanly) and sakthi_silver_flawed (raises errors) |
+| Sakthi Barathan | `sakthibarathan5504@gmail.com` | `8825866402` | `0987654321` | `ASR-HLT-26-0140` (Arogya Shield), `ASR-HLT-26-0141` (Jeevan Care) | a Platinum and a Silver policy, no claims yet: upload sample_uploads/sakthi_platinum_clean (settles cleanly) and sakthi_silver_flawed (raises errors) |
 | AJAYKUMAR A | `ajaystark01@gmail.com` | `9000000150` | `0987654321` | `ASR-HLT-26-0150` to `0155`: Gold, Silver and Platinum, each with Arogya Shield and Jeevan Care | six policies, no claims yet: upload the sets in sample_uploads (a01 to a08: a clean and a flawed claim per plan, plus two pre-authorizations, see below); status emails go to this address |
 
 ## Claim tracking without signing in (no password)
@@ -57,8 +57,8 @@ Open `/track` and enter the policy number and the policy holder's date of birth.
 | `ASR-HLT-26-0130` | `1993-09-17` | Nila | Arogya Shield |
 | `ASR-HLT-26-0131` | `1993-09-17` | Nila | Jeevan Care |
 | `ASR-HLT-26-0132` | `1993-09-17` | Nila | Arogya Shield |
-| `ASR-HLT-26-0140` | `1994-01-15` | Sakthi Barathan | Arogya Shield |
-| `ASR-HLT-26-0141` | `1994-01-15` | Sakthi Barathan | Jeevan Care |
+| `ASR-HLT-26-0140` | `2004-05-05` | Sakthi Barathan | Arogya Shield |
+| `ASR-HLT-26-0141` | `2004-05-05` | Sakthi Barathan | Jeevan Care |
 | `ASR-HLT-26-0150` | `1995-03-12` | AJAYKUMAR A | Arogya Shield |
 | `ASR-HLT-26-0151` | `1995-03-12` | AJAYKUMAR A | Jeevan Care |
 | `ASR-HLT-26-0152` | `1995-03-12` | AJAYKUMAR A | Arogya Shield |

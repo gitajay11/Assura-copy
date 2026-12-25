@@ -4,13 +4,13 @@ import secrets
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from . import assistant, audit, auth, claims, explain, notify, purchase
+from . import assistant, audit, auth, brochure, claims, explain, notify, purchase
 from .config import settings
 from .engine import refdata
 from . import llm
@@ -338,7 +338,7 @@ def patient_plans(dob: str = "", user: dict = Depends(auth.current_patient)):
     except ValueError:
         plans = purchase.catalogue()
     return dict(providers=[dict(id=p["id"], name=p["name"]) for p in ref.providers.values()], plans=plans,
-                ped_choices=purchase.PED_CHOICES, min_age=purchase.MIN_AGE, max_age=purchase.MAX_AGE)
+                earlier=purchase.earlier_details(user["policies"]), ped_choices=purchase.PED_CHOICES, min_age=purchase.MIN_AGE, max_age=purchase.MAX_AGE)
 
 
 @router.get("/patient/plans/details")
@@ -350,6 +350,19 @@ def patient_plan_details(plan: str, user: dict = Depends(auth.current_patient)):
     return dict(plan=plan, tagline=spec["tagline"], **claims.policy_terms(dict(plan=plan, sum_insured=spec["sum_insured"])))
 
 
+def _pdf(data: bytes, name: str) -> Response:
+    return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@router.get("/patient/plans/brochure")
+def patient_plan_brochure(plan: str, age: Optional[int] = Query(None, ge=purchase.MIN_AGE, le=purchase.MAX_AGE), user: dict = Depends(auth.current_patient)):
+    """The same details as a PDF to keep or share; with an age, the premium for that age is on the front."""
+    try:
+        return _pdf(brochure.plan_pdf(plan, age), f"{plan.replace(' ', '-')}-brochure.pdf")
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+
 class PolicyPurchase(BaseModel):
     provider: str
     plan: str
@@ -357,6 +370,7 @@ class PolicyPurchase(BaseModel):
     gender: str               # M / F / O
     declared_ped: list[str] = []
     accept_terms: bool = False
+    confirm_dob: bool = False   # "yes, this date of birth is right" when it differs from an earlier policy
 
 
 @router.post("/patient/me/policies", status_code=201)
@@ -365,8 +379,12 @@ def patient_buy_policy(body: PolicyPurchase, user: dict = Depends(auth.current_p
     if not body.accept_terms:
         raise HTTPException(400, "Please accept the terms to continue")
     try:
+        purchase.validate(body.provider, body.plan, body.dob, body.gender, body.declared_ped)
+        purchase.check_same_person(purchase.earlier_details(user["policies"]), body.dob, body.gender, body.confirm_dob)
         row = purchase.issue(s, user["patient_id"], user["name"], body.provider, body.plan, body.dob, body.gender,
                              body.declared_ped)
+    except purchase.DobDiffers as e:
+        raise HTTPException(409, str(e))
     except ValueError as e:
         raise HTTPException(400, str(e))
     s.commit()
@@ -383,6 +401,12 @@ def patient_my_policy(policy_no: str, user: dict = Depends(auth.current_patient)
     if not detail:
         raise HTTPException(404, "Policy not found")
     return detail
+
+
+@router.get("/patient/me/policies/{policy_no}/document")
+def patient_policy_document(policy_no: str, user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
+    """The patient's own policy (schedule, cover, wording) as a PDF."""
+    return _pdf(brochure.policy_pdf(patient_my_policy(policy_no, user, s)), f"{policy_no}.pdf")
 
 
 @router.get("/patient/me/claims")

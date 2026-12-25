@@ -5,6 +5,7 @@ import { api } from "../../lib/api";
 import { rupees } from "../../lib/utils";
 import { Button } from "../../components/ui/ui";
 import { ErrorBox, Loading } from "../../components/shared";
+import DownloadButton from "../../components/DownloadButton";
 import { t } from "../../lib/i18n";
 
 const Block = ({ title, children }) => (
@@ -12,7 +13,7 @@ const Block = ({ title, children }) => (
 );
 
 /** Everything about a plan before buying it, in a dialog: benefits, waiting periods, exclusions, the policy wording and the network. */
-export default function PlanDetails({ plan, premium, chosen, onClose, onChoose }) {
+export default function PlanDetails({ plan, premium, age, chosen, onClose, onChoose }) {
   const [d, setD] = useState(null);
   const [error, setError] = useState(null);
   const closeRef = useRef(null);
@@ -29,12 +30,13 @@ export default function PlanDetails({ plan, premium, chosen, onClose, onChoose }
 
   // a portal: the page content has an animated transform, which would otherwise pin the overlay inside it
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-labelledby="pd-title" className="fade-up flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl">
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-5">
-          <div>
+          <div className="min-w-0 flex-1 space-y-1">
             <h2 id="pd-title" className="text-xl font-semibold">{plan.plan}</h2>
             <p className="text-sm text-slate-600">{plan.tagline} · {rupees(plan.sum_insured)} {t("cover")} · <strong>{rupees(premium)}</strong> {t("per year")}</p>
+            <div className="pt-2"><DownloadButton save={() => api.downloadPlanBrochure(plan.plan, age)} label={t("Download brochure")} className="border border-teal-600/40 text-teal-700 hover:bg-teal-50" /></div>
           </div>
           <button ref={closeRef} onClick={onClose} aria-label={t("Close")} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"><X size={18} aria-hidden="true" /></button>
         </div>
