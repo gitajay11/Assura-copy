@@ -107,6 +107,15 @@ class StoredFile(SQLModel, table=True):
     data: bytes = Field(sa_column=Column(LargeBinary, nullable=False))
 
 
+class AppealFile(SQLModel, table=True):
+    """A document the patient attached to an appeal. Kept apart from the hospital's files on purpose: it is evidence for the
+    human reviewer and never goes through extraction, so a patient's upload cannot change what the rules engine read."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    claim_id: int = Field(index=True)
+    name: str
+    data: bytes = Field(sa_column=Column(LargeBinary, nullable=False))
+
+
 class PatientAccount(SQLModel, table=True):
     """A patient who signed up in the portal. Kept in the database (not a file) so sign-ups survive a restart on a host
     with a temporary disk. Only a salted PBKDF2 hash of the password is stored. Email and mobile are stored in their

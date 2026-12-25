@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, ExternalLink, FileText, Keyboard, Search, X, Maximize2 } from "lucide-react";
 import { api } from "../lib/api";
-import { cn, isPre, kindLabel, label, rupees, stageStamps, timeAgo } from "../lib/utils";
+import { cn, codeName, isPre, kindLabel, label, rupees, stageStamps, timeAgo } from "../lib/utils";
 import { Badge, Button, Card } from "../components/ui/ui";
-import { ConfChip, ErrorBox, Meter, RecBadge, Skeleton, StateBadge, Timeline } from "../components/shared";
-import { Audit, Breakdown, Extracted, Flags, HospitalPanel, Recommendation, ReviewerPanel, Rules } from "./ClaimDetail";
+import { ConfChip, ErrorBox, Meter, RecBadge, Skeleton, StateBadge, TimeLimit, Timeline } from "../components/shared";
+import { AppealPanel, Audit, Breakdown, Extracted, Flags, HospitalPanel, Recommendation, ReviewerPanel, Rules } from "./ClaimDetail";
 import { t, tx } from "../lib/i18n";
 import DocumentViewer from "../components/DocumentViewer";
 
@@ -64,6 +64,7 @@ function QueueRail({ list, activeId, q, setQ, pendingOnly, setPendingOnly, pendi
               <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-600">
                 <span className="font-medium">#{c.id}</span>
                 {isPre(c) && <span className="rounded bg-sky-100 px-1 font-medium text-sky-800">{t("Pre-auth")}</span>}
+                {c.appeal === "open" && <span className="rounded bg-sky-100 px-1 font-medium text-sky-800">{t("Appeal")}</span>}
                 <span className="truncate">{c.hospital}</span>
               </div>
               <div className="mt-1.5 flex items-center justify-between gap-2">
@@ -120,7 +121,7 @@ function BillView({ d, focus }) {
     <div ref={root} className="h-full overflow-auto">
       <table className="w-full text-left text-sm">
         <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
-          <tr><th className="px-4 py-2">{t("Bill line")}</th><th>{t("Category")}</th><th className="text-right">{t("Qty")}</th><th className="px-4 text-right">{t("Amount")}</th></tr>
+          <tr><th className="px-4 py-2">{t("Bill line")}</th><th className="max-sm:hidden">{t("Category")}</th><th className="text-right">{t("Qty")}</th><th className="px-4 text-right">{t("Amount")}</th></tr>
         </thead>
         <tbody>
           {lines.map((l, i) => (
@@ -130,13 +131,13 @@ function BillView({ d, focus }) {
                 {l.description}
                 {hit[l.description] && <Badge tone="red" className="ml-2">{t("cl. {clause_id}", { clause_id: hit[l.description].clause_id })}</Badge>}
               </td>
-              <td className="text-slate-600">{l.category}</td>
+              <td className="text-slate-600 max-sm:hidden">{label(l.category)}</td>
               <td className="text-right">{l.qty}</td>
               <td className="px-4 text-right tabular">{rupees(l.amount)}</td>
             </tr>
           ))}
         </tbody>
-        <tfoot><tr className="border-t-2 border-slate-200 font-semibold"><td className="px-4 py-2" colSpan={3}>{t("Total of lines")}</td><td className="px-4 text-right tabular">{rupees(total)}</td></tr></tfoot>
+        <tfoot><tr className="border-t-2 border-slate-200 font-semibold"><td className="px-4 py-2" colSpan={2}>{t("Total of lines")}</td><td className="max-sm:hidden" /><td className="px-4 text-right tabular">{rupees(total)}</td></tr></tfoot>
       </table>
       {focus && matched === 0 && <p className="m-4 rounded-lg bg-slate-100 p-3 text-sm text-slate-700">{t("This rule is not tied to a single bill line. Its evidence is quoted above.")}</p>}
     </div>
@@ -157,7 +158,7 @@ function Viewer({ d, focus, clearFocus }) {
   const [viewing, setViewing] = useState(null);
 
   return (
-    <section aria-label={t("Documents")} className="flex min-h-[26rem] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <section id="documents" aria-label={t("Documents")} className="scroll-mt-20 flex min-h-[26rem] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="flex items-center gap-2 border-b border-slate-100 p-2">
         <Tabs tabs={tabs} value={tab} onChange={setTab} className="min-w-0 flex-1" />
         {cur && (
@@ -170,9 +171,9 @@ function Viewer({ d, focus, clearFocus }) {
       {focus && (
         <div role="status" className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-950">
           <div className="min-w-0 flex-1">
-            <span className="font-semibold">{label(focus.rule_id.slice(4).toLowerCase())}</span>
+            <span className="font-semibold">{codeName(focus.rule_id)}</span>
             <span className="ml-1.5 text-xs font-medium text-amber-800">{t("clause {clause_id}", { clause_id: focus.clause_id })}</span>
-            <p className="mt-0.5">{focus.evidence}</p>
+            <p className="mt-0.5">{tx(focus.evidence)}</p>
           </div>
           <button onClick={clearFocus} aria-label={t("Clear highlight")} className="rounded-md p-1.5 text-amber-900 hover:bg-amber-100"><X size={16} aria-hidden="true" /></button>
         </div>
@@ -185,6 +186,8 @@ function Viewer({ d, focus, clearFocus }) {
     </section>
   );
 }
+
+const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
 // ------------------------------------------------------------------ right: findings and the decision
 function Analysis({ d, busy, run, focus, onShow, tab, setTab }) {
@@ -203,7 +206,7 @@ function Analysis({ d, busy, run, focus, onShow, tab, setTab }) {
   useEffect(() => { if (!tabs.some((t) => t.id === tab)) setTab("findings"); }, [d.id, d.state]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <section id="analysis" aria-label={t("Claim analysis")} className="scroll-mt-20 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <section id="analysis" aria-label={t("Claim analysis")} className="scroll-mt-20 flex min-h-0 min-w-0 flex-col max-lg:order-first overflow-hidden rounded-xl border border-slate-200 bg-white">
       {dec && tab !== "findings" && (
         <div className="space-y-3 border-b border-slate-100 p-4">
           <div className="flex items-center justify-between gap-2">
@@ -217,7 +220,9 @@ function Analysis({ d, busy, run, focus, onShow, tab, setTab }) {
         </div>
       )}
       <Tabs tabs={tabs} value={tab} onChange={setTab} className="border-b border-slate-100 p-2" />
+      <button type="button" onClick={() => jump("documents")} className="flex min-h-11 items-center justify-center gap-1.5 border-b border-slate-100 text-sm font-medium text-teal-700 hover:bg-teal-50 lg:hidden"><FileText size={15} aria-hidden="true" />{t("See the bill and documents")}</button>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-slate-50/60 p-4">
+        {(tab === "findings" || tab === "decision") && ev.appeal && <AppealPanel d={d} />}
         {tab === "findings" && <>
           {dec && <Recommendation dec={dec} final={ev.final} />}
           {dec?.breakdown && <Breakdown bd={dec.breakdown} pre={isPre(d)} />}
@@ -308,7 +313,8 @@ export default function Workspace() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const onShow = (r) => setFocus((f) => (f?.rule_id === r.rule_id ? null : r));
+  // on a phone the documents are below the findings, so showing evidence also goes there
+  const onShow = (r) => { const off = focus?.rule_id === r.rule_id; setFocus(off ? null : r); if (!off && window.matchMedia("(max-width: 1023px)").matches) jump("documents"); };
 
   return (
     <div className="space-y-3">
@@ -317,6 +323,7 @@ export default function Workspace() {
         {d && <>
           <h1 className="text-lg font-bold sm:text-xl">{kindLabel(d)} #{d.id} · {d.patient || t("Unknown patient")}</h1>
           <StateBadge state={d.state} />
+          <TimeLimit claim={d} />
           <span className="hidden text-sm text-slate-600 md:inline">{d.hospital} · {d.policy_no}</span>
         </>}
         <div className="ml-auto flex items-center gap-1">
@@ -341,7 +348,7 @@ export default function Workspace() {
       <ErrorBox error={error} retry={!d} />
       {d?.tracker?.delay_reason && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{tx(d.tracker.delay_reason)}</p>}
 
-      <div className="grid gap-3 lg:h-[calc(100vh-10.5rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[16.5rem_minmax(0,1fr)_25rem]">
+      <div className="grid grid-cols-1 gap-3 lg:h-[calc(100vh-10.5rem)] lg:min-h-[32rem] lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[16.5rem_minmax(0,1fr)_25rem]">
         <QueueRail list={list && queue} activeId={+id} q={q} setQ={setQ} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} pendingCount={pendingCount} />
         {d ? <>
           <Viewer key={d.id} d={d} focus={focus} clearFocus={() => setFocus(null)} />
@@ -355,7 +362,7 @@ export default function Workspace() {
 
       {d?.state === "REVIEWER_QUEUE" && (
         <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-lg sm:inset-x-0 sm:bottom-0 sm:rounded-none sm:border-x-0 sm:border-b-0 sm:shadow-none lg:hidden">
-          <Button className="w-full" onClick={() => { setTab("decision"); document.getElementById("analysis")?.scrollIntoView({ behavior: "smooth" }); }}>{t("Decide this claim")}</Button>
+          <Button className="w-full" onClick={() => { setTab("decision"); jump("analysis"); }}>{t("Decide this claim")}</Button>
         </div>
       )}
       {toast && (

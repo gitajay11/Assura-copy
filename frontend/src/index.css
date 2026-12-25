@@ -132,3 +132,14 @@ select:disabled { cursor: not-allowed; opacity: 0.6; }
 
 /* A white document page is the brightest thing on a dark screen: dim it a little inside the document viewer. */
 :root[data-theme="dark"] .doc-frame { filter: brightness(0.8); }
+
+/* Rows that slide sideways on a phone; the cut-off item shows there is more. */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Phones: a field with text under 16px makes iPhones zoom in when it is tapped, which shifts the whole screen.
+   Fields and menus also never get wider than the space they are in. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 16px; }
+  select { min-width: 0; max-width: 100%; }
+}

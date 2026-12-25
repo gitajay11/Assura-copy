@@ -5,11 +5,11 @@ import {
   Layers, Search, SlidersHorizontal, Upload, X, XCircle,
 } from "lucide-react";
 import { api, auth } from "../../lib/api";
-import { cn, dueLabel, kindLabel, label, rupees, timeAgo } from "../../lib/utils";
+import { cn, dueLabel, kindLabel, label, niceDate, rupees, timeAgo } from "../../lib/utils";
 import { Badge, Button, Card } from "../../components/ui/ui";
 import { ErrorBox, StatTile, StateBadge } from "../../components/shared";
 import DatePicker from "../../components/DatePicker";
-import { locale, t, tx } from "../../lib/i18n";
+import { t, tx } from "../../lib/i18n";
 
 const TILE_ICONS = { action: AlertCircle, review: Hourglass, approved: CheckCircle2, rejected: XCircle };
 
@@ -38,7 +38,6 @@ const DEFAULTS = { q: "", status: "all", df: "updated", from: "", to: "", sort: 
 
 const localDay = (iso) => (iso ? new Date(iso).toLocaleDateString("en-CA") : "");
 const dayOf = (c, field) => (field === "admission" ? c.admission_date || "" : localDay(field === "submitted" ? c.submitted_at : c.updated_at));
-const niceDate = (d) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString(locale(), { day: "2-digit", month: "short", year: "numeric" }) : "-");
 const isoDaysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString("en-CA"); };
 
 function matchesStatus(c, status) {
@@ -196,7 +195,7 @@ export default function HospitalHome() {
 
       {claims && all.length > 0 && (
         <Card>
-          <dl className="grid divide-y divide-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <dl className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             {[
               [t("Billed to insurers"), rupees(billedTotal), t("discharge claims"), "text-slate-900"],
               [t("Approved for payment"), rupees(insurerPays), awaitingPay ? t("{amt} awaiting settlement", { amt: rupees(awaitingPay) }) : t("all settled"), "text-emerald-700"],
@@ -248,7 +247,7 @@ export default function HospitalHome() {
           </div>
 
           {more && (
-            <div className="grid gap-4 rounded-lg bg-slate-50 p-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 rounded-lg bg-slate-50 p-4 md:grid-cols-2">
               <div className="space-y-2">
                 <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("Date range")}</div>
                 <div className="flex flex-wrap items-center gap-2">

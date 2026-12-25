@@ -75,7 +75,7 @@ def test_unprescribed_drug_and_policy_document_mismatch_are_flagged():
     assert [f.message.split(" (")[0] for f in b.flags] == ["Inj. Meropenem 1g"]
     m = evaluate(process_packet(packet("p20")[1]))
     (f,) = m.flags
-    assert f.kind.value == "MISMATCH" and "300,000" in f.evidence and "500,000" in f.evidence
+    assert f.kind.value == "MISMATCH" and "3,00,000" in f.evidence and "5,00,000" in f.evidence
     assert m.decision.recommendation.value == "QUERY"
 
 
@@ -111,7 +111,7 @@ def test_preauth_lifecycle_through_hospital_insurer_and_patient(client):
     assert d["claim_type"] == "preauth" and d["state"] == "REVIEWER_QUEUE" and d["estimated_cost"] == 86000
     assert len(d["tracker"]["stages"]) == 4 and d["tracker"]["stages"][-1]["label"] == "Authorization decision"
     detail = client.get("/claims/1", headers=ins).json()
-    assert detail["claim_type"] == "preauth" and "Cashless limit Rs.86,000" in detail["evaluation"]["decision"]["explanation"]
+    assert detail["claim_type"] == "preauth" and "Cashless limit Rs. 86,000" in detail["evaluation"]["decision"]["explanation"]
     r = client.post("/claims/1/decision", headers=ins, json={"action": "approve", "reviewer": "r"}).json()
     assert r["state"] == "APPROVED" and "cashless limit 86,000 rupees" in r["pending_action"]
     assert "Raise the discharge claim" in r["pending_action"]

@@ -1,6 +1,6 @@
 """Claim lifecycle service: ingest -> extract -> evaluate -> reviewer decision. Every change is audited."""
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -13,9 +13,10 @@ from .engine.aggregate import evaluate
 from .engine.refdata import load
 from .extract.pipeline import process_packet
 from . import models
-from .models import ClaimRow, Document, FlagRow, Message, RuleResultRow, StoredFile
+from .fmt import rs
+from .models import AppealFile, ClaimRow, Document, FlagRow, Message, RuleResultRow, StoredFile
 from .schemas import ClaimState as S, ClaimType, Evaluation, Recommendation as Rec
-from .tracker import pending_action, tracker
+from .tracker import aware, pending_action, tracker
 
 ALLOWED_EXT = {".pdf", ".jpg", ".jpeg", ".png"}
 # which reviewer action agrees with which AI recommendation (anything else is an override and needs a reason)
@@ -157,7 +158,8 @@ def _persist(s: Session, row: ClaimRow, pe, ev: Evaluation) -> None:
     row.claim_json = c.model_dump_json()
     d = ev.decision
     row.recommendation, row.confidence, row.risk_score = d.recommendation.value, d.confidence, d.risk_score
-    row.decision_json = json.dumps(ev.model_dump(mode="json"))   # a fresh evaluation supersedes any old query/final
+    appeal = _load(row).get("appeal")            # a fresh evaluation supersedes any old query/final, but never the appeal
+    row.decision_json = json.dumps({**ev.model_dump(mode="json"), **({"appeal": appeal} if appeal else {})})
     for tbl in (Document, RuleResultRow, FlagRow):
         s.exec(delete(tbl).where(tbl.claim_id == row.id))
     for dt, de in pe.docs.items():
@@ -201,10 +203,111 @@ def process(s: Session, row: ClaimRow) -> Evaluation:
         if S(row.state) == S.DOCS_CHECK:
             audit.transition(s, row, S.AI_REVIEW, "AI", "documents complete")
         audit.transition(s, row, S.REVIEWER_QUEUE, "AI", "ready for reviewer")
-    row.pending_action = pending_action(S(row.state), ev.missing_docs, "", row.claim_type)
+    row.pending_action = _appeal_action(row) or pending_action(S(row.state), ev.missing_docs, "", row.claim_type)
     s.add(row)
     s.commit()
     return ev
+
+
+# ------------------------------------------------------------------ appeals
+MIN_APPEAL, MAX_APPEAL, MAX_APPEAL_FILES = 20, 2000, 5
+
+
+def open_appeal(row: ClaimRow) -> Optional[dict]:
+    """The appeal still waiting for a decision, or None."""
+    a = _load(row).get("appeal")
+    return a if a and not a.get("outcome") else None
+
+
+def _appeal_action(row: ClaimRow) -> str:
+    """The "what is happening now" line while an appeal is with the reviewer, and after it was turned down."""
+    a = _load(row).get("appeal")
+    if a and not a.get("outcome") and row.state == S.REVIEWER_QUEUE.value:
+        return "Appeal: waiting for a different reviewer to decide"
+    if a and a.get("outcome") == "rejected" and row.state == S.REJECTED.value:
+        return "Appeal not accepted; patient may go to the Insurance Ombudsman"
+    return ""
+
+
+def appeal_view(row: ClaimRow) -> Optional[dict]:
+    """What the patient sees about appealing: whether and until when they can, or how their appeal is going. Reviewer names
+    are internal and left out. None when the claim was never rejected."""
+    a = _load(row).get("appeal")
+    if a:
+        return dict(can_appeal=False, status=a.get("outcome") or "open", reason=a["reason"], files=a["files"],
+                    raised_at=a["raised_at"], decided_at=a.get("decided_at"))
+    if row.state != S.REJECTED.value:
+        return None
+    until = aware(row.updated_at) + timedelta(days=load().rules["appeal"]["window_days"])   # a rejected row was last touched by the rejection
+    return dict(can_appeal=datetime.now(timezone.utc) <= until, status=None, until=until.isoformat())
+
+
+def appeal(s: Session, row: ClaimRow, reason: str, files: Optional[dict[str, bytes]] = None) -> None:
+    """The patient asks for a rejected claim to be looked at again. It goes back to the reviewer queue, where a different
+    reviewer decides. Nothing is re-extracted: the rules' findings stand, and the appeal is new evidence for the human."""
+    reason, files = (reason or "").strip(), files or {}
+    info = appeal_view(row)
+    if not info:
+        raise BadRequest("Only a rejected claim can be appealed")
+    if info["status"]:
+        raise BadRequest("This claim has already been appealed. A claim can be appealed once.")
+    if not info["can_appeal"]:
+        raise BadRequest(f"The time to appeal is over (within {load().rules['appeal']['window_days']} days of the decision)")
+    if len(reason) < MIN_APPEAL:
+        raise BadRequest(f"Tell us why you think the decision is wrong (at least {MIN_APPEAL} characters)")
+    if len(reason) > MAX_APPEAL:
+        raise BadRequest(f"Please keep your reason under {MAX_APPEAL} characters")
+    if files:
+        if len(files) > MAX_APPEAL_FILES:
+            raise BadRequest(f"Too many files (maximum {MAX_APPEAL_FILES})")
+        check_files(files)
+    newer = _newer_claim(s, row)
+    if newer:
+        raise BadRequest(f"The hospital has already sent this treatment again as claim {newer}. Follow that claim instead.")
+    dec = _load(row)
+    first = dec.pop("final", None) or {}
+    names = []
+    for name, data in files.items():
+        s.add(AppealFile(claim_id=row.id, name=Path(name).name, data=data))
+        names.append(Path(name).name)
+    dec["appeal"] = dict(reason=reason, files=names, raised_at=datetime.now(timezone.utc).isoformat(), outcome=None,
+                         first_decision=dict(reviewer=first.get("reviewer", ""), note=first.get("patient_note", ""),
+                                             at=aware(row.updated_at).isoformat()))
+    row.decision_json = json.dumps(dec)
+    audit.record(s, row.id, "patient", "appeal_raised", after=", ".join(names), reason=reason)
+    audit.transition(s, row, S.REVIEWER_QUEUE, "patient", "appeal against the rejection")
+    row.pending_action = _appeal_action(row)
+    s.add(row)
+    s.commit()
+
+
+def _newer_claim(s: Session, row: ClaimRow) -> Optional[int]:
+    """A later claim for the same stay that is not rejected: reopening this one too could pay the same treatment twice."""
+    c = json.loads(row.claim_json or "{}")
+    for o in s.exec(select(ClaimRow).where(ClaimRow.id > row.id, OWNER == owner_policy(row), ClaimRow.claim_type == row.claim_type,
+                                           ClaimRow.state != S.REJECTED.value)):
+        if o.hospital == row.hospital and json.loads(o.claim_json or "{}").get("admission_date") == c.get("admission_date"):
+            return o.id
+    return None
+
+
+def appeal_file(s: Session, row: ClaimRow, name: str) -> Optional[bytes]:
+    f = s.exec(select(AppealFile).where(AppealFile.claim_id == row.id, AppealFile.name == name)).first()
+    return f.data if f else None
+
+
+def _person(reviewer: str) -> str:
+    """'  Asha  Rao (login@x)' -> 'asha rao': the name as typed, without the shared account it was typed under."""
+    return " ".join(reviewer.rsplit(" (", 1)[0].split()).casefold()
+
+
+def _check_appeal_decision(ap: dict, action: str, reviewer: str, patient_note: str) -> None:
+    first = (ap.get("first_decision") or {}).get("reviewer", "")
+    if first and _person(first) == _person(reviewer or "unknown"):
+        raise BadRequest(f"{first.rsplit(' (', 1)[0]} rejected this claim, so a different reviewer must decide the appeal. "
+                         "Enter the name of the reviewer who is deciding.")
+    if action == "reject" and not patient_note:
+        raise BadRequest("Write an explanation for the patient: they must be told why the appeal was not accepted")
 
 
 MAX_PATIENT_NOTE = 1000
@@ -224,6 +327,9 @@ def decide(s: Session, row: ClaimRow, action: str, reviewer: str, reason: str = 
     patient_note = (patient_note or "").strip() if action == "reject" else ""
     if len(patient_note) > MAX_PATIENT_NOTE:
         raise BadRequest(f"The note for the patient is too long (maximum {MAX_PATIENT_NOTE} characters)")
+    ap = open_appeal(row)
+    if ap:
+        _check_appeal_decision(ap, action, reviewer, patient_note)
     ai = Rec(row.recommendation)
     actor = f"reviewer:{reviewer or 'unknown'}"
     risky = action == "approve" and high_risk(row)
@@ -250,7 +356,7 @@ def decide(s: Session, row: ClaimRow, action: str, reviewer: str, reason: str = 
                      reason="another claim on this policy used part of the sum insured")
         s.commit()          # keep the corrected amount; the reviewer must look at it and approve again
         raise BadRequest(f"Another approved claim has used part of this policy's cover: the payable amount is now "
-                         f"Rs. {left:,.0f}. Check the new amount and approve again.")
+                         f"{rs(left)}. Check the new amount and approve again.")
     if action == "approve":
         dec["final"] = {"action": action, "reviewer": reviewer, "payable": bd["payable"] if bd else None}
     else:
@@ -258,6 +364,10 @@ def decide(s: Session, row: ClaimRow, action: str, reviewer: str, reason: str = 
         if patient_note:
             dec["final"]["patient_note"] = patient_note
             audit.record(s, row.id, actor, "note_for_patient", after=patient_note, reason="shown in the patient portal")
+    if ap and action != "query":       # a query only pauses the appeal; it comes back to the reviewer afterwards
+        outcome = "approved" if action == "approve" else "rejected"
+        dec["appeal"].update(outcome=outcome, decided_at=datetime.now(timezone.utc).isoformat(), reviewer=reviewer)
+        audit.record(s, row.id, actor, "appeal_decided", "open", outcome, reason or patient_note)
     if action == "query":
         dec["query_text"] = query_text.strip()
         _message(s, row, "hospital", f"Query on claim {row.id}: {query_text.strip()}")
@@ -265,7 +375,7 @@ def decide(s: Session, row: ClaimRow, action: str, reviewer: str, reason: str = 
     audit.transition(s, row, new, actor, reason or action)
     if action == "query":
         audit.transition(s, row, S.AWAITING_HOSPITAL, "system", "query sent to hospital")
-    row.pending_action = pending_action(S(row.state), [], dec.get("query_text", ""), row.claim_type)
+    row.pending_action = _appeal_action(row) or pending_action(S(row.state), [], dec.get("query_text", ""), row.claim_type)
     if row.claim_type == "preauth" and S(row.state) == S.APPROVED:
         limit = (dec["final"].get("payable") or 0)
         row.pending_action = (f"Pre-authorization approved: cashless limit {limit:,.0f} rupees. "
@@ -331,8 +441,13 @@ def summary(row: ClaimRow) -> dict:
                 id=row.id, patient=row.patient, policy_no=row.policy_no, hospital=row.hospital,
                 state=row.state, owner=row.owner, pending_action=row.pending_action,
                 recommendation=row.recommendation, confidence=row.confidence, risk_score=row.risk_score,
-                claim_type=row.claim_type, updated_at=row.updated_at.isoformat(),
-                sla_due_at=row.sla_due_at.isoformat() if row.sla_due_at else None)
+                claim_type=row.claim_type, updated_at=row.updated_at.isoformat(), appeal=_appeal_status(row),
+                sla_due_at=aware(row.sla_due_at).isoformat() if row.sla_due_at else None)
+
+
+def _appeal_status(row: ClaimRow) -> Optional[str]:
+    """open | approved | rejected, or None when the claim was never appealed."""
+    return (appeal_view(row) or {}).get("status")
 
 
 def track(row: ClaimRow) -> dict:
@@ -368,7 +483,7 @@ def hospital_view(s: Session, row: ClaimRow) -> dict:
                   for m in s.exec(select(Message).where(Message.claim_id == row.id, Message.audience == "hospital")
                                   .order_by(Message.id))],
         history=[dict(ts=a.ts.isoformat(), state=a.after) for a in audit.trail(s, row.id) if a.action == "state_change"],
-        tracker=track(row), breakdown=_decided_breakdown(row),
+        tracker=track(row), breakdown=_decided_breakdown(row), appeal=_appeal_status(row),
         rejection=rejection_summary(row),
         rejection_headline=((rejection_summary(row) or {}).get("reasons") or [{}])[0].get("title"))
 
@@ -407,7 +522,7 @@ def patient_card(row: ClaimRow) -> dict:
     return dict(
         **provider_info(row.provider), id=row.id, policy_no=owner_policy(row), hospital=row.hospital, state=row.state,
         bucket=bucket(row.state, row.claim_type), claim_type=row.claim_type, estimate=estimate(row),
-        owner=row.owner, pending_action=row.pending_action,
+        owner=row.owner, pending_action=row.pending_action, appeal=appeal_view(row),
         admission_date=c.get("admission_date"), discharge_date=c.get("discharge_date"),
         procedure=c.get("procedure"), diagnosis=c.get("diagnosis"), billed=c.get("bill_total"),
         estimated_cost=c.get("estimated_cost"),
@@ -451,9 +566,7 @@ def policy_terms(p: dict) -> dict:
     ref = load()
     si = p["sum_insured"]
     r = lambda rid: ref.rule(rid, p)
-    def money(n):   # Indian digit grouping: 10,00,000
-        d = str(int(n))
-        return "Rs. " + (d if len(d) <= 3 else (",".join(filter(None, [d[:-3][::-1][i:i + 2][::-1] for i in range(0, len(d[:-3]), 2)][::-1])) + "," + d[-3:]))
+    money = rs
     room = r("R06_ROOM_RENT")
     cop, sub, spec = r("R10_COPAY"), r("R08_SUBLIMIT")["limits"], r("R04_SPECIFIC_WAIT")
     benefits = [

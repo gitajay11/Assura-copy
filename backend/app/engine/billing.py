@@ -2,6 +2,7 @@
 import re
 from typing import Optional
 
+from ..fmt import rs
 from ..schemas import BillLine, Claim, Flag, FlagKind
 from .refdata import RefData
 
@@ -59,9 +60,9 @@ def inflation_flags(c: Claim, ref: RefData) -> list[Flag]:
         if up > ceiling:
             flags.append(Flag(
                 kind=FlagKind.BILLING, severity="medium",
-                message=f"{l.description}: Rs.{up:,.0f} {b['unit']} vs typical Rs.{b['typical_min']:,.0f}-"
+                message=f"{l.description}: {rs(up)} {b['unit']} vs typical {rs(b['typical_min'])}-"
                         f"{b['typical_max']:,.0f} ({up / b['typical_max']:.1f}x the typical maximum)",
-                evidence=f"benchmark {b['item_key']}; flagged above {pct}% over typical max (Rs.{ceiling:,.0f})"))
+                evidence=f"benchmark {b['item_key']}; flagged above {pct}% over typical max ({rs(ceiling)})"))
     return flags
 
 
@@ -73,8 +74,8 @@ def preauth_overrun_flags(c: Claim, ref: RefData) -> list[Flag]:
         return []
     over = (total / c.estimated_cost - 1) * 100
     return [Flag(kind=FlagKind.BILLING, severity="medium",
-                 message=f"Final bill Rs.{total:,.0f} is {over:.0f}% above the pre-authorisation estimate "
-                         f"Rs.{c.estimated_cost:,.0f}",
+                 message=f"Final bill {rs(total)} is {over:.0f}% above the pre-authorisation estimate "
+                         f"{rs(c.estimated_cost)}",
                  evidence=f"flagged when the bill exceeds the estimate by more than {pct}%")]
 
 
@@ -102,7 +103,7 @@ def prescription_flags(c: Claim, ref: RefData) -> list[Flag]:
             continue
         if key not in prescribed:
             flags.append(Flag(kind=FlagKind.BILLING, severity="medium",
-                              message=f"{l.description} (Rs.{l.amount:,.0f}) is billed but not found on the submitted prescription",
+                              message=f"{l.description} ({rs(l.amount)}) is billed but not found on the submitted prescription",
                               evidence=f"prescribed: {', '.join(c.medications)}"))
     return flags
 
@@ -114,10 +115,10 @@ def audit(c: Claim, ref: RefData) -> list[Flag]:
     for i in sorted(duplicate_indexes(c.bill_lines)):
         l = c.bill_lines[i]
         flags.append(Flag(kind=FlagKind.DUPLICATE, severity="medium",
-                          message=f"Duplicate bill line: {l.description} (Rs.{l.amount:,.0f}) billed more than once",
+                          message=f"Duplicate bill line: {l.description} ({rs(l.amount)}) billed more than once",
                           evidence=f"Clause {cid}: {ref.clause_text(cid)}"))
     s = sum(l.amount for l in c.bill_lines)
     if c.bill_total is not None and c.bill_lines and abs(s - c.bill_total) > cfg["amount_tolerance"]:
         flags.append(Flag(kind=FlagKind.BILLING, severity="high",
-                          message=f"Bill total Rs.{c.bill_total:,.0f} does not equal the sum of its lines Rs.{s:,.0f}"))
+                          message=f"Bill total {rs(c.bill_total)} does not equal the sum of its lines {rs(s)}"))
     return flags + inflation_flags(c, ref) + preauth_overrun_flags(c, ref) + prescription_flags(c, ref)

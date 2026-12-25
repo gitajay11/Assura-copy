@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BackLink } from "../../components/GlassNav";
-import { AlertCircle, CheckCircle2, Clock, Eye, FileText, FileUp, MessageSquareText, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Eye, FileText, FileUp, MessageSquareText, Scale, X } from "lucide-react";
 import { api } from "../../lib/api";
-import { cn, dueLabel, kindLabel, label, rupees, stageStamps } from "../../lib/utils";
+import { cn, dueLabel, kindLabel, label, niceDate, rupees, stageStamps } from "../../lib/utils";
 import { Badge, Button, Card, CardBody, CardHeader } from "../../components/ui/ui";
 import { ErrorBox, Loading, StateBadge, Timeline } from "../../components/shared";
 import DocumentViewer from "../../components/DocumentViewer";
@@ -53,7 +53,7 @@ export default function HospitalClaim() {
           {d.provider_short && <Badge tone="blue">{d.provider_short}</Badge>}
         </div>
         <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
-          {[["Policy", d.policy_no], ["Procedure", d.procedure || d.diagnosis || "-"], ["Admitted", d.admission_date || "-"], [pre ? "Estimated" : "Billed", amount != null ? rupees(amount) : "-"]].map(([k, v]) => (
+          {[["Policy", d.policy_no], ["Procedure", d.procedure || d.diagnosis || "-"], ["Admitted", niceDate(d.admission_date)], [pre ? "Estimated" : "Billed", amount != null ? rupees(amount) : "-"]].map(([k, v]) => (
             <div key={k} className="flex gap-1.5"><dt>{t(k)}</dt><dd className="font-medium text-slate-900">{v}</dd></div>
           ))}
         </dl>
@@ -65,7 +65,7 @@ export default function HospitalClaim() {
       </Card>
       {d.tracker?.delay_reason && <p role="alert" className="flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800"><AlertCircle size={16} aria-hidden="true" /> {tx(d.tracker.delay_reason)}</p>}
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           {d.action_required ? (
             <Card className="border-orange-300 ring-2 ring-orange-100">
@@ -116,6 +116,12 @@ export default function HospitalClaim() {
             </Card>
           )}
 
+          {d.appeal && (
+            <Card><CardBody className="flex items-center gap-3 text-sm text-slate-700">
+              <Scale size={20} className="shrink-0 text-teal-600" aria-hidden="true" />
+              <span>{t({ open: "The patient has appealed the rejection. A different reviewer is deciding; you do not need to do anything unless they ask.", approved: "The patient's appeal was accepted.", rejected: "The patient's appeal was not accepted." }[d.appeal])}</span>
+            </CardBody></Card>
+          )}
           {d.rejection && <RejectionCard rej={d.rejection} audience="hospital" provider={d.provider_name} />}
 
           {bd && (

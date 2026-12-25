@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import NotificationBell from "./NotificationBell";
+import { Loading } from "./shared";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import PortalMark from "./PortalMark";
-import { LayoutList, LogOut, Repeat } from "lucide-react";
+import { BarChart3, LayoutList, LogOut, Repeat } from "lucide-react";
 import { insurerAuth } from "../lib/api";
 import ThemeToggle from "./ThemeToggle";
 import { cn } from "../lib/utils";
@@ -30,6 +32,7 @@ export default function Layout() {
 
   const links = [
     { to: "/console", end: true, icon: LayoutList, label: t("Review queue") },
+    { to: "/console/analytics", icon: BarChart3, label: t("Analytics") },
     { to: "/", end: true, icon: Repeat, label: t("Switch portal") },
   ];
 
@@ -46,12 +49,13 @@ export default function Layout() {
         <nav aria-label={t("Primary")} className="flex shrink-0 items-center gap-1">
           <TopLinks items={links} />
           <span className="mx-2 hidden h-5 w-px bg-slate-200 sm:block" />
-          <span className="hidden text-xs text-slate-500 md:inline">{a.login_id}</span>
+          <span className="mr-1 hidden text-xs text-slate-500 md:inline">{a.login_id}</span>
+          <NotificationBell role="insurer" />
           <ThemeToggle />
           <button title={t("Sign out")} aria-label={t("Sign out")} onClick={signOut} className="ml-1 rounded-lg p-2.5 text-slate-600 hover:bg-red-50/80 hover:text-red-600"><LogOut size={17} aria-hidden="true" /></button>
         </nav>
       </GlassHeader>
-      <main id="main" tabIndex={-1} className={cn("mx-auto px-4 outline-none fade-up", wide ? "max-w-[110rem] pb-36 pt-[5.25rem] sm:pb-20 lg:pb-3" : "max-w-[1440px] pb-28 pt-24 sm:px-6 sm:pb-6 lg:px-8")}><Outlet /></main>
+      <main id="main" tabIndex={-1} className={cn("mx-auto px-4 outline-none fade-up", wide ? "max-w-[110rem] pb-36 pt-[5.25rem] sm:pb-20 lg:pb-3" : "max-w-[1440px] pb-28 pt-24 sm:px-6 sm:pb-6 lg:px-8")}><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
       <BottomNav items={links} label={t("Primary")} />
     </div>
   );

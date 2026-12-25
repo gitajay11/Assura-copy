@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Download, Hourglass, Inbox, Layers, Search, ShieldAlert, SlidersHorizontal, X, XCircle } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, AlarmClock, ChevronLeft, ChevronRight, ClipboardCheck, Download, Hourglass, Inbox, Layers, Search, ShieldAlert, SlidersHorizontal, X, XCircle } from "lucide-react";
 import { api, insurerAuth } from "../lib/api";
-import { cn, kindLabel, label, rupees, timeAgo } from "../lib/utils";
-import { Button, Card } from "../components/ui/ui";
-import { ConfChip, ErrorBox, RecBadge, StatTile, StateBadge } from "../components/shared";
+import { cn, kindLabel, label, niceDate, rupees, timeAgo } from "../lib/utils";
+import { Badge, Button, Card } from "../components/ui/ui";
+import { ConfChip, ErrorBox, RecBadge, StatTile, StateBadge, TimeLimit } from "../components/shared";
 import DatePicker from "../components/DatePicker";
-import { locale, t, tx } from "../lib/i18n";
+import { t, tx } from "../lib/i18n";
 
-const TILE_ICONS = { decision: ClipboardCheck, risk: ShieldAlert, hospital: Hourglass, approved: CheckCircle2, rejected: XCircle };
+const TILE_ICONS = { decision: ClipboardCheck, late: AlarmClock, risk: ShieldAlert, hospital: Hourglass, approved: CheckCircle2, rejected: XCircle };
 
 // ---------------------------------------------------------------- filter model
 const HIGH = 0.4;   // same threshold the server uses for the approval confirmation
 const GROUPS = {
   decision: { label: "Needs a decision", tone: "amber", test: (c) => c.state === "REVIEWER_QUEUE" },
+  late: { label: "Past the time limit", tone: "red", test: (c) => c.state === "REVIEWER_QUEUE" && !!c.sla_due_at && new Date(c.sla_due_at) < new Date() },
   risk: { label: "High risk", tone: "red", test: (c) => c.risk_score > HIGH },
   hospital: { label: "Waiting on hospital", tone: "orange", test: (c) => ["AWAITING_HOSPITAL", "INCOMPLETE", "QUERY_RAISED"].includes(c.state) },
   approved: { label: "Approved / settled", tone: "green", test: (c) => ["APPROVED", "SETTLEMENT"].includes(c.state) },
@@ -25,6 +26,7 @@ const RISKS = { high: "High (above 40%)", medium: "Medium (20% to 40%)", low: "L
 const DATE_FIELDS = { updated: "Last updated", submitted: "Date submitted", admission: "Admission date" };
 const SORTS = {
   priority: "Needs a decision first, newest on top",
+  due_asc: "Time limit: soonest first",
   risk_desc: "Risk: high to low", risk_asc: "Risk: low to high",
   conf_asc: "Confidence: lowest first", conf_desc: "Confidence: highest first",
   updated_desc: "Recently updated", updated_asc: "Oldest update",
@@ -36,7 +38,6 @@ const DEFAULTS = { q: "", status: "all", rec: "", kind: "", hosp: "", risk: "", 
 
 const localDay = (iso) => (iso ? new Date(iso).toLocaleDateString("en-CA") : "");
 const dayOf = (c, f) => (f === "admission" ? c.admission_date || "" : localDay(f === "submitted" ? c.submitted_at : c.updated_at));
-const niceDate = (d) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString(locale(), { day: "2-digit", month: "short", year: "numeric" }) : "-");
 const isoDaysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString("en-CA"); };
 const riskLevel = (r) => (r > HIGH ? "high" : r >= 0.2 ? "medium" : "low");
 
@@ -55,7 +56,7 @@ function applyFilters(claims, f) {
     if (f.risk && riskLevel(c.risk_score) !== f.risk) return false;
     if (f.conf === "low" && c.confidence >= 0.8) return false;
     if (terms.length) {
-      const hay = [c.patient, c.policy_no, `#${c.id}`, String(c.id), c.hospital, c.procedure, c.pending_action, c.owner].join(" ").toLowerCase();
+      const hay = [c.patient, c.policy_no, `#${c.id}`, String(c.id), c.hospital, c.procedure, c.pending_action, c.owner, c.appeal && "appeal"].join(" ").toLowerCase();
       if (!terms.every((t) => hay.includes(t))) return false;
     }
     if (f.from || f.to) {
@@ -74,6 +75,7 @@ function sortClaims(list, sort) {
   const amt = (c) => (c.claim_type === "preauth" ? c.estimated_cost : c.billed) ?? -1;
   const cmp = {
     priority: (a, b) => ((b.state === "REVIEWER_QUEUE") - (a.state === "REVIEWER_QUEUE")) || by((c) => c.updated_at, -1)(a, b) || by((c) => c.id, -1)(a, b),   // newest first within each group
+    due_asc: by((c) => (c.state === "REVIEWER_QUEUE" && c.sla_due_at ? new Date(c.sla_due_at).getTime() : Infinity)),
     risk_desc: by((c) => c.risk_score, -1), risk_asc: by((c) => c.risk_score),
     conf_asc: by((c) => c.confidence), conf_desc: by((c) => c.confidence, -1),
     updated_desc: by((c) => c.updated_at, -1), updated_asc: by((c) => c.updated_at),
@@ -160,7 +162,7 @@ export default function Dashboard() {
       </div>
       <ErrorBox error={error} retry={!claims} />
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 pt-1 max-sm:[&>*]:w-28 max-sm:[&>*]:shrink-0 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-3 sm:p-0 lg:grid-cols-7">
         <StatTile icon={Layers} active={f.status === "all"} onClick={() => set({ status: "all" })} value={all.length} label={t("All claims")} />
         {Object.entries(GROUPS).map(([k, g]) => (
           <StatTile key={k} icon={TILE_ICONS[k]} active={f.status === k} tone={g.tone} value={counts[k]} label={t(g.label)}
@@ -196,7 +198,7 @@ export default function Dashboard() {
           </div>
 
           {more && (
-            <div className="grid gap-4 rounded-lg bg-slate-50 p-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 rounded-lg bg-slate-50 p-4 md:grid-cols-3">
               <div className="space-y-2">
                 <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("Risk and confidence")}</div>
                 <select aria-label={t("Risk")} value={f.risk} onChange={(e) => set({ risk: e.target.value })} className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm">
@@ -274,7 +276,30 @@ export default function Dashboard() {
             <Button variant="outline" onClick={clearAll}>{t("Clear all filters")}</Button>
           </Empty>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* phones and tablets: one card per claim, the whole card opens it */}
+          <ul className="grid grid-cols-1 gap-3 border-t border-slate-100 p-3 sm:grid-cols-2 lg:hidden">
+            {view.map((c) => (
+              <li key={c.id}>
+                <Link to={`/claims/${c.id}`} aria-label={`${t("Open claim {id}", { id: c.id })}: ${c.patient || ""}`} className="flex h-full flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-teal-300 hover:shadow-md">
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="min-w-0"><span className="block truncate font-semibold text-slate-900">{c.patient || t("Unknown patient")}</span>
+                      <span className="block truncate text-xs text-slate-600">#{c.id} · {kindLabel(c)}</span></span>
+                    <StateBadge state={c.state} />
+                  </span>
+                  <span className="truncate text-xs text-slate-600">{c.hospital}</span>
+                  <span className="mt-auto flex flex-wrap items-center gap-1.5">
+                    {c.recommendation && <RecBadge rec={c.recommendation} />}
+                    {c.recommendation && <RiskChip value={c.risk_score} />}
+                    {c.appeal === "open" && <Badge tone="blue">{t("Appeal")}</Badge>}
+                    <TimeLimit claim={c} />
+                  </span>
+                  <span className="flex justify-between gap-2 text-xs text-slate-600"><b className="tabular text-slate-800">{rupees(c.claim_type === "preauth" ? c.estimated_cost : c.billed)}</b><span>{timeAgo(c.updated_at)}</span></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto lg:block">
             <table className="w-full text-left text-xs sm:text-sm">
               <thead className="border-y border-slate-100 bg-slate-50/60 text-xs uppercase text-slate-500">
                 <tr>
@@ -291,10 +316,10 @@ export default function Dashboard() {
               <tbody>
                 {view.map((c) => (
                   <tr key={c.id} onClick={() => nav(`/claims/${c.id}`)} className="cursor-pointer border-b border-slate-100 hover:bg-teal-50/40">
-                    <td className="px-2 py-3 font-medium sm:px-4"><Link to={`/claims/${c.id}`} onClick={(e) => e.stopPropagation()} aria-label={t("Open claim {id}", { id: c.id })} className="text-teal-700 underline-offset-2 hover:underline">{c.id}</Link>{c.claim_type === "preauth" && <div className="text-[10px] font-semibold uppercase tracking-wide text-sky-700">{t("Pre-auth")}</div>}</td>
+                    <td className="px-2 py-3 font-medium sm:px-4"><Link to={`/claims/${c.id}`} onClick={(e) => e.stopPropagation()} aria-label={t("Open claim {id}", { id: c.id })} className="-m-2 inline-flex min-h-10 min-w-10 items-center p-2 text-teal-700 underline-offset-2 hover:underline">{c.id}</Link>{c.claim_type === "preauth" && <div className="text-[10px] font-semibold uppercase tracking-wide text-sky-700">{t("Pre-auth")}</div>}{c.appeal === "open" && <div className="mt-0.5"><Badge tone="blue">{t("Appeal")}</Badge></div>}</td>
                     <td className="px-2 py-3 sm:px-3"><div className="font-medium">{c.patient || "-"}</div><div className="text-xs text-slate-500">{c.policy_no}</div>{c.recommendation && <div className="mt-1 flex flex-wrap gap-1 sm:hidden"><RecBadge rec={c.recommendation} /><RiskChip value={c.risk_score} /></div>}</td>
                     <td className="hidden max-w-48 px-3 py-3 xl:max-w-80 text-slate-600 lg:table-cell"><div className="truncate" title={c.hospital}>{c.hospital}</div></td>
-                    <td className="px-2 py-3 sm:px-3"><StateBadge state={c.state} /><div className="mt-1 hidden max-w-32 truncate text-xs text-slate-500 sm:block sm:max-w-56 xl:max-w-96" title={tx(c.pending_action)}>{t(c.owner)}: {tx(c.pending_action)}</div></td>
+                    <td className="px-2 py-3 sm:px-3"><StateBadge state={c.state} /><div className="mt-1 hidden max-w-32 truncate text-xs text-slate-500 sm:block sm:max-w-56 xl:max-w-96" title={tx(c.pending_action)}>{t(c.owner)}: {tx(c.pending_action)}</div><TimeLimit claim={c} className="mt-1" /></td>
                     <td className="hidden px-3 py-3 sm:table-cell">{c.recommendation && <RecBadge rec={c.recommendation} />}</td>
                     <td className="hidden px-3 py-3 sm:table-cell">{c.recommendation && <RiskChip value={c.risk_score} />}</td>
                     <td className="hidden px-3 py-3 md:table-cell">{c.recommendation && <ConfChip value={c.confidence} />}</td>
@@ -304,6 +329,7 @@ export default function Dashboard() {
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         {filtered.length > 0 && (

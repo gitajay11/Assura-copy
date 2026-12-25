@@ -6,6 +6,7 @@ the AI never finalizes a rejection (routing.ai_never_finalizes_rejection).
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional, Sequence
 
+from ..fmt import rs
 from ..schemas import (ClaimState, ClaimType, Decision, DocType, Evaluation, Flag, FlagKind, Owner, PacketExtraction,
                        Recommendation as Rec, RuleResult, RuleStatus)
 from . import billing, completeness, los, necessity
@@ -85,7 +86,7 @@ def policy_document_flags(pe: PacketExtraction, policy: Optional[dict]) -> list[
     f = {k: v.value for k, v in pd.fields.items() if v.value is not None}
     diffs = []
     if "sum_insured" in f and abs(float(f["sum_insured"]) - float(policy["sum_insured"])) > 1:
-        diffs.append(f"sum insured Rs.{float(f['sum_insured']):,.0f} vs insurer record Rs.{float(policy['sum_insured']):,.0f}")
+        diffs.append(f"sum insured {rs(float(f['sum_insured']))} vs insurer record {rs(float(policy['sum_insured']))}")
     if "holder_name" in f and _norm(f["holder_name"]) != _norm(policy["holder_name"]):
         diffs.append(f"holder '{f['holder_name']}' vs insurer record '{policy['holder_name']}'")
     for k in ("period_start", "period_end"):
@@ -127,9 +128,20 @@ def _risk(rules: list[RuleResult], flags: list[Flag], conf: float) -> float:
     return round(max(parts), 2)
 
 
+# the names reviewers read instead of our internal codes (frontend/src/lib/utils.js, CODE_NAMES, says the same)
+PLAIN = {
+    "R01_POLICY_ACTIVE": "Policy active", "R02_INITIAL_WAIT": "Initial waiting period", "R03_PED_WAIT": "Pre-existing condition wait",
+    "R04_SPECIFIC_WAIT": "Waiting period for this treatment", "R05_EXCLUSION": "Exclusion", "R06_ROOM_RENT": "Room rent",
+    "R07_PROPORTIONATE": "Proportionate deduction", "R08_SUBLIMIT": "Treatment limit", "R09_NETWORK": "Network hospital",
+    "R10_COPAY": "Co-payment", "R11_SI_BALANCE": "Remaining cover", "R12_NON_PAYABLE": "Non-payable items",
+    "MISSING_DOC": "Missing document", "BILLING": "Billing", "LOS": "Length of stay", "MISMATCH": "Mismatch", "DUPLICATE": "Duplicate",
+    "UNREADABLE": "Unreadable", "MEDICAL_NECESSITY": "Medical necessity", "FUTURE_DATE": "Future date", "UNCLEAR": "Unclear",
+}
+
+
 def _explain(rec: Rec, rules, flags, breakdown, kind: ClaimType = ClaimType.DISCHARGE) -> str:
-    bits = [f"{r.rule_id} {r.status.value}: {r.evidence}" for r in rules if r.status != RuleStatus.PASS]
-    bits += [f"{f.kind.value}: {f.message}" for f in flags]
+    bits = [f"{PLAIN[r.rule_id]}: {r.evidence}" for r in rules if r.status != RuleStatus.PASS]
+    bits += [f"{PLAIN[f.kind.value]}: {f.message}." for f in flags]
     pre = kind == ClaimType.PREAUTH
     head = {Rec.APPROVE: "Recommend authorising cashless treatment." if pre else "Recommend approval.",
             Rec.PARTIAL: "Recommend authorising a reduced cashless limit." if pre else "Recommend partial payment.",
@@ -138,8 +150,8 @@ def _explain(rec: Rec, rules, flags, breakdown, kind: ClaimType = ClaimType.DISC
             Rec.REIMBURSEMENT: "Route to reimbursement (not a network hospital).",
             Rec.AUTO_READY: "Ready for approval."}[rec]
     if rec in (Rec.APPROVE, Rec.PARTIAL, Rec.QUERY) and breakdown:
-        head += (f" Cashless limit Rs.{breakdown.payable:,.0f} against an estimated cost of Rs.{breakdown.claimed:,.0f}."
-                 if pre else f" Payable Rs.{breakdown.payable:,.0f} of Rs.{breakdown.claimed:,.0f} claimed.")
+        head += (f" Cashless limit {rs(breakdown.payable)} against an estimated cost of {rs(breakdown.claimed)}."
+                 if pre else f" Payable {rs(breakdown.payable)} of {rs(breakdown.claimed)} claimed.")
     return " ".join([head] + bits) if bits else head + " All checks passed."
 
 

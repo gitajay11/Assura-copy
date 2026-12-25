@@ -14,7 +14,7 @@ ALLOWED: dict[S, set[S]] = {
     S.AWAITING_HOSPITAL: {S.AI_REVIEW},
     S.APPROVED: {S.SETTLEMENT},
     S.SETTLEMENT: set(),
-    S.REJECTED: set(),
+    S.REJECTED: {S.REVIEWER_QUEUE},      # only through claims.appeal: the patient asks for a second look
 }
 
 OWNER = {S.SUBMITTED: Owner.TPA_AI, S.DOCS_CHECK: Owner.TPA_AI, S.AI_REVIEW: Owner.TPA_AI,
@@ -56,7 +56,17 @@ def aware(dt: Optional[datetime]) -> Optional[datetime]:
     return dt.replace(tzinfo=timezone.utc) if dt and dt.tzinfo is None else dt
 
 
-def sla_due(state: S, now: datetime) -> Optional[datetime]:
+def irdai_hours(kind: str) -> int:
+    """Hours the insurer has to answer a pre-authorization or a discharge request."""
+    from .engine.refdata import load
+    return load().rules["irdai_hours"]["preauth" if kind == "preauth" else "discharge"]
+
+
+def sla_due(state: S, now: datetime, kind: str = "discharge", received: Optional[datetime] = None) -> Optional[datetime]:
+    """When this step is due. The reviewer's limit is the IRDAI one, counted from when the hospital last sent something
+    (`received`); without it (an appeal, which that limit does not cover) the reviewer has SLA_HOURS."""
+    if state == S.REVIEWER_QUEUE and received:
+        return aware(received) + timedelta(hours=irdai_hours(kind))
     h = SLA_HOURS.get(state)
     return now + timedelta(hours=h) if h else None
 
@@ -81,8 +91,10 @@ def delay_reason(state: S, due: Optional[datetime], pending: str, now: datetime,
     due = aware(due)
     if state in terminal_states(kind) or not due or now <= due:
         return ""
-    days = max(1, (now - due).days)
-    return f"Overdue by {days} day(s) while: {pending}"
+    late = now - due
+    if late < timedelta(days=1):
+        return f"Overdue by {max(1, round(late.total_seconds() / 3600))} hour(s) while: {pending}"
+    return f"Overdue by {late.days} day(s) while: {pending}"
 
 
 def tracker(state: S, due: Optional[datetime], missing: list[str], query_text: str, now: Optional[datetime] = None,

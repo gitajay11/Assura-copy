@@ -71,10 +71,14 @@ stateDiagram-v2
   QUERY_RAISED --> AWAITING_HOSPITAL
   REVIEWER_QUEUE --> APPROVED
   REVIEWER_QUEUE --> REJECTED
+  REJECTED --> REVIEWER_QUEUE: patient appeals once, a different reviewer decides
   APPROVED --> SETTLEMENT: discharge claims only
 ```
 
 A pre-authorization ends at `APPROVED` (a cashless limit is issued); it has no settlement stage.
+
+While a claim is in `REVIEWER_QUEUE` the insurer has the IRDAI time limit (`irdai_hours` in `rules.yaml`: 1 hour for a
+pre-authorization, 3 hours for a discharge), counted from the hospital's last upload. An appeal has 24 hours.
 
 ## 4. Functionality by actor
 
@@ -92,9 +96,9 @@ Auth: `Authorization: Bearer <token>` from the matching login endpoint. A token 
 | Group | Endpoints |
 |---|---|
 | Public | `GET /providers`, `POST /patient/lookup`, `GET /patient/claims/{id}`, `GET /claims/{id}/patient-message?lang=`, `GET /health` |
-| Hospital | `POST /hospital/login`, `GET /hospital/me`, `GET /hospital/claims`, `GET /hospital/claims/{id}`, `POST /hospital/policy-check`, `POST /hospital/claims`, `POST /hospital/claims/{id}/documents`, `GET /hospital/documents/{claim}/{doc}`, `GET /hospital/samples`, `POST /hospital/samples/{id}/submit` |
-| Insurer | `POST /insurer/login`, `GET /insurer/me`, `GET /claims`, `GET /claims/{id}`, `POST /claims/{id}/process`, `/documents`, `/decision`, `/settle`, `GET /claims/{id}/tracker`, `/audit`, `/documents/{doc}/file`, `GET /demo/packets`, `POST /demo/packets/{id}/submit` |
-| Patient | `POST /patient/login`, `GET /patient/me`, `GET /patient/me/claims`, `GET /patient/me/claims/{id}`, `GET /patient/me/claims/{id}/files/{name}` |
+| Hospital | `POST /hospital/login`, `GET /hospital/me`, `GET /hospital/notifications`, `GET /hospital/claims`, `GET /hospital/claims/{id}`, `POST /hospital/policy-check`, `POST /hospital/claims`, `POST /hospital/claims/{id}/documents`, `GET /hospital/documents/{claim}/{doc}`, `GET /hospital/samples`, `POST /hospital/samples/{id}/submit` |
+| Insurer | `POST /insurer/login`, `GET /insurer/me`, `GET /insurer/analytics?days=`, `GET /insurer/notifications`, `GET /claims`, `GET /claims/{id}`, `POST /claims/{id}/process`, `/documents`, `/decision`, `/settle`, `GET /claims/{id}/tracker`, `/audit`, `/documents/{doc}/file`, `GET /demo/packets`, `POST /demo/packets/{id}/submit` |
+| Patient | `POST /patient/login`, `GET /patient/me`, `GET /patient/me/notifications`, `GET /patient/me/claims`, `GET /patient/me/claims/{id}`, `GET /patient/me/claims/{id}/files/{name}` |
 
 ## 6. Data stores
 

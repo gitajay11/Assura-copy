@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import NotificationBell from "../../components/NotificationBell";
+import { Loading } from "../../components/shared";
 import { Link, Navigate, Outlet, useNavigate } from "react-router-dom";
 import PortalMark from "../../components/PortalMark";
 import { FilePlus2, LayoutDashboard, LogOut, Repeat } from "lucide-react";
@@ -44,11 +46,12 @@ export default function HospitalLayout() {
           <TopLinks items={links} />
           <span className="mx-2 hidden h-5 w-px bg-slate-300/70 sm:block" />
           <span className="hidden text-xs text-slate-500 md:inline">{a.login_id}</span>
+          <NotificationBell role="hospital" />
           <ThemeToggle />
           <button title={t("Sign out")} aria-label={t("Sign out")} onClick={signOut} className="ml-1 rounded-lg p-2.5 text-slate-600 hover:bg-red-50/80 hover:text-red-600"><LogOut size={17} aria-hidden="true" /></button>
         </nav>
       </GlassHeader>
-      <main id="main" tabIndex={-1} className="mx-auto max-w-[1440px] px-4 pb-28 pt-24 sm:pb-8 outline-none fade-up sm:px-6 lg:px-8"><Outlet /></main>
+      <main id="main" tabIndex={-1} className="mx-auto max-w-[1440px] px-4 pb-28 pt-24 sm:pb-8 outline-none fade-up sm:px-6 lg:px-8"><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
       <BottomNav items={links} label={t("Primary")} />
     </div>
   );

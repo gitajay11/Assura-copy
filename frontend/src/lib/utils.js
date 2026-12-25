@@ -1,16 +1,20 @@
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { locale, t } from "./i18n";
+import { CODE_NAMES, locale, t } from "./i18n";
+export { niceDate } from "./i18n";
 
 export const cn = (...a) => twMerge(clsx(a));
 
 export const rupees = (n) =>
-  n === null || n === undefined ? "-" : "Rs. " + Math.round(n).toLocaleString("en-IN");   // Indian digit grouping in every language
+  n === null || n === undefined ? "-" : "Rs.\u00a0" + Math.round(n).toLocaleString("en-IN");   // Indian digit grouping in every language (the space does not break a line)
 
 export const label = (s) => {
   const plain = (s || "").replace(/_/g, " ");
   return t((/^[A-Z0-9 ]+$/.test(plain) ? plain.toLowerCase() : plain).replace(/^./, (c) => c.toUpperCase()));
 };
+
+/** A rule or flag code (R06_ROOM_RENT, FUTURE_DATE) in plain words. */
+export const codeName = (code = "") => { const k = code.replace(/^R\d\d_/, ""); return CODE_NAMES[k] ? t(CODE_NAMES[k]) : label(k); };
 
 export const timeAgo = (iso) => {
   const m = Math.round((Date.now() - new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso + "Z")) / 60000);
@@ -31,7 +35,9 @@ export const stageStamps = (audit = []) => {
   const sorted = [...audit].sort((x, y) => new Date(at(x)) - new Date(at(y)));
   const first = (pred) => { const a = sorted.find(pred); return a ? at(a) : undefined; };
   const reached = (...states) => first((a) => (a.action === undefined || a.action === "state_change") && states.includes(a.after ?? a.state));   // audit rows or the hospital's {ts, state} history
-  const decision = reached("APPROVED", "REJECTED");
+  // after an appeal the claim is decided a second time: show the latest decision, and none while the appeal is open
+  const last = sorted.filter((a) => (a.action === undefined || a.action === "state_change") && ["APPROVED", "REJECTED", "REVIEWER_QUEUE"].includes(a.after ?? a.state)).pop();
+  const decision = last && (last.after ?? last.state) !== "REVIEWER_QUEUE" ? at(last) : undefined;
   return {
     Submitted: sorted[0] ? at(sorted[0]) : undefined,
     "Documents check": reached("DOCS_CHECK"),
@@ -45,13 +51,16 @@ export const stageStamps = (audit = []) => {
 export const shortStamp = (iso) =>
   iso ? new Date(iso).toLocaleString(locale(), { day: "2-digit", month: "short", hour: "numeric", minute: "2-digit" }) : "";
 
-/** Countdown to an SLA deadline: { text, overdue, soon }. */
-export const dueLabel = (iso) => {
+/** 95 -> "1 h 35 min" */
+export const minutesText = (m) => (m == null ? "-" : m < 60 ? t("{n} min", { n: Math.round(m) }) : m < 2880 ? t("{h} h {m} min", { h: Math.floor(m / 60), m: Math.round(m % 60) }) : t("{n} days", { n: Math.round(m / 1440) }));
+
+/** Countdown to a deadline: { text, overdue, soon }. `soonHours` is how close counts as soon. */
+export const dueLabel = (iso, soonHours = 24) => {
   if (!iso) return null;
   const hrs = (new Date(iso) - new Date()) / 3600000;
   const abs = Math.abs(hrs);
-  const span = abs >= 48 ? t("{n} days", { n: Math.round(abs / 24) }) : abs >= 1 ? t("{n} h", { n: Math.round(abs) }) : t("under an hour");
-  return hrs < 0 ? { text: t("Overdue by {span}", { span }), overdue: true } : { text: t("Due in {span}", { span }), overdue: false, soon: hrs < 24 };
+  const span = abs >= 48 ? t("{n} days", { n: Math.round(abs / 24) }) : abs >= 1 ? t("{n} h", { n: Math.round(abs) }) : t("{n} min", { n: Math.max(1, Math.round(abs * 60)) });
+  return hrs < 0 ? { text: t("Overdue by {span}", { span }), overdue: true } : { text: t("Due in {span}", { span }), overdue: false, soon: hrs < soonHours };
 };
 
 /** Best guess at what a file is from its name, so a checklist can tick itself. The server still reads the content. */

@@ -66,6 +66,7 @@ const PATTERNS = [
   [/^Hospital to upload: (.+)$/, "Hospital to upload: {names}", (m) => ({ names: m[1].split(", ").map((n) => t(cap(n))).join(", ") })],
   [/^Hospital to answer query: ([\s\S]+)$/, "Hospital to answer query: {q}", (m) => ({ q: m[1] })],
   [/^Overdue by (\d+) day\(s\) while: ([\s\S]+)$/, "Overdue by {n} day(s) while: {what}", (m) => ({ n: m[1], what: tx(m[2]) })],
+  [/^Overdue by (\d+) hour\(s\) while: ([\s\S]+)$/, "Overdue by {n} hour(s) while: {what}", (m) => ({ n: m[1], what: tx(m[2]) })],
   [/^Pre-authorization approved: cashless limit ([\d,]+) rupees\. Raise the discharge claim after treatment\.$/, "Pre-authorization approved: cashless limit {n} rupees. Raise the discharge claim after treatment.", (m) => ({ n: m[1] })],
   [/^Up to (Rs\. [\d,]+) per day$/, "Up to {amt} per day", (m) => ({ amt: m[1] })],
   [/^Up to (Rs\. [\d,]+) per eye$/, "Up to {amt} per eye", (m) => ({ amt: m[1] })],
@@ -75,8 +76,27 @@ const PATTERNS = [
   [/^(\d+) days$/, "{n} days", (m) => ({ n: m[1] })],
   [/^(\d+) months$/, "{n} months", (m) => ({ n: m[1] })],
 ];
+// our internal codes, in case a sentence from the server still carries one (older claims do)
+export const CODE_NAMES = {
+  POLICY_ACTIVE: "Policy active", INITIAL_WAIT: "Initial waiting period", PED_WAIT: "Pre-existing condition wait", SPECIFIC_WAIT: "Waiting period for this treatment",
+  EXCLUSION: "Exclusion", ROOM_RENT: "Room rent", PROPORTIONATE: "Proportionate deduction", SUBLIMIT: "Treatment limit", NETWORK: "Network hospital",
+  COPAY: "Co-payment", SI_BALANCE: "Remaining cover", NON_PAYABLE: "Non-payable items", MISSING_DOC: "Missing document", BILLING: "Billing", LOS: "Length of stay",
+  MISMATCH: "Mismatch", DUPLICATE: "Duplicate", UNREADABLE: "Unreadable", MEDICAL_NECESSITY: "Medical necessity", FUTURE_DATE: "Future date", UNCLEAR: "Unclear",
+};
+const CODES = new RegExp(`\\b(?:R\\d\\d_)?(${Object.keys(CODE_NAMES).join("|")})(?: (?:FAIL|REVIEW))?(?=:)`, "g");
+
+/** "14 Oct 2026": the one way dates are written on screen. */
+export const niceDate = (d) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString(LANGUAGES[current].locale, { day: "2-digit", month: "short", year: "numeric" }) : "-");
+
+/** Server text the way people write it: no internal codes, Rs. 1,02,630 and 14 Oct 2026. */
+export const pretty = (s) => (typeof s !== "string" ? s : s
+  .replace(CODES, (m, k) => t(CODE_NAMES[k]))
+  .replace(/Rs\.\s?(\d[\d,]*)/g, (m, n) => `Rs.\u00a0${Number(n.replace(/,/g, "")).toLocaleString("en-IN")}${n.endsWith(",") ? "," : ""}`)
+  .replace(/\b\d{4}-(?:0\d|1[0-2])-(?:[0-2]\d|3[01])\b(?!T)/g, (d) => niceDate(d)));
+
 /** Like t(), but also understands the backend's sentences that contain numbers or names. */
-export function tx(text, lang = current) {
+export const tx = (text, lang = current) => pretty(translate(text, lang));
+function translate(text, lang) {
   if (typeof text !== "string" || !text || lang === "en") return text;
   if (cache[lang]?.[text]) return cache[lang][text];
   for (const [re, key, vars] of PATTERNS) {

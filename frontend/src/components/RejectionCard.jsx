@@ -7,7 +7,7 @@ import { t, tx } from "../lib/i18n";
  * note. Shown to the patient and to the hospital; it never contains internal scores or the reviewer's audit reason.
  * `rej` = { reasons: [{title, detail, clause_id, clause_text}], reviewer_note }.
  */
-export default function RejectionCard({ rej, audience = "patient", provider }) {
+export default function RejectionCard({ rej, audience = "patient", provider, canAppeal = false }) {
   const hospital = audience === "hospital";
   return (
     <Card className="border-red-200">
@@ -40,11 +40,11 @@ export default function RejectionCard({ rej, audience = "patient", provider }) {
         ) : !rej.reviewer_note ? (
           <p className="text-sm text-slate-600">{t("The insurer reviewed this claim and could not approve it.")}</p>
         ) : null}
-        <p className="border-t border-slate-100 pt-3 text-sm text-slate-600">
+        {!canAppeal && <p className="border-t border-slate-100 pt-3 text-sm text-slate-600">
           {hospital
-            ? t("If you believe the decision is wrong, you can send corrected or additional documents to {v0} and ask for the claim to be looked at again. Please also tell the patient the outcome.", { v0: provider || t("the insurer") })
+            ? t("Please tell the patient the outcome. If the decision looks wrong, the patient can appeal once from the Assura patient portal and attach documents you give them.")
             : t("If you think this is a mistake, talk to your hospital's insurance desk{v0}. They can resubmit documents or ask for the decision to be looked at again.", { v0: provider ? t(" or contact {provider}", { provider }) : "" })}
-        </p>
+        </p>}
       </CardBody>
     </Card>
   );

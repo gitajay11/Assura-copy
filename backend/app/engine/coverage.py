@@ -2,6 +2,7 @@
 Status semantics: FAIL / REVIEW route to a human; PASS with amount_impact is informational."""
 from typing import Optional
 
+from ..fmt import rs
 from ..schemas import Claim, RuleResult, RuleStatus
 from .payable import Steps
 from .refdata import RefData
@@ -89,12 +90,12 @@ def run_rules(c: Claim, ref: RefData, policy: Optional[dict], st: Steps) -> list
         add("R06_ROOM_RENT", P, "No room rent line to test against the cap.", c_room)
         add("R07_PROPORTIONATE", P, "Room cap not breached; no proportionate deduction.", c_room)
     elif st.ratio is None:
-        add("R06_ROOM_RENT", P, f"Room rent Rs.{st.room_rate:,.0f}/day is within the cap of Rs.{st.room_cap_per_day:,.0f}/day.", c_room)
+        add("R06_ROOM_RENT", P, f"Room rent {rs(st.room_rate)}/day is within the cap of {rs(st.room_cap_per_day)}/day.", c_room)
         add("R07_PROPORTIONATE", P, "Room cap not breached; no proportionate deduction.", c_room)
     else:
         add("R06_ROOM_RENT", F,
-            f"Room rent Rs.{st.room_rate:,.0f}/day exceeds the cap of Rs.{st.room_cap_per_day:,.0f}/day; "
-            f"Rs.{st.room_cap:,.0f} above the cap is disallowed.", c_room, st.room_cap)
+            f"Room rent {rs(st.room_rate)}/day exceeds the cap of {rs(st.room_cap_per_day)}/day; "
+            f"{rs(st.room_cap)} above the cap is disallowed.", c_room, st.room_cap)
         add("R07_PROPORTIONATE", F,
             f"Other charges that scale with room category are reduced to {st.ratio:.1%} "
             f"(cap / rate): {', '.join(st.items.get('proportionate', []))}.", c_room, st.proportionate)
@@ -102,10 +103,10 @@ def run_rules(c: Claim, ref: RefData, policy: Optional[dict], st: Steps) -> list
     if st.sublimit_name is None:
         add("R08_SUBLIMIT", P, "No procedure sub-limit applies.", c_dx)
     elif st.sublimit:
-        add("R08_SUBLIMIT", F, f"{st.sublimit_name.title()} sub-limit of Rs.{st.sublimit_amount:,.0f} exceeded; "
-                               f"Rs.{st.sublimit:,.0f} disallowed.", c_dx, st.sublimit)
+        add("R08_SUBLIMIT", F, f"{st.sublimit_name.title()} sub-limit of {rs(st.sublimit_amount)} exceeded; "
+                               f"{rs(st.sublimit)} disallowed.", c_dx, st.sublimit)
     else:
-        add("R08_SUBLIMIT", P, f"Eligible amount is within the {st.sublimit_name} sub-limit of Rs.{st.sublimit_amount:,.0f}.", c_dx)
+        add("R08_SUBLIMIT", P, f"Eligible amount is within the {st.sublimit_name} sub-limit of {rs(st.sublimit_amount)}.", c_dx)
 
     h = ref.hospitals.get((c.hospital or "").lower())
     c_h = field_conf(c, "hospital")
@@ -122,19 +123,19 @@ def run_rules(c: Claim, ref: RefData, policy: Optional[dict], st: Steps) -> list
     if not cfg["percent"]:
         add("R10_COPAY", P, "This plan has no co-payment.", c_age)
     elif age is not None and age >= cfg["age_at_least"]:
-        add("R10_COPAY", P, f"Patient is {age}; {cfg['percent']}% co-payment of Rs.{st.copay:,.0f} applies.", c_age, st.copay)
+        add("R10_COPAY", P, f"Patient is {age}; {cfg['percent']}% co-payment of {rs(st.copay)} applies.", c_age, st.copay)
     else:
         add("R10_COPAY", P, f"Patient age {age}; no co-payment (applies from {cfg['age_at_least']}).", c_age)
 
     if policy is None:
         add("R11_SI_BALANCE", R, "Sum insured unknown without the policy record.", 0.5)
     elif st.si_balance:
-        add("R11_SI_BALANCE", F, f"Claim exceeds the remaining sum insured; Rs.{st.si_balance:,.0f} disallowed.", 0.95, st.si_balance)
+        add("R11_SI_BALANCE", F, f"Claim exceeds the remaining sum insured; {rs(st.si_balance)} disallowed.", 0.95, st.si_balance)
     else:
-        add("R11_SI_BALANCE", P, f"Within the remaining sum insured of Rs.{policy['sum_insured'] - policy['si_utilized']:,.0f}.", 0.95)
+        add("R11_SI_BALANCE", P, f"Within the remaining sum insured of {rs(policy['sum_insured'] - policy['si_utilized'])}.", 0.95)
 
     np_items = st.items.get("non_payables", [])
     add("R12_NON_PAYABLE", P,
-        f"{len(np_items)} non-payable item(s) of Rs.{st.non_payables:,.0f}: {', '.join(np_items)}." if np_items
+        f"{len(np_items)} non-payable item(s) of {rs(st.non_payables)}: {', '.join(np_items)}." if np_items
         else "No non-payable items on the bill.", field_conf(c, "bill_total"), st.non_payables)
     return out

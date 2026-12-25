@@ -1,5 +1,6 @@
 """HTTP API. Thin: parsing and error mapping only; logic lives in claims.py / audit.py / engine."""
 import json
+import mimetypes
 import secrets
 from pathlib import Path
 from typing import Optional
@@ -10,7 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from . import assistant, audit, auth, brochure, claims, explain, mailtext, models, notify, purchase
+from . import analytics, assistant, audit, auth, brochure, claims, explain, mailtext, models, notifications, notify, purchase
 from .config import settings
 from .engine import refdata
 from . import llm
@@ -89,6 +90,26 @@ def _insurer_claim(s: Session, claim_id: int, ins: dict) -> ClaimRow:
     if row.provider != ins["provider"]:
         raise HTTPException(403, "This claim is insured by another provider")
     return row
+
+
+@router.get("/insurer/analytics")
+def insurer_analytics(days: Optional[int] = Query(None, ge=1, le=3650), ins: dict = Depends(auth.current_insurer), s: Session = Depends(get_session)):
+    return analytics.report(s, ins["provider"], days)
+
+
+@router.get("/insurer/notifications")
+def insurer_notifications(ins: dict = Depends(auth.current_insurer), s: Session = Depends(get_session)):
+    return notifications.feed(s, "insurer", ClaimRow.provider == ins["provider"])
+
+
+@router.get("/hospital/notifications")
+def hospital_notifications(hospital: str = Depends(auth.current_hospital), s: Session = Depends(get_session)):
+    return notifications.feed(s, "hospital", ClaimRow.submitted_by == hospital)
+
+
+@router.get("/patient/me/notifications")
+def patient_notifications(user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
+    return notifications.feed(s, "patient", claims.OWNER.in_(user["policies"]))
 
 
 @router.get("/claims")
@@ -494,6 +515,34 @@ def patient_claim_file(claim_id: int, filename: str, user: dict = Depends(auth.c
     if filename not in {f["name"] for f in claims.claim_files(s, row)}:      # only files that really belong to the claim
         raise HTTPException(404, "Document not found")
     return FileResponse(claims.claim_dir(claim_id) / filename)
+
+
+@router.post("/patient/me/claims/{claim_id}/appeal")
+def patient_appeal(claim_id: int, reason: str = Form(""), files: list[UploadFile] = File([]),
+                   user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
+    """Ask for a rejected claim to be looked at again. A different reviewer at the insurer decides."""
+    row = _patient_claim(s, claim_id, user)
+    _guard(claims.appeal, s, row, reason, _read(files))
+    s.refresh(row)
+    return claims.patient_portal_view(s, row)
+
+
+def _send_appeal_file(s: Session, row: ClaimRow, filename: str) -> Response:
+    data = claims.appeal_file(s, row, filename)
+    if data is None:
+        raise HTTPException(404, "Document not found")
+    return Response(data, media_type=mimetypes.guess_type(filename)[0] or "application/octet-stream",
+                    headers={"X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/patient/me/claims/{claim_id}/appeal-files/{filename}")
+def patient_appeal_file(claim_id: int, filename: str, user: dict = Depends(auth.current_patient), s: Session = Depends(get_session)):
+    return _send_appeal_file(s, _patient_claim(s, claim_id, user), filename)
+
+
+@router.get("/claims/{claim_id}/appeal-files/{filename}")
+def insurer_appeal_file(claim_id: int, filename: str, ins: dict = Depends(auth.current_insurer), s: Session = Depends(get_session)):
+    return _send_appeal_file(s, _insurer_claim(s, claim_id, ins), filename)
 
 
 # ---- patient tracking without signing in (demo-grade: policy number + date of birth, minimal view)

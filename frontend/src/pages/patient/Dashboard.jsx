@@ -2,19 +2,19 @@ import { forwardRef, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, CheckCircle2, ChevronRight, Clock, Hospital, Mic, ShieldCheck, XCircle } from "lucide-react";
 import { api, patientAuth } from "../../lib/api";
-import { cn, rupees } from "../../lib/utils";
+import { cn, niceDate, rupees } from "../../lib/utils";
 import { Badge, Card, CardBody } from "../../components/ui/ui";
 import { EmptyState, ErrorBox, Loading } from "../../components/shared";
 import VoiceAssistant from "../../components/VoiceAssistant";
 import { MoneySplit, headline } from "../PatientView";
-import { locale, t, tx } from "../../lib/i18n";
+import { t, tx } from "../../lib/i18n";
 
 const BUCKET = {
   active: { label: "Active", tone: "amber", icon: Clock, edge: "border-l-amber-400" },
   completed: { label: "Completed", tone: "green", icon: CheckCircle2, edge: "border-l-emerald-500" },
   rejected: { label: "Rejected", tone: "red", icon: XCircle, edge: "border-l-red-500" },
 };
-export const niceDate = (d) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString(locale(), { day: "2-digit", month: "short", year: "numeric" }) : "-");
+export { niceDate };
 const daysLeft = (end) => (end ? Math.ceil((new Date(end + "T00:00:00") - new Date()) / 86400000) : null);
 
 /** Donut showing how much of the cover is still available. */
@@ -80,7 +80,7 @@ function Progress({ stages }) {
           <span key={s.label} className={cn("h-1.5 flex-1 rounded-full", s.status === "done" ? "bg-emerald-500" : s.status === "current" ? "bg-teal-500" : s.status === "rejected" ? "bg-red-500" : "bg-slate-200")} />
         ))}
       </div>
-      <p className="mt-1.5 text-xs text-slate-600">{t("Step {v1} of {length}: ", { v1: idx + 1, length: stages.length })}<b className="text-slate-800">{rejected ? t("Not approved") : stages[idx].label}</b>
+      <p className="mt-1.5 text-xs text-slate-600">{t("Step {v1} of {length}: ", { v1: idx + 1, length: stages.length })}<b className="text-slate-800">{rejected ? t("Not approved") : t(stages[idx].label)}</b>
       </p>
     </div>
   );
@@ -97,14 +97,16 @@ export function ClaimCard({ c }) {
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">{pre ? t("Pre-authorization") : t("Claim")} #{c.id}</span>
               <Badge tone={b.tone}>{t(b.label)}</Badge>
+              {c.appeal?.status === "open" && <Badge tone="blue">{t("Appeal")}</Badge>}
             </div>
             <h3 className="text-lg font-semibold leading-snug text-slate-900">
               <Link to={`/patient/claims/${c.id}`} className="after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:outline-sky-600">
-                {headline(c.state, c.claim_type)}
+                {headline(c.state, c.claim_type, undefined, c.appeal?.status)}
               </Link>
             </h3>
             <p className="text-sm text-slate-600">{tx(c.pending_action)}</p>
             {c.rejection_headline && <p className="text-sm font-medium text-red-700">{t("Reason: {rejection_headline}", { rejection_headline: tx(c.rejection_headline) })}</p>}
+            {c.appeal?.can_appeal && <p className="text-sm font-medium text-teal-700">{t("You can appeal until {date}", { date: niceDate(c.appeal.until) })}</p>}
           </div>
           <span className="mt-1 hidden shrink-0 items-center gap-0.5 text-sm font-semibold text-teal-700 sm:inline-flex">{t("Track ")}<ChevronRight size={16} className="transition group-hover:translate-x-0.5" aria-hidden="true" /></span>
         </div>
@@ -136,10 +138,10 @@ export const ClaimList = forwardRef(function ClaimList({ claims, tab, setTab, cl
     <section ref={ref} className={cn("min-w-0 scroll-mt-24 space-y-4", className)} aria-labelledby="claims-h">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="claims-h" className="text-sm font-semibold uppercase tracking-wide text-slate-600">{t("My claims")}</h2>
-        <div className="flex flex-wrap gap-1.5 rounded-2xl border border-white/60 bg-white/50 p-1.5 backdrop-blur-md" role="group" aria-label={t("Filter claims")}>
+        <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-white/60 bg-white/50 p-1.5 backdrop-blur-md" role="group" aria-label={t("Filter claims")}>
           {[["all", t("All"), claims.length], ...Object.entries(BUCKET).map(([k, b]) => [k, t(b.label), count(k)])].map(([k, l, n]) => (
             <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k}
-              className={cn("min-h-10 rounded-xl px-4 text-sm font-medium transition", tab === k ? "bg-teal-600 text-white shadow-sm" : "text-slate-700 hover:bg-white/70")}>
+              className={cn("min-h-10 shrink-0 whitespace-nowrap rounded-xl px-3 text-sm font-medium transition sm:px-4", tab === k ? "bg-teal-600 text-white shadow-sm" : "text-slate-700 hover:bg-white/70")}>
               {l} <span className={cn("ml-1 rounded-full px-1.5 text-xs tabular", tab === k ? "bg-white/25" : "bg-slate-200/70")}>{n}</span>
             </button>
           ))}
@@ -164,21 +166,11 @@ export default function PatientDashboard() {
   const [tab, setTab] = useState("all");
   const [error, setError] = useState(null);
   const claimsRef = useRef(null);
-  const voiceRef = useRef(null);
-  const [voiceShown, setVoiceShown] = useState(false);     // the assistant is on screen: its own mic button is enough
-  const ready = !!(me && claims);
 
   useEffect(() => {
     api.patientMe().then(setMe).catch(setError);
     api.patientMyClaims().then(setClaims).catch(setError);
   }, []);
-
-  useEffect(() => {
-    if (!voiceRef.current) return;
-    const seen = new IntersectionObserver(([e]) => setVoiceShown(e.isIntersecting), { rootMargin: "-20% 0px -20% 0px" });
-    seen.observe(voiceRef.current);
-    return () => seen.disconnect();
-  }, [ready]);
 
   if (!me || !claims) return error ? <ErrorBox error={error} retry /> : <Loading />;
   const count = (b) => claims.filter((c) => c.bucket === b).length;
@@ -194,20 +186,25 @@ export default function PatientDashboard() {
 
   return (
     <div className="space-y-6">
-      <section className="fade-up relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c4a6e] via-[#075985] to-[#0369a1] p-6 text-white shadow-xl shadow-sky-900/15 sm:p-8 lg:p-10">
+      <section className="fade-up relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c4a6e] via-[#075985] to-[#0369a1] p-4 text-white shadow-xl shadow-sky-900/15 sm:p-8 lg:p-10">
         <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 rounded-full bg-white/10" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 right-40 h-48 w-48 rounded-full bg-white/5" />
-        <div className="relative grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-10">
+        <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-10">
           <div>
-            <p className="text-sm font-medium text-[#e0f2fe]">{t("Welcome back")}</p>
-            <h1 className="mt-0.5 text-3xl font-bold sm:text-4xl lg:text-5xl">{t("Hello, {first}", { first })}</h1>
-            <p className="mt-3 max-w-xl text-[#f0f9ff]">{summary}</p>
-            <p className="mt-5 text-xs text-[#e0f2fe]">{t("Signed in as {email} · mobile {mobile}", { email: me.email, mobile: me.mobile })}</p>
+            <p className="hidden text-sm font-medium text-[#e0f2fe] sm:block">{t("Welcome back")}</p>
+            <h1 className="text-xl font-bold sm:mt-0.5 sm:text-4xl lg:text-5xl">{t("Hello, {first}", { first })}</h1>
+            <p className="mt-3 hidden max-w-xl text-[#f0f9ff] sm:block">{summary}</p>
+            <p className="mt-5 hidden text-xs text-[#e0f2fe] sm:block">{t("Signed in as {email} · mobile {mobile}", { email: me.email, mobile: me.mobile })}</p>
+            {/* phones: the greeting is one line and two buttons, so the claims come first */}
+            <div className="mt-3 flex flex-wrap gap-2">
             {me.policies.length > 0
-              ? <Link to="/patient/profile" className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white/15 px-4 text-sm font-semibold ring-1 ring-inset ring-white/30 backdrop-blur-md hover:bg-white/25 focus-visible:outline-white"><ShieldCheck size={16} aria-hidden="true" />{t("My policies")} ({me.policies.length})<ChevronRight size={16} aria-hidden="true" /></Link>
-              : <Link to="/patient/buy" className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-white px-4 text-sm font-semibold text-[#075985]">{t("Buy a policy")}</Link>}
+              ? <Link to="/patient/profile" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white/15 px-3 sm:px-4 text-sm font-semibold ring-1 ring-inset ring-white/30 backdrop-blur-md hover:bg-white/25 focus-visible:outline-white"><ShieldCheck size={16} aria-hidden="true" />{t("My policies")} ({me.policies.length})<ChevronRight size={16} aria-hidden="true" /></Link>
+              : <Link to="/patient/buy" className="inline-flex min-h-11 items-center rounded-xl bg-[#ffffff] px-4 text-sm font-semibold text-[#075985]">{t("Buy a policy")}</Link>}
+            <button type="button" onClick={() => { document.getElementById("voice-card")?.scrollIntoView({ behavior: "smooth" }); document.getElementById("voice-mic")?.click(); }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#ffffff] px-4 text-sm font-semibold text-[#075985] lg:hidden"><Mic size={16} aria-hidden="true" />{t("Tap and speak")}</button>
+            </div>
           </div>
-          <dl className="grid grid-cols-2 gap-3">
+          <dl className="hidden grid-cols-2 gap-3 sm:grid">
             {tiles.map(([k, n]) => {
               const b = BUCKET[k], Icon = b.icon, on = tab === k;
               return (
@@ -231,19 +228,13 @@ export default function PatientDashboard() {
       </section>
       <ErrorBox error={error} />
 
-      <div className="grid items-start gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <ClaimList ref={claimsRef} claims={claims} tab={tab} setTab={setTab} className="lg:col-span-7 xl:col-span-8" />
 
-        <aside id="voice-card" ref={voiceRef} className="scroll-mt-24 lg:sticky lg:top-24 lg:col-span-5 xl:col-span-4">
+        <aside id="voice-card" className="scroll-mt-24 lg:sticky lg:top-24 lg:col-span-5 xl:col-span-4">
           <VoiceAssistant claims={claims} policies={me.policies} />
         </aside>
       </div>
-
-      {/* phones: the assistant sits below the claims, so a mic button stays within reach */}
-      <button type="button" aria-label={t("Tap and speak")} onClick={() => { document.getElementById("voice-card")?.scrollIntoView({ behavior: "smooth" }); document.getElementById("voice-mic")?.click(); }}
-        className={cn("fixed bottom-24 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-teal-600 text-white shadow-lg shadow-sky-900/30 transition sm:bottom-6 lg:hidden", voiceShown && "invisible opacity-0")}>
-        <Mic size={24} aria-hidden="true" />
-      </button>
     </div>
   );
 }

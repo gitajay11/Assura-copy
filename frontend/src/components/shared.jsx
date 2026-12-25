@@ -1,7 +1,8 @@
-import { AlertCircle, Check, CircleDot, Inbox, Loader2, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AlertCircle, Check, CircleDot, Clock, Inbox, Loader2, X } from "lucide-react";
 import { Badge } from "./ui/ui";
-import { cn, confTone, label, shortStamp } from "../lib/utils";
-import { t } from "../lib/i18n";
+import { cn, confTone, dueLabel, label, shortStamp } from "../lib/utils";
+import { pretty, t } from "../lib/i18n";
 
 const TILE_TONES = {
   slate: { text: "text-slate-900", chip: "bg-slate-100 text-slate-600", bar: "bg-slate-400" },
@@ -24,7 +25,7 @@ export const StatTile = ({ value, label: text, sub, icon: Icon, tone = "slate", 
       className={cn("group flex flex-col rounded-xl border bg-white p-2.5 text-left shadow-[0_1px_2px_rgba(15,42,67,0.05)] transition duration-150 hover:-translate-y-0.5 hover:shadow-md sm:p-4",
         active ? "border-teal-500 ring-2 ring-teal-100" : "border-slate-200 hover:border-slate-300")}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-slate-600">{text}</span>
+        <span className="min-w-0 break-words text-xs font-medium text-slate-600">{text}</span>
         {Icon && <span className={cn("hidden sm:flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", tn.chip)}><Icon size={15} aria-hidden="true" /></span>}
       </div>
       <div className={cn("tabular mt-1 flex items-center gap-2 text-2xl sm:text-3xl font-bold leading-tight", tn.text)}>
@@ -100,6 +101,17 @@ const STATE_TONE = {
 };
 export const StateBadge = ({ state }) => <Badge tone={STATE_TONE[state] || "slate"}>{label(state)}</Badge>;
 
+/** Time left for the reviewer to answer: IRDAI allows 1 hour for a pre-authorization and 3 hours for a discharge. Counts down by itself. */
+export const TimeLimit = ({ claim, className }) => {
+  const [, tick] = useState(0);
+  const on = claim.state === "REVIEWER_QUEUE" && claim.sla_due_at;
+  useEffect(() => { if (!on) return; const i = setInterval(() => tick((n) => n + 1), 20000); return () => clearInterval(i); }, [on]);
+  if (!on) return null;
+  const due = dueLabel(claim.sla_due_at, 1);
+  const why = claim.appeal === "open" ? t("Appeals are answered within 24 hours.") : claim.claim_type === "preauth" ? t("IRDAI limit: 1 hour to answer a pre-authorization") : t("IRDAI limit: 3 hours to answer a discharge request");
+  return <Badge tone={due.overdue ? "red" : due.soon ? "amber" : "slate"} title={why} className={className}><Clock size={11} aria-hidden="true" />{due.text}<span className="sr-only"> ({why})</span></Badge>;
+};
+
 export const REC = {
   APPROVE: ["Approve", "green"], AUTO_READY: ["Ready to approve", "green"], PARTIAL: ["Partial payment", "amber"],
   QUERY: ["Query hospital", "orange"], REJECT: ["Reject", "red"], REIMBURSEMENT: ["Reimbursement route", "blue"],
@@ -166,7 +178,7 @@ export const ErrorBox = ({ error, retry }) =>
   error ? (
     <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
       <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 flex-1">{String(error.message || error)}</span>
+      <span className="min-w-0 flex-1">{pretty(String(error.message || error))}</span>
       {retry && <button type="button" onClick={() => window.location.reload()} className="shrink-0 rounded-md px-2 py-1 font-semibold underline hover:bg-red-100">{t("Try again")}</button>}
     </div>
   ) : null;

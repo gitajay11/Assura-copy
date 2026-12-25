@@ -30,4 +30,4 @@ frontend/src/pages/   data/packets/   scripts/
 
 ## Claim state machine
 SUBMITTED → DOCS_CHECK → (INCOMPLETE → AWAITING_HOSPITAL) → AI_REVIEW → REVIEWER_QUEUE
-→ (QUERY_RAISED → AWAITING_HOSPITAL → AI_REVIEW) | APPROVED → SETTLEMENT | REJECTED
+→ (QUERY_RAISED → AWAITING_HOSPITAL → AI_REVIEW) | APPROVED → SETTLEMENT | REJECTED → (patient appeals once → REVIEWER_QUEUE, a different reviewer decides)

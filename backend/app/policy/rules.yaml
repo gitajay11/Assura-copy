@@ -159,3 +159,10 @@ routing:
   risk_threshold: 0.60
   high_risk_confirm: 0.40       # approving a claim whose risk score is above this needs an explicit second confirmation
   ai_never_finalizes_rejection: true
+
+irdai_hours:                    # IRDAI master circular 2024: how soon the insurer must answer a cashless request
+  preauth: 1
+  discharge: 3
+
+appeal:
+  window_days: 30               # a patient may appeal a rejection within this many days, once per claim

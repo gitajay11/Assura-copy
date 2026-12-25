@@ -55,7 +55,7 @@ export default function Buy() {
       <Card><CardBody className="space-y-1 text-left text-sm">
         <p><span className="text-slate-600">{t("Policy number")}: </span><strong>{done.policy_no}</strong></p>
         <p><span className="text-slate-600">{t("Plan")}: </span><strong>{done.policy.plan}</strong> · {done.policy.provider_name}</p>
-        <p><span className="text-slate-600">{t("Valid")}: </span><strong>{done.policy.period_start} → {done.policy.period_end}</strong></p>
+        <p><span className="text-slate-600">{t("Valid")}: </span><strong>{niceDate(done.policy.period_start)} → {niceDate(done.policy.period_end)}</strong></p>
         <p><span className="text-slate-600">{t("Yearly premium")}: </span><strong>{rupees(done.premium)}</strong> <span className="text-xs text-slate-500">{t("(demo: nothing was charged)")}</span></p>
       </CardBody></Card>
       <div className="flex justify-center gap-3">
@@ -66,7 +66,7 @@ export default function Buy() {
   );
 
   return (
-    <form onSubmit={buy} noValidate className="grid items-start gap-x-8 gap-y-6 pb-20 lg:pb-0 lg:grid-cols-[minmax(0,1fr)_23rem]">
+    <form onSubmit={buy} noValidate className="grid grid-cols-1 items-start gap-x-8 gap-y-6 pb-6 lg:pb-0 lg:grid-cols-[minmax(0,1fr)_23rem]">
       <div className="space-y-3 lg:col-span-2">
         <BackLink to="/patient">{t(" My dashboard")}</BackLink>
         <h1 className="text-2xl font-semibold">{t("Buy a policy")}</h1>
@@ -75,7 +75,7 @@ export default function Buy() {
 
       <div className="min-w-0 space-y-6">
       <section className="space-y-3" aria-labelledby="b1"><h2 id="b1" className="text-sm font-semibold uppercase tracking-wide text-slate-600">1. {t("Insurance provider")}</h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-labelledby="b1">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-labelledby="b1">
           {cat.providers.map((p) => (
             <button type="button" role="radio" aria-checked={f.provider === p.id} key={p.id} onClick={() => set("provider", p.id)} className={sel(f.provider === p.id)}>
               <span className="font-semibold">{p.name}</span>
@@ -84,7 +84,7 @@ export default function Buy() {
       </section>
 
       <section className="space-y-3" aria-labelledby="b2"><h2 id="b2" className="text-sm font-semibold uppercase tracking-wide text-slate-600">2. {t("Plan")}</h2>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-labelledby="b2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-labelledby="b2">
           {cat.plans.map((p) => (
             <div key={p.plan} className={cn(sel(f.plan === p.plan), "flex flex-col gap-2 p-0")}>
               <button type="button" role="radio" aria-checked={f.plan === p.plan} onClick={() => set("plan", p.plan)} className="flex-1 space-y-2 rounded-t-xl p-4 text-left focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-sky-600">
@@ -101,7 +101,7 @@ export default function Buy() {
 
       <section className="space-y-3" aria-labelledby="b3"><h2 id="b3" className="text-sm font-semibold uppercase tracking-wide text-slate-600">3. {t("About the person covered")}</h2>
         <Card><CardBody className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div><label htmlFor="b-dob" className="mb-1.5 block text-sm font-medium">{t("Date of birth")}</label>
               <DatePicker id="b-dob" label={t("Date of birth")} placeholder={t("Select date of birth")} value={f.dob} min={yearsAgoIso(cat.max_age + 1)} max={yearsAgoIso(cat.min_age)} onChange={(v) => set("dob", v)} clearable={false} />
               <p className="mt-1 text-xs text-slate-500">{t("Age {min} to {max}. The premium depends on age.", { min: cat.min_age, max: cat.max_age })}</p></div>
@@ -150,7 +150,7 @@ export default function Buy() {
         </CardBody></Card>
       </aside>
       {/* phones and tablets: the price and the Buy button stay in view */}
-      <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-lg sm:inset-x-0 sm:bottom-0 sm:rounded-none sm:border-x-0 sm:border-b-0 sm:shadow-none lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-slate-200 bg-white px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 lg:hidden">
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-slate-600">{plan ? plan.plan.replace("Assura Shield ", "") : t("Choose a plan")}</p>
           <p className="tabular font-bold">{plan ? rupees(plan.premium ?? plan.base_premium) : "-"} <span className="text-xs font-normal text-slate-600">{t("per year")}</span></p>

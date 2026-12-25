@@ -105,6 +105,10 @@ export const api = {
     return { url: URL.createObjectURL(b), type: b.type };
   },
 
+  insurerAnalytics: (days) => req(`/insurer/analytics${days ? `?days=${days}` : ""}`, {}, I),
+  notifications: (role) => req({ insurer: "/insurer/notifications", hospital: "/hospital/notifications", patient: "/patient/me/notifications" }[role], {}, { authed: role }),
+  insurerAppealBlob: (cid, name) => documentBlob("insurer", `${BASE}/claims/${cid}/appeal-files/${encodeURIComponent(name)}`),
+
   // ---- hospital portal (hospital token required)
   hospitalLogin: (login_id, password) => req("/hospital/login", json({ login_id, password })),
   providers: () => req("/providers"),
@@ -139,6 +143,8 @@ export const api = {
   patientMyPolicy: (no) => req(`/patient/me/policies/${encodeURIComponent(no)}`, {}, P),
   patientMyClaims: () => req("/patient/me/claims", {}, P),
   patientMyClaim: (id) => req(`/patient/me/claims/${id}`, {}, P),
+  patientAppeal: (id, reason, files) => req(`/patient/me/claims/${id}/appeal`, form(files, { reason }), P),
+  patientAppealBlob: (cid, name) => documentBlob("patient", `${BASE}/patient/me/claims/${cid}/appeal-files/${encodeURIComponent(name)}`),
   patientDocumentBlob: (cid, name) => documentBlob("patient", `${BASE}/patient/me/claims/${cid}/files/${encodeURIComponent(name)}`),
   openPatientDocument: (cid, name) => openDocument("patient", `${BASE}/patient/me/claims/${cid}/files/${encodeURIComponent(name)}`),
 

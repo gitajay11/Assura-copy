@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, BookOpen, CheckCircle2, ExternalLink, FileText, ShieldAlert, UserRound, XCircle } from "lucide-react";
 import { api, insurerAuth } from "../lib/api";
-import { cn, isPre, kindLabel, label, rupees } from "../lib/utils";
+import { cn, codeName, isPre, kindLabel, label, rupees } from "../lib/utils";
 import { Badge, Button, Card, CardBody, CardHeader, Input, Textarea } from "../components/ui/ui";
 import { ConfChip, ErrorBox, Loading, Meter, RecBadge, Stages, StateBadge } from "../components/shared";
-import { t, tx } from "../lib/i18n";
+import { locale, pretty, t, tx } from "../lib/i18n";
 import DocumentViewer from "../components/DocumentViewer";
+import { AppealFiles } from "../components/AppealCard";
 
 const AGREES = {
   approve: ["APPROVE", "PARTIAL", "AUTO_READY"],
@@ -63,7 +64,7 @@ export default function ClaimDetail() {
       </div>
       <ErrorBox error={error} />
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           {dec && <Recommendation dec={dec} final={ev.final} />}
           {dec?.breakdown && <Breakdown bd={dec.breakdown} pre={isPre(d)} />}
@@ -120,7 +121,7 @@ export function Recommendation({ dec, final }) {
             <Meter value={dec.risk_score} invert />
           </div>
         </div>
-        <p className="text-sm leading-relaxed text-slate-700">{dec.explanation}</p>
+        <p className="text-sm leading-relaxed text-slate-700">{tx(dec.explanation)}</p>
         <p className={cn("text-xs", dec.needs_reviewer ? "text-amber-700" : "text-emerald-700")}>
           {dec.needs_reviewer ? t("Needs reviewer attention.") : t("Clean claim: high confidence, no flags. Ready for one-click approval.")}{t(" A human makes the final decision.")}</p>
         {final && <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm">{t("Final decision by ")}<b>{final.reviewer}</b>: <b>{label(final.action)}</b></p>}
@@ -136,16 +137,16 @@ export function Breakdown({ bd, pre }) {
       <CardBody>
         <table className="w-full text-sm">
           <tbody>
-            <tr><td className="py-1.5">{pre ? t("Estimated cost (from the pre-authorisation form)") : t("Claimed amount")}</td><td></td><td className="text-right font-medium">{rupees(bd.claimed)}</td></tr>
+            <tr><td className="py-1.5">{pre ? t("Estimated cost (from the pre-authorisation form)") : t("Claimed amount")}</td><td></td><td className="whitespace-nowrap text-right font-medium">{rupees(bd.claimed)}</td></tr>
             {bd.disallowed.map((x, i) => (
               <tr key={i} className="border-t border-slate-100 text-slate-600">
                 <td className="py-1.5">{x.item}<div className="text-xs text-slate-500">{label(x.reason)}</div></td>
                 <td className="px-2"><Badge>{t("cl. {clause_id}", { clause_id: x.clause_id })}</Badge></td>
-                <td className="text-right text-red-600">- {rupees(x.amount)}</td>
+                <td className="whitespace-nowrap text-right text-red-600">- {rupees(x.amount)}</td>
               </tr>
             ))}
-            <tr className="border-t-2 border-slate-200 font-semibold"><td className="py-2">{pre ? t("Cashless limit") : t("Insurer pays")}</td><td></td><td className="text-right text-emerald-700">{rupees(bd.payable)}</td></tr>
-            <tr className="text-slate-600"><td className="py-1">{t("Patient owes")}</td><td></td><td className="text-right">{rupees(bd.patient_owes)}</td></tr>
+            <tr className="border-t-2 border-slate-200 font-semibold"><td className="py-2">{pre ? t("Cashless limit") : t("Insurer pays")}</td><td></td><td className="whitespace-nowrap text-right text-emerald-700">{rupees(bd.payable)}</td></tr>
+            <tr className="text-slate-600"><td className="py-1">{t("Patient owes")}</td><td></td><td className="whitespace-nowrap text-right">{rupees(bd.patient_owes)}</td></tr>
           </tbody>
         </table>
       </CardBody>
@@ -163,8 +164,8 @@ export function Flags({ flags }) {
           <div key={i} className="flex gap-3 text-sm">
             <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-500" />
             <div>
-              <div className="flex items-center gap-2"><Badge tone={SEV[f.severity]}>{label(f.kind)}</Badge><span>{tx(f.message)}</span></div>
-              {f.evidence && <div className="mt-1 text-xs text-slate-500">{f.evidence}</div>}
+              <div className="flex items-center gap-2"><Badge tone={SEV[f.severity]}>{codeName(f.kind)}</Badge><span>{tx(f.message)}</span></div>
+              {f.evidence && <div className="mt-1 text-xs text-slate-500">{tx(f.evidence)}</div>}
             </div>
           </div>
         ))}
@@ -189,7 +190,7 @@ export function Rules({ rules, onShow, activeId, canShow }) {
                 : <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-500" />}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{label(r.rule_id.slice(4).toLowerCase())}</span>
+                  <span className="font-medium">{codeName(r.rule_id)}</span>
                   <Badge tone={r.status === "PASS" ? "green" : r.status === "FAIL" ? "red" : "amber"}>{t(r.status)}</Badge>
                   <button onClick={() => setOpen({ ...open, [r.rule_id]: !open[r.rule_id] })} className="inline-flex items-center gap-1 text-xs text-teal-700 hover:underline">
                     <BookOpen size={12} />{t(" clause {clause_id}", { clause_id: r.clause_id })}
@@ -199,7 +200,7 @@ export function Rules({ rules, onShow, activeId, canShow }) {
                   )}
                   <span className="ml-auto text-xs text-slate-500">{t("conf {v1}%", { v1: Math.round(r.confidence * 100) })}</span>
                 </div>
-                <p className={cn("mt-1", r.status === "PASS" ? "text-slate-500" : "text-slate-700")}>{r.evidence}</p>
+                <p className={cn("mt-1", r.status === "PASS" ? "text-slate-500" : "text-slate-700")}>{tx(r.evidence)}</p>
                 {open[r.rule_id] && (
                   <blockquote className="mt-2 border-l-4 border-teal-300 bg-teal-50/50 px-3 py-2 text-xs italic text-slate-600">
                     “{r.clause_text}” <span className="not-italic text-slate-500">{t("— Policy clause {clause_id}", { clause_id: r.clause_id })}</span>
@@ -241,7 +242,7 @@ export function Extracted({ d }) {
             <div key={f.name} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-x-3 px-3 py-2 text-sm">
               <dt className="pt-0.5 text-xs text-slate-600">{label(f.name)}</dt>
               <dd className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="min-w-0 break-words font-medium text-slate-900">{MONEY_FIELDS.has(f.name) && !isNaN(Number(f.value)) ? rupees(Number(f.value)) : String(f.value)}</span>
+                <span className="min-w-0 break-words font-medium text-slate-900">{MONEY_FIELDS.has(f.name) && !isNaN(Number(f.value)) ? rupees(Number(f.value)) : pretty(String(f.value))}</span>
                 <ConfChip value={f.confidence} />
               </dd>
             </div>
@@ -284,13 +285,39 @@ export function Audit({ audit }) {
               <span className="font-medium">{label(a.action)}</span>
               {(a.before || a.after) && <span className="text-slate-500">{a.before && `${a.before} → `}{a.after}</span>}
             </div>
-            {a.reason && <div className="mt-0.5 text-xs text-slate-500">{a.reason}</div>}
+            {a.reason && <div className="mt-0.5 text-xs text-slate-500">{tx(a.reason)}</div>}
           </li>
         ))}
       </ul>
     </Card>
   );
 }
+
+/** What the patient wrote in their appeal, next to who rejected the claim first and what they told the patient. */
+export function AppealPanel({ d }) {
+  const a = d.evaluation.appeal;
+  const first = a.first_decision || {};
+  const date = (iso) => new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
+  return (
+    <Card className="border-sky-300">
+      <CardHeader title={t("Patient's appeal")} right={<Badge tone={a.outcome === "approved" ? "green" : a.outcome === "rejected" ? "red" : "blue"}>{t({ approved: "Accepted", rejected: "Not accepted" }[a.outcome] || "To decide")}</Badge>} />
+      <CardBody className="space-y-3 text-sm">
+        <div>
+          <p className="text-xs text-slate-600">{t("The patient wrote on {date}", { date: date(a.raised_at) })}</p>
+          <p className="mt-1 whitespace-pre-line break-words text-slate-900">{a.reason}</p>
+        </div>
+        <AppealFiles files={a.files} load={(n) => api.insurerAppealBlob(d.id, n)} />
+        <div className="rounded-lg bg-slate-100 px-3 py-2 text-slate-700">
+          <p>{t("First rejected by {name} on {date}", { name: personOf(first.reviewer) || "-", date: date(first.at) })}</p>
+          {first.note && <p className="mt-1 whitespace-pre-line text-xs">{first.note}</p>}
+        </div>
+      </CardBody>
+    </Card>
+  );
+}
+
+const personOf = (r = "") => r.replace(/ \([^()]*\)$/, "");       // "Asha Rao (login id)" -> "Asha Rao"
+const sameName = (a, b) => a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
 
 export function ReviewerPanel({ d, busy, run }) {
   const [reviewer, setReviewer] = useState(defaultReviewer);
@@ -301,6 +328,9 @@ export function ReviewerPanel({ d, busy, run }) {
   const rec = d.recommendation;
   const needsReason = (a) => !AGREES[a].includes(rec);
   const tooLong = patientNote.length > 1000;
+  const ap = d.appeal === "open" ? d.evaluation?.appeal : null;
+  const firstReviewer = personOf(ap?.first_decision?.reviewer);
+  const samePerson = !!ap && sameName(firstReviewer, reviewer.trim() || defaultReviewer());     // the server refuses this too
   // the findings the patient will see anyway; offered as a starting point the reviewer can edit
   const findings = (d.evaluation?.rule_results || []).filter((r) => r.status !== "PASS" && ["R01", "R02", "R03", "R04", "R05", "R09"].includes(r.rule_id.slice(0, 3))).map((r) => r.evidence.replace(" Reviewer to confirm the link.", ""));
   const [confirmRisk, setConfirmRisk] = useState(false);
@@ -316,6 +346,7 @@ export function ReviewerPanel({ d, busy, run }) {
         <label className="block space-y-1 text-xs font-medium text-slate-700">{t("Your name")}
           <Input value={reviewer} onChange={(e) => rename(e.target.value)} autoComplete="name" />
         </label>
+        {samePerson && <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{t("{name} rejected this claim, so a different reviewer must decide the appeal. Enter the name of the reviewer who is deciding.", { name: firstReviewer })}</p>}
         <label className="block space-y-1 text-xs font-medium text-slate-700">{t("Internal reason (required if you disagree with the AI; audit trail only)")}
           <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
@@ -324,7 +355,7 @@ export function ReviewerPanel({ d, busy, run }) {
         </label>
         <div className="space-y-1 rounded-lg border border-red-100 bg-red-50/40 p-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-red-800">{t("If rejecting: explanation for the patient (optional)")}</span>
+            <span className="font-medium text-red-800">{ap ? t("If rejecting: explanation for the patient (required for an appeal)") : t("If rejecting: explanation for the patient (optional)")}</span>
             {findings.length > 0 && <button type="button" onClick={() => setPatientNote(findings.join(" "))} className="text-teal-700 hover:underline">{t("Draft from findings")}</button>}
           </div>
           <Textarea rows={3} value={patientNote} onChange={(e) => setPatientNote(e.target.value)}
@@ -332,11 +363,11 @@ export function ReviewerPanel({ d, busy, run }) {
           <div className={`text-right text-xs ${tooLong ? "text-red-600" : "text-slate-500"}`}>{t("{length}/1000 · not visible if you approve or raise a query", { length: patientNote.length })}</div>
         </div>
         <div className="grid gap-2">
-          <Button disabled={busy || (needsReason("approve") && !reason.trim())} onClick={approve}>
+          <Button disabled={busy || samePerson || (needsReason("approve") && !reason.trim())} onClick={approve}>
             {isPre(d) ? t("Authorize") : t("Approve")}{d.evaluation?.decision?.breakdown ? ` ${rupees(d.evaluation.decision.breakdown.payable)}` : ""}
           </Button>
-          <Button variant="warn" disabled={busy || !queryText.trim() || (needsReason("query") && !reason.trim())} onClick={() => act("query")}>{t("Raise query to hospital")}</Button>
-          <Button variant="danger" disabled={busy || tooLong || (needsReason("reject") && !reason.trim())} onClick={() => setConfirmReject(true)}>{t("Reject")}</Button>
+          <Button variant="warn" disabled={busy || samePerson || !queryText.trim() || (needsReason("query") && !reason.trim())} onClick={() => act("query")}>{t("Raise query to hospital")}</Button>
+          <Button variant="danger" disabled={busy || samePerson || tooLong || (ap && !patientNote.trim()) || (needsReason("reject") && !reason.trim())} onClick={() => setConfirmReject(true)}>{t("Reject")}</Button>
         </div>
         {(needsReason("approve") || needsReason("query") || needsReason("reject")) && !reason.trim() && (
           <p className="text-xs text-slate-600">{t("To go against the AI's recommendation, type an internal reason first.")}</p>

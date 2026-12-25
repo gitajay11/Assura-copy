@@ -92,7 +92,7 @@ export default function PatientPolicy() {
         </CardBody>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title={<Title icon={Stethoscope}>{t("What this plan covers")}</Title>} />
           <CardBody><ul className="divide-y divide-slate-100">{p.benefits.map((x) => <Term key={x.label} term={x} />)}</ul></CardBody>
@@ -113,7 +113,7 @@ export default function PatientPolicy() {
       <Card>
         <CardHeader title={<Title icon={Building2}>{t("Cashless network hospitals")}</Title>} />
         <CardBody>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {p.network.map((h) => (
               <li key={h.name} className="rounded-lg border border-slate-200 p-3">
                 <p className="text-sm font-semibold text-slate-900">{h.name}</p>

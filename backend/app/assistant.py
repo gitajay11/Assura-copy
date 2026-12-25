@@ -9,6 +9,7 @@ import re
 from datetime import date
 
 from . import llm
+from .fmt import rs
 
 LANGUAGES = {"en": "English", "hi": "Hindi", "ta": "Tamil", "te": "Telugu", "ml": "Malayalam", "kn": "Kannada"}
 # A short sample sentence in each language's own script. Whisper uses it as a hint, so the transcript stays in that script and
@@ -59,7 +60,13 @@ NEXT_STEP = {
     "REVIEWER_QUEUE": "Nothing is needed from the patient. An insurance reviewer is deciding.",
     "APPROVED": "Nothing is needed for the approved amount. The insurer pays the hospital directly; the patient pays only their own share, if any.",
     "SETTLEMENT": "Nothing more is needed. The insurer has settled the claim.",
-    "REJECTED": "The patient may appeal: contact the insurer or the hospital's insurance desk with the claim number and the reason for rejection.",
+    "REJECTED": "If the claim has can_appeal_until, the patient may appeal until that date: open the claim in the patient portal and press Appeal this decision; a different reviewer then decides. If the claim has an appeal entry, follow what that entry says instead.",
+}
+
+APPEAL = {
+    "open": "The patient has appealed the rejection. A different insurance reviewer is deciding; nothing more is needed from the patient.",
+    "approved": "The patient's appeal was accepted and the claim was approved.",
+    "rejected": "The appeal was not accepted. A claim can be appealed once; the patient may now complain to the Insurance Ombudsman.",
 }
 
 SYSTEM = """You are Assura's patient assistant. A patient asks about their own health-insurance claims and policies.
@@ -91,13 +98,6 @@ Return JSON: {"answer": "<your reply>", "claim_nos": [<numbers of the claims you
 MONTHS = "January February March April May June July August September October November December".split()
 ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 SCRIPT = {"hi": "\u0900-\u097f", "ta": "\u0b80-\u0bff", "te": "\u0c00-\u0c7f", "ml": "\u0d00-\u0d7f", "kn": "\u0c80-\u0cff", "en": ""}
-
-
-def rs(n) -> str:
-    """Rs. 10,00,000 (Indian grouping), the way it should be read out."""
-    d = str(int(round(n)))
-    head, last = d[:-3], d[-3:]
-    return "Rs. " + (re.sub(r"(?<=\d)(?=(\d\d)+$)", ",", head) + "," if head else "") + last
 
 
 def spoken_dates(text):
@@ -134,6 +134,11 @@ def facts(claims: list[dict], policies: list[dict]) -> dict:
             rej = c.get("rejection") or {}
             out["rejection_reasons"] = [dict(reason=r["title"], detail=spoken_dates(r["detail"]), clause=r["clause_id"]) for r in rej.get("reasons", [])]
             out["reviewer_note"] = rej.get("reviewer_note")
+        ap = c.get("appeal") or {}
+        if ap.get("can_appeal"):
+            out["can_appeal_until"] = spoken_dates(ap["until"][:10])
+        elif ap.get("status"):
+            out["appeal"] = APPEAL[ap["status"]]
         if c.get("payable") is not None:
             out.update(insurer_pays=rs(c["payable"]), patient_pays=rs(c.get("patient_owes") or 0), why_patient_pays=why_patient_pays(c.get("disallowed")))
         elif c.get("estimate"):

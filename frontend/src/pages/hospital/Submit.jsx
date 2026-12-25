@@ -144,10 +144,10 @@ export default function HospitalSubmit() {
         </div>
       )}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <Card>
           <CardBody className="space-y-8 p-5 sm:p-6">
-            <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label={t("What are you submitting?")}>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="group" aria-label={t("What are you submitting?")}>
               {KINDS.map(([k, title, text]) => (
                 <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={kind === k}
                   className={cn("rounded-xl border p-4 text-left transition", kind === k ? "border-teal-500 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200 hover:bg-slate-50")}>

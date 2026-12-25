@@ -3,9 +3,10 @@ import { Link, useParams } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Clock, Eye, FileText, Hourglass, ListChecks, ShieldCheck, XCircle } from "lucide-react";
 import DocumentViewer from "../components/DocumentViewer";
 import { api } from "../lib/api";
-import { cn, label, rupees } from "../lib/utils";
+import { cn, label, niceDate, rupees } from "../lib/utils";
 import { Button, Card, CardBody, CardHeader } from "../components/ui/ui";
 import { ErrorBox, Loading, Timeline } from "../components/shared";
+import AppealCard from "../components/AppealCard";
 import RejectionCard from "../components/RejectionCard";
 import ThemeToggle from "../components/ThemeToggle";
 import { BackLink, GlassBackdrop, GlassHeader } from "../components/GlassNav";
@@ -18,7 +19,12 @@ export const PRE_HEADLINE = {
   REVIEWER_QUEUE: "An insurance reviewer will look at your pre-authorization next",
   AI_REVIEW: "Your pre-authorization is being reviewed",
 };
-export const headline = (state, kind, lang) => t((kind === "preauth" && PRE_HEADLINE[state]) || HEADLINE[state], undefined, lang);
+const APPEAL_HEADLINE = {
+  open: { REVIEWER_QUEUE: "Your appeal is with a new reviewer" },
+  approved: { APPROVED: "Good news: your appeal was accepted" },
+  rejected: { REJECTED: "Your appeal was not accepted" },
+};
+export const headline = (state, kind, lang, appeal) => t(APPEAL_HEADLINE[appeal]?.[state] || (kind === "preauth" && PRE_HEADLINE[state]) || HEADLINE[state], undefined, lang);
 
 export const HEADLINE = {
   SUBMITTED: "We have received your claim",
@@ -50,7 +56,7 @@ const nextSteps = (d, bd) => {
   if (["INCOMPLETE", "AWAITING_HOSPITAL", "QUERY_RAISED"].includes(d.state))
     return [t("Nothing for you to do. We have asked your hospital to reply."), t("If this takes long, call the hospital's insurance desk and mention the claim number.")];
   if (["SUBMITTED", "DOCS_CHECK", "AI_REVIEW", "REVIEWER_QUEUE"].includes(d.state))
-    return [t("Nothing for you to do right now."), t("This page refreshes by itself. A person at the insurance company makes the final decision.")];
+    return [t("Nothing for you to do right now."), ...(d.state === "REVIEWER_QUEUE" && !d.appeal?.status ? [pre ? t("Insurance rules (IRDAI) give the insurer 1 hour to answer a pre-authorization.") : t("Insurance rules (IRDAI) give the insurer 3 hours to answer a discharge request.")] : []), t("This page refreshes by itself. A person at the insurance company makes the final decision.")];
   if (d.state === "APPROVED")
     return pre
       ? [t("Your hospital can treat you without upfront payment, up to the approved limit."), bd ? t("Charges above that limit, about {amt}, are paid by you to the hospital.", { amt: rupees(bd.patient_owes) }) : t("Anything above the limit is paid by you to the hospital.")]
@@ -187,11 +193,11 @@ export default function PatientView({ portal = false }) {
               {pre ? t("Pre-authorization") : t("Claim")} #{d.id} · {d.patient} · {d.hospital}
               {portal && d.provider_short && <> · {d.provider_short}</>}
             </p>
-            <h1 className="text-balance text-2xl font-bold leading-tight text-slate-900 sm:text-3xl">{headline(d.state, d.claim_type)}</h1>
+            <h1 className="text-balance text-2xl font-bold leading-tight text-slate-900 sm:text-3xl">{headline(d.state, d.claim_type, undefined, d.appeal?.status)}</h1>
             <p className="text-slate-700">{t("Right now: {v1}.", { v1: tx(d.pending_action).toLowerCase() })}</p>
-            <p className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium", look.chip)}><Clock size={14} aria-hidden="true" /> {d.state === "REJECTED" ? t("Decision made") : d.state === "SETTLEMENT" || (d.state === "APPROVED" && d.claim_type === "preauth") ? t("Completed") : t("Waiting on {owner}", { owner })}</p>
+            <p className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium", look.chip)}><Clock size={14} aria-hidden="true" /> {d.state === "REJECTED" ? t("Decision made") : d.state === "SETTLEMENT" || (d.state === "APPROVED" && d.claim_type === "preauth") ? t("Completed") : t("Waiting on {owner}", { owner: t(owner) })}</p>
             {portal && (d.procedure || d.admission_date) && (
-              <p className="text-sm text-slate-600">{[d.procedure, d.admission_date && t("Admitted {niceDate}", { niceDate: d.admission_date }), d.billed != null && t("Billed {amount}", { amount: rupees(d.billed) })].filter(Boolean).join(" · ")}</p>
+              <p className="text-sm text-slate-600">{[d.procedure, d.admission_date && t("Admitted {niceDate}", { niceDate: niceDate(d.admission_date) }), d.billed != null && t("Billed {amount}", { amount: rupees(d.billed) })].filter(Boolean).join(" · ")}</p>
             )}
             {d.tracker.delay_reason && <p role="status" className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-950">{t("This is taking longer than usual. {delay_reason}.", { delay_reason: tx(d.tracker.delay_reason) })}</p>}
           </div>
@@ -199,7 +205,7 @@ export default function PatientView({ portal = false }) {
       </section>
 
       {/* on a wide screen the detail cards sit in two columns under the status banner */}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       <Card><CardHeader title={t("Where your claim is")} /><CardBody><Timeline stages={d.tracker.stages} owner={owner} /></CardBody></Card>
 
       {steps && (
@@ -225,8 +231,9 @@ export default function PatientView({ portal = false }) {
           </CardBody>
         </Card>
       )}
-      {portal && d.rejection && <RejectionCard rej={d.rejection} provider={d.provider_name} />}
-      {!portal && d.state === "REJECTED" && <p className="px-1 text-sm text-slate-700">{t("You can ask your hospital or insurer to review this decision.")}</p>}
+      {portal && d.rejection && <RejectionCard rej={d.rejection} provider={d.provider_name} canAppeal={!!(d.appeal?.can_appeal || d.appeal?.status)} />}
+      {portal && d.appeal && <AppealCard claim={d} onDone={setD} />}
+      {!portal && d.state === "REJECTED" && <p className="px-1 text-sm text-slate-700">{t("If you think this is wrong, you can appeal.")} <Link to={`/patient/claims/${d.id}`} className="font-semibold text-teal-700 underline-offset-2 hover:underline">{t("Sign in to the patient portal")}</Link></p>}
       {portal && <Documents claimId={d.id} docs={d.documents || []} provider={d.provider_short} />}
       </div>
     </div>

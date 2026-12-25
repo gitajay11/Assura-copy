@@ -108,7 +108,7 @@ def test_policy_document_must_agree_with_the_insurers_record():
                             period_end="2027-03-31")
     assert policy_document_flags(ok, pol) == []
     (f,) = policy_document_flags(packet_with_policy(sum_insured=300000.0, holder_name="Anita Deshmukh"), pol)
-    assert f.kind == FlagKind.MISMATCH and f.severity == "high" and "300,000" in f.evidence and "500,000" in f.evidence
+    assert f.kind == FlagKind.MISMATCH and f.severity == "high" and "3,00,000" in f.evidence and "5,00,000" in f.evidence
     (g,) = policy_document_flags(packet_with_policy(holder_name="Someone Else", period_end="2026-12-31"), pol)
     assert "holder" in g.evidence and "period end" in g.evidence
     assert policy_document_flags(PacketExtraction(), pol) == []                                         # no policy document: nothing to compare

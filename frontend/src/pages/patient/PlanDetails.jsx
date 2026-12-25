@@ -46,7 +46,7 @@ export default function PlanDetails({ plan, premium, age, chosen, onClose, onCho
           {!d && !error && <Loading />}
           {d && <>
             <Block title={t("What the plan covers")}>
-              <dl className="grid gap-3 sm:grid-cols-2">{d.benefits.map((b) => (
+              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">{d.benefits.map((b) => (
                 <div key={b.label} className="rounded-xl border border-slate-200 p-3">
                   <dt className="text-xs text-slate-600">{b.label}</dt>
                   <dd className="font-semibold">{b.value}</dd>
@@ -71,7 +71,7 @@ export default function PlanDetails({ plan, premium, age, chosen, onClose, onCho
                 </details>))}</div>
             </Block>
             <Block title={`${t("Cashless hospitals")} (${d.network.length})`}>
-              <ul className="grid gap-2 sm:grid-cols-2">{d.network.map((h) => (
+              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">{d.network.map((h) => (
                 <li key={h.name} className="flex items-start gap-2 rounded-xl border border-slate-200 p-3 text-sm"><Building2 size={15} className="mt-0.5 shrink-0 text-teal-700" aria-hidden="true" /><span><strong>{h.name}</strong><br /><span className="text-xs text-slate-600">{h.address}</span></span></li>))}</ul>
             </Block>
           </>}

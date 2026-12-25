@@ -23,6 +23,7 @@ from sqlmodel import Session, select
 from . import audit, auth, claims, models
 from .config import settings
 from .engine.refdata import load
+from .fmt import rs
 from .mailtext import CHOICES, local_date, translator
 from .models import ClaimRow, EmailLog
 from .schemas import ClaimState as S
@@ -73,11 +74,6 @@ def mail_language(s: Session, patient_id: str) -> str:
     return pref.mail_lang if pref and pref.mail_lang in CHOICES else "en"
 
 
-def _money(n) -> str:
-    d = str(int(round(float(n or 0))))
-    return "Rs. " + (d if len(d) <= 3 else ",".join(filter(None, [d[:-3][::-1][i:i + 2][::-1] for i in range(0, len(d[:-3]), 2)][::-1])) + "," + d[-3:])
-
-
 def _when(dt: Optional[datetime]) -> str:
     return aware(dt).astimezone(IST).strftime("%d %b %Y, %I:%M %p IST") if dt else ""
 
@@ -87,6 +83,7 @@ def _headline(row: ClaimRow, state: S, card: dict, T) -> tuple[str, str]:
     """(subject suffix, plain-language paragraph) for the new state."""
     pre = row.claim_type == "preauth"
     name = "pre-authorization request" if pre else "claim"
+    ap = (card.get("appeal") or {}).get("status")
     if state == S.SUBMITTED:
         return T("received"), T("{hosp} has submitted a " + name + " on your policy. We have it and will keep you posted at every step.",
                                 hosp=row.hospital or T("the hospital"))
@@ -95,17 +92,26 @@ def _headline(row: ClaimRow, state: S, card: dict, T) -> tuple[str, str]:
     if state == S.AWAITING_HOSPITAL:
         return T("waiting for the hospital"), T("We need something from the hospital before we can go further. You do not need to do anything; "
                                                 "we have told them what is missing.")
+    if state == S.REVIEWER_QUEUE and ap == "open":
+        return T("appeal with a new reviewer"), T("Your appeal is now with a different insurance reviewer, not the one who made the first decision. "
+                                                 "You do not need to do anything; we will write to you when it is decided.")
+    if state == S.APPROVED and ap == "approved" and not pre:
+        return T("appeal accepted"), T("Good news: your appeal was accepted and your claim is approved. The insurer is now preparing the payment.")
+    if state == S.REJECTED and ap == "rejected":
+        return T("appeal not accepted"), T("A different reviewer looked at your appeal and the decision has not changed. The reasons are below. "
+                                          "If you still disagree, you can complain to the Insurance Ombudsman, free of charge.")
     if state == S.REVIEWER_QUEUE:
         return T("with an insurance reviewer"), T("The automatic checks are done and your " + name + " is now with an insurance reviewer, "
-                                                  "who makes the final decision. A decision is expected within 24 hours.")
+                                                  "who makes the final decision. The insurer should answer within " + ("1 hour." if pre else "3 hours."))
     if state == S.APPROVED:
         if pre:
             return T("approved"), T("Good news: your pre-authorization is approved with a cashless limit of {amt}. The hospital will raise the "
-                                    "discharge claim after treatment.", amt=_money(card.get("payable")))
+                                    "discharge claim after treatment.", amt=rs(card.get("payable")))
         return T("approved"), T("Good news: your claim is approved. The insurer is now preparing the payment.")
     if state == S.REJECTED:
         return T("rejected"), T("Your " + name + " could not be approved. The reasons are below, with the policy wording they come from. "
-                                "You are entitled to appeal; contact the insurer or your hospital's insurance desk.")
+                                "If you think this is wrong, you can appeal within {days} days: open the claim in Assura and press Appeal this decision.",
+                                days=load().rules["appeal"]["window_days"])
     return T("payment released"), T("The insurer has released the payment for your claim. This claim is now settled.")
 
 
@@ -246,7 +252,7 @@ def _claim_part(s: Session, row: ClaimRow, state: S, lang: str) -> Part:
             ("Policy", f"{row.policy_no or row.declared_policy_no}" + (f" · {pol['plan']}" if pol else "")),
             ("Insurer", card.get("provider_name")), ("Admission", card.get("admission_date")), ("Discharge", card.get("discharge_date")),
             ("Treatment", card.get("procedure") or card.get("diagnosis")),
-            ("Estimated cost" if pre else "Amount billed", _money(cost) if cost else ""),
+            ("Estimated cost" if pre else "Amount billed", rs(cost) if cost else ""),
             ("Status now", T(STEP.get(state.value, state.value))), ("With", T(owner)),
             ("What happens next", T(row.pending_action or "")),
             ("Expected by", local_date(_when(row.sla_due_at), lang) if row.sla_due_at and state not in (S.REJECTED, S.SETTLEMENT) else ""),
@@ -256,8 +262,8 @@ def _claim_part(s: Session, row: ClaimRow, state: S, lang: str) -> Part:
     money: list[tuple[str, str]] = []
     disallowed: list[dict] = []
     if bd and state in (S.APPROVED, S.SETTLEMENT):
-        money = ([(T("Cashless limit approved"), _money(bd["payable"]))] if pre else
-                 [(T("Claimed"), _money(bd["claimed"])), (T("Insurer pays"), _money(bd["payable"])), (T("You pay"), _money(bd["patient_owes"]))])
+        money = ([(T("Cashless limit approved"), rs(bd["payable"]))] if pre else
+                 [(T("Claimed"), rs(bd["claimed"])), (T("Insurer pays"), rs(bd["payable"])), (T("You pay"), rs(bd["patient_owes"]))])
         disallowed = [dict(d, reason=T(d["reason"])) for d in bd.get("disallowed") or []]
     reasons = [dict(r, title=T(r["title"]), detail=T(r["detail"])) for r in (rej or {}).get("reasons") or []]
     note = (rej or {}).get("reviewer_note") or ""
@@ -275,7 +281,7 @@ def _claim_part(s: Session, row: ClaimRow, state: S, lang: str) -> Part:
     if money:
         t += [T("Payment")] + [f"  {k}: {v}" for k, v in money] + [""]
     if disallowed:
-        t += [T("Not covered in this claim")] + [f"  {d['item']} ({_money(d['amount'])}): {d['reason']}{clause(d['clause_id'])}" for d in disallowed] + [""]
+        t += [T("Not covered in this claim")] + [f"  {d['item']} ({rs(d['amount'])}): {d['reason']}{clause(d['clause_id'])}" for d in disallowed] + [""]
     if reasons:
         t += [T("Why it was rejected")] + [f"  {r['title']}: {r['detail']}{clause(r['clause_id'])}" + (f"\n    \"{r['clause_text']}\"" if r.get("clause_text") else "") for r in reasons] + [""]
     if note:
@@ -294,7 +300,7 @@ def _claim_part(s: Session, row: ClaimRow, state: S, lang: str) -> Part:
         body.append(_section(T("Payment"), _table(money)))
     if disallowed:
         body.append(_section(T("Not covered in this claim"), "<ul style='margin:0;padding-left:18px'>" + "".join(
-            f"<li style='margin:4px 0'>{e(d['item'])} ({e(_money(d['amount']))}): {e(d['reason'])}{grey(d['clause_id'])}</li>" for d in disallowed) + "</ul>"))
+            f"<li style='margin:4px 0'>{e(d['item'])} ({e(rs(d['amount']))}): {e(d['reason'])}{grey(d['clause_id'])}</li>" for d in disallowed) + "</ul>"))
     if reasons:
         body.append(_section(T("Why it was rejected"), "".join(
             f"<div style='margin:0 0 10px;padding:10px 12px;border-left:4px solid #dc2626;background:#fef2f2'><strong>{e(r['title'])}</strong><br>{e(r['detail'])}{grey(r['clause_id'])}"
@@ -398,11 +404,11 @@ def _policy_part(p: dict, policy_no: str, name: str, lang: str) -> Part:
     terms = claims.policy_terms(p)
     with Session(models.engine) as s:
         row = s.exec(select(models.PurchasedPolicy).where(models.PurchasedPolicy.policy_no == policy_no)).first()
-    premium = _money(row.premium if row else 0)
+    premium = rs(row.premium if row else 0)
     ped = ", ".join(T(x) for x in p.get("declared_ped") or []) or T("None declared")
     link = f"{settings.public_app_url.rstrip('/')}/patient/policies/{policy_no}"
     rows = [("Policy number", policy_no), ("Plan", p["plan"]), ("Insurer", prov), ("Policy holder", p["holder_name"]),
-            ("Date of birth", p["dob"]), ("Sum insured", _money(p["sum_insured"])), ("Yearly premium", T("{amt} (demo: nothing was charged)", amt=premium)),
+            ("Date of birth", p["dob"]), ("Sum insured", rs(p["sum_insured"])), ("Yearly premium", T("{amt} (demo: nothing was charged)", amt=premium)),
             ("Valid", T("{start} to {end}", start=p["period_start"], end=p["period_end"])), ("Declared pre-existing conditions", ped)]
     rows = [(T(k), v) for k, v in rows]
     subject = "Assura · " + T("Your policy {no} is active", no=policy_no)

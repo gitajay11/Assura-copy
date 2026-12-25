@@ -47,7 +47,7 @@ export default function LanguageSwitcher({ className }) {
         <svg aria-hidden="true" viewBox="0 0 20 20" className={cn("h-4 w-4 text-slate-500 transition-transform duration-200", open && "rotate-180")} fill="currentColor"><path d="M5.5 7.5 10 12l4.5-4.5-1-1L10 10 6.5 6.5z" /></svg>
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-60 origin-top-right animate-[langpop_.14s_ease-out] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+        <div className="absolute right-0 top-full z-50 mt-2 w-60 max-[359px]:-right-12 origin-top-right animate-[langpop_.14s_ease-out] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
           <p className="border-b border-slate-100 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("Language")}</p>
           <ul role="menu" aria-label={t("Language")} className="p-1.5">
             {codes.map((code, i) => (
