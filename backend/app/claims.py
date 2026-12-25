@@ -528,6 +528,9 @@ def rejection_summary(row: ClaimRow) -> Optional[dict]:
         if f["kind"] == "DUPLICATE" and ("earlier claim" in f["message"] or "another policy" in f["message"]):
             reasons.append(dict(title="Duplicate claim", detail=f["message"], clause_id="8.2",
                                 clause_text=load().clause_text("8.2")))
+        if f["kind"] == "FUTURE_DATE":
+            reasons.append(dict(title=f["message"], clause_id="", clause_text="",
+                                detail="A discharge claim can be raised only after the patient has left the hospital."))
     bad = [f["message"] for f in dec.get("flags", []) if f["kind"] == "MISMATCH"]
     if bad:
         reasons.append(dict(title="The documents do not match", clause_id="", clause_text="",

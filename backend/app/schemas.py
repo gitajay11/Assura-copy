@@ -56,6 +56,7 @@ class FlagKind(str, Enum):
     DUPLICATE = "DUPLICATE"
     UNREADABLE = "UNREADABLE"   # a submitted file could not be opened or read
     MEDICAL_NECESSITY = "MEDICAL_NECESSITY"   # admission/treatment not supported by the clinical documents
+    FUTURE_DATE = "FUTURE_DATE"   # a stay being claimed for has not happened yet
     UNCLEAR = "UNCLEAR"   # key values were read from a handwritten/scanned image: the reviewer should check them
 
 

@@ -1,4 +1,5 @@
 {
+ "A discharge claim can be raised only after the patient has left the hospital.": "நோயாளி மருத்துவமனையிலிருந்து வெளியேறிய பிறகே டிஸ்சார்ஜ் கிளெய்ம் சமர்ப்பிக்க முடியும்.",
  "Admission": "அனுமதி தேதி",
  "Admission {adm} is outside the policy period {start} to {end}.": "{adm} அன்று சேர்ந்தது பாலிசிக் காலத்திற்கு ({start} முதல் {end}) வெளியே உள்ளது.",
  "All {total} steps are done": "{total} படிகளும் முடிந்தன",
@@ -91,6 +92,7 @@
  "Submitted": "சமர்ப்பிக்கப்பட்டது",
  "Sum insured": "காப்பீட்டுத் தொகை",
  "Thank you for choosing Assura. Your {plan} policy is active from {date}.": "Assura-வைத் தேர்ந்தெடுத்ததற்கு நன்றி. உங்கள் {plan} பாலிசி {date} முதல் செயலில் உள்ளது.",
+ "The admission or discharge date is in the future": "அனுமதி தேதி அல்லது டிஸ்சார்ஜ் தேதி இன்னும் வராத தேதியாக உள்ளது",
  "The automatic checks are done and your claim is now with an insurance reviewer, who makes the final decision. A decision is expected within 24 hours.": "தானியங்கிச் சரிபார்ப்பு முடிந்தது. உங்கள் கிளெய்ம் இப்போது காப்பீட்டு மதிப்பாய்வாளரிடம் உள்ளது; இறுதி முடிவை அவரே எடுப்பார். 24 மணி நேரத்திற்குள் முடிவு எதிர்பார்க்கப்படுகிறது.",
  "The automatic checks are done and your pre-authorization request is now with an insurance reviewer, who makes the final decision. A decision is expected within 24 hours.": "தானியங்கிச் சரிபார்ப்பு முடிந்தது. உங்கள் முன் அங்கீகாரக் கோரிக்கை இப்போது காப்பீட்டு மதிப்பாய்வாளரிடம் உள்ளது; இறுதி முடிவை அவரே எடுப்பார். 24 மணி நேரத்திற்குள் முடிவு எதிர்பார்க்கப்படுகிறது.",
  "The documents do not match": "ஆவணங்கள் பொருந்தவில்லை",

@@ -140,3 +140,48 @@ def test_preauth_tracker_has_no_settlement_stage_and_is_complete_when_approved()
 def test_a_preauth_is_completed_for_the_patient_once_approved_but_a_claim_is_not():
     assert claims.bucket("APPROVED", "preauth") == "completed" and claims.bucket("APPROVED", "discharge") == "active"
     assert claims.bucket("SETTLEMENT") == "completed" and claims.bucket("REJECTED", "preauth") == "rejected"
+
+
+# ------------------------------------------------------------------ a stay that has not happened yet
+def _p01(kind=None, today=None):
+    from pathlib import Path
+    from app.engine.aggregate import evaluate
+    from app.extract.pipeline import process_packet
+    from app.schemas import ClaimType
+    folder = next((Path(__file__).resolve().parents[2] / "data" / "packets").glob("p01_*"))
+    pe = process_packet(folder)
+    return pe, evaluate(pe, kind or ClaimType.DISCHARGE, today=today)
+
+
+def test_future_dates_go_to_the_reviewer_as_a_query():
+    from datetime import date, timedelta
+    pe, ev = _p01()
+    assert not [f for f in ev.flags if f.kind.value == "FUTURE_DATE"] and ev.decision.recommendation.value == "APPROVE"
+    before = date.fromisoformat(pe.claim.admission_date) - timedelta(days=1)
+    ev = _p01(today=before)[1]
+    f = next(f for f in ev.flags if f.kind.value == "FUTURE_DATE")
+    assert f.severity == "high" and f"admission {pe.claim.admission_date}" in f.evidence and before.isoformat() in f.evidence
+    assert ev.decision.recommendation.value == "QUERY" and ev.decision.needs_reviewer and ev.decision.risk_score >= 0.8
+
+
+def test_today_is_not_the_future_and_a_planned_admission_is_fine():
+    from datetime import date
+    from app.engine.aggregate import future_date_flag
+    from app.schemas import ClaimType
+    pe, _ = _p01()
+    assert future_date_flag(pe.claim, date.fromisoformat(pe.claim.discharge_date)) is None
+    f = future_date_flag(pe.claim, date.fromisoformat(pe.claim.admission_date))       # admitted today, discharge still ahead
+    assert f and "admission" not in f.evidence.split(";")[0] and "discharge" in f.evidence
+    ev = _p01(ClaimType.PREAUTH, date(2020, 1, 1))[1]
+    assert not [f for f in ev.flags if f.kind.value == "FUTURE_DATE"]
+
+
+def test_patient_is_told_when_a_future_date_was_the_reason():
+    import json
+    from app.claims import rejection_summary
+    from app.mailtext import translator
+    from app.models import ClaimRow
+    row = ClaimRow(state="REJECTED", decision_json=json.dumps(dict(flags=[dict(kind="FUTURE_DATE", message="The admission or discharge date is in the future")])))
+    r = rejection_summary(row)["reasons"]
+    assert len(r) == 1 and "after the patient has left" in r[0]["detail"]
+    assert all(translator("ta")(r[0][k]) != r[0][k] for k in ("title", "detail"))

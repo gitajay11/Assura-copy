@@ -3,6 +3,7 @@
 The recommendation is a deterministic function of rule results and flags. A human reviewer finalizes;
 the AI never finalizes a rejection (routing.ai_never_finalizes_rejection).
 """
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional, Sequence
 
 from ..schemas import (ClaimState, ClaimType, Decision, DocType, Evaluation, Flag, FlagKind, Owner, PacketExtraction,
@@ -151,9 +152,21 @@ def declared_policy_flag(c, declared: Optional[str]) -> Optional[Flag]:
     return None
 
 
+def future_date_flag(c, today: Optional[date] = None) -> Optional[Flag]:
+    """A discharge claim is for a stay that is over, so its dates cannot lie ahead (today is taken in Indian time).
+    Not used for a pre-authorization, where a planned admission is normal."""
+    now = (today or datetime.now(timezone(timedelta(hours=5, minutes=30))).date()).isoformat()
+    ahead = [f"{name} {d}" for name, d in (("admission", c.admission_date), ("discharge", c.discharge_date)) if d and str(d) > now]
+    if not ahead:
+        return None
+    return Flag(kind=FlagKind.FUTURE_DATE, severity="high", message="The admission or discharge date is in the future",
+                evidence=f"{', '.join(ahead)}; the claim was checked on {now}")
+
+
 def evaluate(pe: PacketExtraction, claim_type: ClaimType = ClaimType.DISCHARGE,
              prior_claims: Sequence[dict] = (), ref: Optional[RefData] = None,
-             declared_policy_no: Optional[str] = None, approved_elsewhere: float = 0) -> Evaluation:
+             declared_policy_no: Optional[str] = None, approved_elsewhere: float = 0,
+             today: Optional[date] = None) -> Evaluation:
     ref = ref or load()
     c = pe.claim
     routing = ref.rules["routing"]
@@ -187,6 +200,9 @@ def evaluate(pe: PacketExtraction, claim_type: ClaimType = ClaimType.DISCHARGE,
     decl = declared_policy_flag(c, declared_policy_no)
     if decl:
         flags.append(decl)
+    ahead = future_date_flag(c, today) if claim_type == ClaimType.DISCHARGE else None
+    if ahead:
+        flags.append(ahead)
     flags += (identity_flags(pe, policy) + policy_document_flags(pe, policy) + billing.audit(c, ref)
               + los.check(c, ref) + necessity.check(c, ref) + unclear_flags(pe))
 
